@@ -23,7 +23,8 @@ class EmployeeInterviewController extends Controller
 
     public function getData(Request $request)
     {
-        $companyId = Session::get('company_id');
+        // $companyId = Session::get('company_id');
+        $companyId = Session::get('companyId');
         if (!$companyId) return response()->json(['error'=>'Unauthenticated'], 401);
 
         $draw   = (int) $request->input('draw', 1);
@@ -105,7 +106,8 @@ class EmployeeInterviewController extends Controller
 
     public function store(Request $request)
     {
-        $companyId = Session::get('company_id');
+        // $companyId = Session::get('company_id');
+        $companyId = Session::get('companyId');
         if (!$companyId) return response()->json(['error' => 'Unauthenticated'], 401);
 
         $validated = $request->validate([
@@ -131,7 +133,7 @@ class EmployeeInterviewController extends Controller
             $file->move(public_path('upload/employee_interview'), $filename);
             $data['resume'] = 'upload/employee_interview/' . $filename;
         }
-
+        $data['companyId'] = $companyId;
         EmployeeInterview::create($data);
 
         return response()->json(['success' => 'Interview added successfully.']);
@@ -145,7 +147,8 @@ class EmployeeInterviewController extends Controller
             return response()->json(['error' => 'Invalid id'], 404);
         }
 
-        $companyId = Session::get('company_id');
+        // $companyId = Session::get('company_id');
+        $companyId = Session::get('companyId');
         $interview = EmployeeInterview::where('id', $id)->where('companyId', $companyId)->where('delete', 0)->first();
         
         if (!$interview) return response()->json(['error' => 'Not found'], 404);
@@ -164,7 +167,8 @@ class EmployeeInterviewController extends Controller
             return response()->json(['error' => 'Invalid id'], 404);
         }
 
-        $companyId = Session::get('company_id');
+        // $companyId = Session::get('company_id');
+        $companyId = Session::get('companyId');
         $interview = EmployeeInterview::where('id', $id)->where('companyId', $companyId)->where('delete', 0)->first();
         
         if (!$interview) return response()->json(['error' => 'Not found'], 404);
