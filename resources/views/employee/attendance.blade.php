@@ -3,78 +3,71 @@
 
 @section('content')
     <style>
+        /* ==========================================
+               ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
+               CSS ONLY - Existing functionality unchanged
+            ========================================== */
+
         .att-wrap {
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 20px;
         }
 
-        /* Report summary card */
+        /* Main report card */
         .att-report-card {
-            background: #fff;
-            border: 1px solid #eef0f3;
-            border-radius: 12px;
-            padding: 18px 20px;
+            background: linear-gradient(135deg, #ffffff, #f8faff);
+            border: 1px solid #e4eaf5;
+            border-radius: 16px;
+            padding: 22px 24px;
+            box-shadow: 0 4px 18px rgba(30, 64, 175, 0.045);
         }
 
         .att-report-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 25px;
         }
 
         .att-report-head h5 {
-            font-size: 17px;
+            font-size: 19px;
             font-weight: 700;
             margin: 0;
-            color: #1f2937;
+            color: #172554;
         }
 
-        .att-break-btn {
-            font-size: 12px;
-            font-weight: 600;
-            color: #4f46e5;
-            border: 1px solid #c7d2fe;
-            background: #eef2ff;
-            padding: 5px 14px;
-            border-radius: 8px;
-        }
-
+        /* Attendance summary rings */
         .att-ring-grid {
             display: grid;
-            grid-template-columns: repeat(9, 1fr);
-            gap: 8px;
-        }
-
-        @media (max-width: 1199px) {
-            .att-ring-grid {
-                grid-template-columns: repeat(5, 1fr);
-            }
-        }
-
-        @media (max-width: 767px) {
-            .att-ring-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
+            grid-template-columns: repeat(9, minmax(0, 1fr));
+            gap: 14px;
         }
 
         .att-ring {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            justify-content: center;
+            gap: 7px;
+            padding: 12px 5px;
+            border-radius: 12px;
+            transition: background .2s ease;
+        }
+
+        .att-ring:hover {
+            background: #f1f5ff;
         }
 
         .att-ring svg {
-            width: 74px;
-            height: 74px;
+            width: 86px;
+            height: 86px;
             transform: rotate(-90deg);
         }
 
         .att-ring .track {
             fill: none;
-            stroke: #eef0f3;
+            stroke: #e9edf4;
             stroke-width: 6;
         }
 
@@ -86,467 +79,169 @@
 
         .att-ring .num {
             position: relative;
-            font-size: 18px;
-            font-weight: 700;
-            color: #1f2937;
-            margin-top: -52px;
-            margin-bottom: 26px;
+            font-size: 21px;
+            font-weight: 750;
+            margin-top: -59px;
+            margin-bottom: 30px;
         }
 
         .att-ring .lbl {
-            font-size: 11.5px;
-            color: #6b7280;
-            font-weight: 500;
+            font-size: 13px;
+            color: #475569;
+            font-weight: 600;
             text-align: center;
+            line-height: 1.4;
         }
 
-        /* Day records */
+        /* Attendance record scrolling */
         .att-scroll {
-            max-height: calc(100vh - 430px);
+            max-height: calc(100vh - 400px);
             overflow-y: auto;
-            padding-right: 4px;
+            padding: 2px 5px 5px 0;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
         }
 
-        @media (max-width: 991px) {
-            .att-scroll {
-                max-height: none;
-            }
+        .att-scroll::-webkit-scrollbar {
+            width: 6px;
         }
 
+        .att-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        /* Individual attendance card */
         .att-day {
             background: #fff;
-            border: 1px solid #eef0f3;
-            border-radius: 12px;
-            margin-bottom: 14px;
+            border: 1px solid #e3eaf3;
+            border-radius: 15px;
+            margin-bottom: 16px;
             overflow: hidden;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, .035);
+            transition: box-shadow .2s ease, border-color .2s ease;
         }
 
+        .att-day:hover {
+            border-color: #c7d7f5;
+            box-shadow: 0 5px 18px rgba(37, 99, 235, .07);
+        }
+
+        /* Card header */
         .att-day-head {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            gap: 8px 18px;
-            padding: 12px 16px;
-            border-bottom: 1px solid #eef0f3;
-            font-size: 12.5px;
-            color: #6b7280;
+            gap: 10px 16px;
+            padding: 15px 18px;
+            background: #f8faff;
+            border-bottom: 1px solid #e8edf5;
+            font-size: 13px;
+            color: #64748b;
         }
 
         .att-day-head .d {
-            font-size: 13.5px;
-            font-weight: 700;
-            color: #1f2937;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .att-day-head .sep {
-            color: #d1d5db;
-        }
-
-        .att-day-head .badge-status {
-            margin-left: auto;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 3px 12px;
-            border-radius: 20px;
-            border: 1px solid;
-        }
-
-        .att-day-head .badge-status.present {
-            background: #ecfdf5;
-            color: #059669;
-            border-color: #a7f3d0;
-        }
-
-        .att-day-head .badge-status.absent {
-            background: #fee2e2;
-            color: #dc2626;
-            border-color: #fecaca;
-        }
-
-        .att-day-head .badge-status.checkedin {
-            background: #eff6ff;
-            color: #1d4ed8;
-            border-color: #bfdbfe;
-        }
-
-        .att-day-body {
-            display: grid;
-            grid-template-columns: 1fr 1fr 150px 160px;
-            gap: 16px;
-            padding: 14px 16px;
-        }
-
-        @media (max-width: 991px) {
-            .att-day-body {
-                grid-template-columns: 1fr 1fr;
-            }
-        }
-
-        @media (max-width: 575px) {
-            .att-day-body {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .att-col .k {
             font-size: 14px;
-            color: #9ca3af;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: .3px;
-        }
-
-        .att-col .v {
-            font-size: 16px;
-            color: #374151;
-            margin-top: 3px;
-            line-height: 1.4;
-            font-weight: 500;
-            word-break: break-word;
-        }
-
-        .att-col .v.muted {
-            color: #9ca3af;
-        }
-
-        .att-photo {
-            width: 46px;
-            height: 46px;
-            border-radius: 10px;
-            overflow: hidden;
-            background: #f1f5f9;
+            font-weight: 700;
+            color: #1e40af;
             display: inline-flex;
             align-items: center;
-            justify-content: center;
-            border: 1px solid #e5e7eb;
+            gap: 7px;
         }
 
-        .att-photo img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .att-photo i {
-            font-size: 20px;
-            color: #cbd5e1;
-        }
-
-        .att-hours {
-            text-align: right;
-        }
-
-        .att-hours .k {
-            font-size: 11px;
-            color: #9ca3af;
-            font-weight: 600;
-        }
-
-        .att-hours .val {
-            font-size: 18px;
-            font-weight: 700;
-            color: #1f2937;
-            margin-top: 2px;
-        }
-
-        .att-bar {
-            height: 6px;
-            border-radius: 6px;
-            background: #eef0f3;
-            margin-top: 10px;
-            overflow: hidden;
-        }
-
-        .att-bar>span {
-            display: block;
-            height: 100%;
-            background: #10b981;
-        }
-
-        .att-times {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            color: #6b7280;
-            margin-top: 4px;
-        }
-
-        /* Capture modal */
-        #selfAttModal .modal-content {
-            border-radius: 14px;
-            overflow: hidden;
-            border: 0;
-            box-shadow: 0 18px 50px rgba(0, 0, 0, .18);
-        }
-
-        #selfAttModal .modal-header {
-            background: linear-gradient(90deg, #003399, #1d4ed8);
-            color: #fff;
-            border: 0;
-            padding: 16px 20px;
-        }
-
-        #selfAttModal .modal-header h4 {
-            color: #fff;
+        .att-day-head .d i {
             font-size: 17px;
-            margin: 0;
-        }
-
-        #selfAttModal .modal-body {
-            padding: 20px;
-        }
-
-        #selfAttModal .modal-footer {
-            border: 0;
-            padding: 14px 20px 18px;
-            gap: 10px;
-        }
-
-        .capture-box {
-            border: 2px dashed #dee2e6;
-            border-radius: 10px;
-            padding: 16px;
-            text-align: center;
-            background: #f8f9fa;
-            min-height: 170px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .capture-box img {
-            max-width: 100%;
-            max-height: 240px;
-            border-radius: 8px;
-        }
-
-        #captureGeo {
-            font-size: 12px;
-            color: #6c757d;
-            word-break: break-word;
-            margin: 0;
-        }
-
-        #photoView {
-            position: fixed;
-            inset: 0;
-            z-index: 2000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            background: rgba(0, 0, 0, .55);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-        }
-
-        #photoView.open {
-            display: flex;
-        }
-
-        #photoView img {
-            max-width: min(92vw, 560px);
-            max-height: 80vh;
-            border-radius: 12px;
-        }
-
-        #photoView button {
-            position: absolute;
-            top: 16px;
-            right: 16px;
-            width: 40px;
-            height: 40px;
-            border: 0;
-            border-radius: 50%;
-            background: #fff;
-            color: #000;
-            font-size: 24px;
-            line-height: 1;
-        }
-
-        .view-photo {
-            cursor: pointer;
-        }
-
-        .att-today-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
-        }
-
-        @media (max-width: 575px) {
-            .att-today-row {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .att-today-col {
-            background: #fff;
-            border: 1px solid #eef0f3;
-            border-radius: 12px;
-            padding: 14px 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .att-today-col .lbl {
-            font-size: 11px;
-            color: #9ca3af;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: .3px;
-        }
-
-        .att-today-col .val {
-            font-size: 20px;
-            font-weight: 700;
-            color: #1f2937;
-        }
-
-        .att-today-col .sub {
-            font-size: 12px;
-            color: #6b7280;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .att-today-col.in .val {
-            color: #059669;
-        }
-
-        .att-today-col.out .val {
-            color: #dc2626;
-        }
-
-        @media (max-width: 767px) {
-            .page-header {
-                flex-direction: column;
-                align-items: stretch !important;
-                gap: 10px;
-            }
-
-            .page-header>.d-flex.gap-2 {
-                flex-wrap: wrap;
-                width: 100%;
-            }
-
-            .page-header>.d-flex.gap-2 #monthGroup {
-                width: 100% !important;
-                flex: 0 0 100%;
-            }
-
-            .page-header>.d-flex.gap-2 #btnSelfCheckIn,
-            .page-header>.d-flex.gap-2 #btnSelfCheckOut {
-                flex: 1 1 0;
-            }
-
-            .att-report-card {
-                padding: 14px 12px;
-            }
-
-            .att-ring svg {
-                width: 62px;
-                height: 62px;
-            }
-
-            .att-ring .num {
-                margin-top: -46px;
-                margin-bottom: 22px;
-                font-size: 16px;
-            }
-        }
-
-        @media (max-width: 767px) {
-
-            .page-wrapper,
-            .content {
-                overflow-x: hidden;
-                max-width: 100vw;
-            }
-        }
-
-        /* Day card — reference layout */
-        .att-day-head {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px 14px;
-            padding: 12px 16px;
-            border-bottom: 1px solid #eef0f3;
-            font-size: 12.5px;
-            color: #6b7280;
-        }
-
-        .att-day-head .d {
-            font-size: 13.5px;
-            font-weight: 700;
-            color: #1f2937;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            color: #6366f1;
         }
 
         .att-day-head .sep {
-            color: #d1d5db;
+            color: #cbd5e1;
         }
 
         .att-day-head .emp-code {
             font-weight: 700;
-            color: #1f2937;
+            color: #334155;
         }
 
+        .att-day-head strong {
+            color: #334155;
+            font-weight: 650;
+        }
+
+        /* Status alignment */
+        .att-day-head .att-status-group {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .att-day-head .status-label {
+            font-size: 16px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .att-day-head .att-status-group .badge-status {
+            margin-left: 0;
+        }
+
+
+        /* Premium Attendance Status */
         .att-day-head .badge-status {
             margin-left: auto;
-            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 6px 14px;
+            border-radius: 7px;
+            font-size: 12px;
             font-weight: 700;
-            padding: 3px 12px;
-            border-radius: 6px;
-            border: 1px solid;
+            letter-spacing: .15px;
+            border: 1px solid transparent;
+            box-shadow: none;
+            white-space: nowrap;
+        }
+
+        .att-day-head .badge-status::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, .65);
         }
 
         .att-day-head .badge-status.present {
-            background: #ecfdf5;
-            color: #059669;
-            border-color: #a7f3d0;
+            color: #087443;
+            background: linear-gradient(135deg, #e8fff2, #d5f8e5);
+            border-color: #b8ebce;
         }
 
         .att-day-head .badge-status.absent {
-            background: #fee2e2;
-            color: #dc2626;
-            border-color: #fecaca;
+            color: #c62828;
+            background: linear-gradient(135deg, #fff0f0, #ffe1e1);
+            border-color: #f5c5c5;
         }
 
         .att-day-head .badge-status.checkedin {
-            background: #eff6ff;
-            color: #1d4ed8;
-            border-color: #bfdbfe;
+            color: #2454bd;
+            background: linear-gradient(135deg, #edf4ff, #dce9ff);
+            border-color: #c5d8ff;
         }
 
+
+        /* Attendance card body */
         .att-day-body {
             display: grid;
-            grid-template-columns: 1fr 1fr 160px 190px;
-            grid-template-rows: auto auto;
-            gap: 12px 16px;
-            padding: 14px 16px;
-        }
-
-        @media (max-width: 991px) {
-            .att-day-body {
-                grid-template-columns: 1fr 1fr 130px;
-            }
-        }
-
-        @media (max-width: 575px) {
-            .att-day-body {
-                grid-template-columns: 1fr 1fr;
-            }
+            grid-template-columns:
+                minmax(0, 1fr) minmax(0, 1fr) 24px minmax(180px, 210px);
+            gap: 14px 18px;
+            padding: 20px 18px;
+            background-color: #F8FAFF;
         }
 
         .att-day-body .in-loc {
@@ -575,50 +270,58 @@
             text-align: right;
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
+            justify-content: center;
+            border-left: 1px solid #e8edf5;
+            padding-left: 18px;
+        }
+
+        .att-col {
+            min-width: 0;
         }
 
         .att-col .k {
-            font-size: 14px;
-            color: #8c8e91;
-            font-weight: 600;
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: .3px;
+            letter-spacing: .35px;
         }
 
         .att-col .v {
             font-size: 14px;
-            color: #374151;
-            margin-top: 3px;
-            line-height: 1.4;
+            color: #334155;
+            margin-top: 7px;
+            line-height: 1.6;
+            font-weight: 500;
             word-break: break-word;
         }
 
         .att-col .v.muted {
-            color: #9ca3af;
+            color: #94a3b8;
         }
 
         .att-col.in-loc,
         .att-col.in-photo {
-            border-bottom: 1px solid #eef0f3;
-            padding-bottom: 12px;
+            border-bottom: 1px solid #edf1f6;
+            padding-bottom: 15px;
         }
 
         .att-col.out-loc,
         .att-col.out-photo {
-            padding-top: 12px;
+            padding-top: 5px;
         }
 
+        /* Employee attendance photos */
         .att-photo {
-            width: 46px;
-            height: 46px;
-            border-radius: 10px;
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
             overflow: hidden;
-            background: #f1f5f9;
+            background: #eff6ff;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border: 1px solid #e5e7eb;
+            border: 1px solid #dbeafe;
         }
 
         .att-photo img {
@@ -628,62 +331,388 @@
         }
 
         .att-photo i {
-            font-size: 20px;
-            color: #cbd5e1;
+            font-size: 23px;
+            color: #94a3b8;
         }
 
+        .view-photo {
+            cursor: pointer;
+        }
+
+        /* Work hours */
         .att-hours .k {
-            font-size: 11px;
-            color: #9ca3af;
-            font-weight: 600;
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 700;
         }
 
         .att-hours .val {
-            font-size: 20px;
-            font-weight: 700;
-            color: #1f2937;
-            margin-top: 2px;
+            font-size: 25px;
+            font-weight: 750;
+            color: #0f766e;
+            margin-top: 5px;
         }
 
         .att-hours .val small {
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 600;
-            color: #6b7280;
+            color: #64748b;
         }
 
         .att-hours .att-lbl {
-            font-size: 11px;
-            color: #9ca3af;
-            font-weight: 600;
-            margin-top: 12px;
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 650;
+            margin-top: 17px;
         }
 
         .att-bar {
-            height: 6px;
-            border-radius: 6px;
-            background: #10b981;
-            margin-top: 6px;
+            height: 8px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            margin-top: 9px;
+            overflow: hidden;
         }
 
         .att-bar>span {
             display: block;
             height: 100%;
-            background: #10b981;
-            border-radius: 6px;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            border-radius: 10px;
         }
 
         .att-times {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 11px;
-            color: #6b7280;
-            margin-top: 6px;
+            gap: 5px;
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 9px;
         }
 
         .att-times .mid {
-            color: #9ca3af;
+            color: #94a3b8;
+            font-size: 15px;
+        }
+
+        /* Check In / Check Out buttons */
+        #btnSelfCheckIn,
+        #btnSelfCheckOut {
+            border-radius: 9px;
+            padding: 10px 17px;
+            font-size: 14px;
+            font-weight: 650;
+            transition: all .2s ease;
+        }
+
+        #btnSelfCheckIn {
+            background: #10b981;
+            border-color: #10b981;
+            box-shadow: 0 3px 9px rgba(16, 185, 129, .15);
+        }
+
+        #btnSelfCheckIn:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        #btnSelfCheckOut {
+            box-shadow: 0 3px 9px rgba(239, 68, 68, .12);
+        }
+
+        #btnSelfCheckIn:disabled,
+        #btnSelfCheckOut:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        /* Month filter */
+        #monthGroup .form-select {
+            min-height: 40px;
+            border-radius: 9px;
+            border-color: #dbe3ef;
+            font-size: 14px;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        /* Capture modal */
+        #selfAttModal .modal-content {
+            border-radius: 16px;
+            overflow: hidden;
+            border: 0;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, .18);
+        }
+
+        #selfAttModal .modal-header {
+            background: linear-gradient(110deg, #1e40af, #6366f1);
+            color: #fff;
+            border: 0;
+            padding: 18px 22px;
+        }
+
+        #selfAttModal .modal-header h4 {
+            color: #fff;
+            font-size: 19px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        #selfAttModal .modal-body {
+            padding: 22px;
+        }
+
+        #selfAttModal .modal-footer {
+            border: 0;
+            padding: 14px 22px 20px;
+            gap: 10px;
+        }
+
+        .capture-box {
+            border: 2px dashed #cbd5e1;
+            border-radius: 13px;
+            padding: 18px;
+            text-align: center;
+            background: #f8faff;
+            min-height: 170px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .capture-box img {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 10px;
+        }
+
+        #captureGeo {
             font-size: 13px;
+            color: #64748b;
+            word-break: break-word;
+            margin: 0;
+        }
+
+        /* Photo preview */
+        #photoView {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(15, 23, 42, .7);
+            backdrop-filter: blur(8px);
+        }
+
+        #photoView.open {
+            display: flex;
+        }
+
+        #photoView img {
+            max-width: min(92vw, 560px);
+            max-height: 80vh;
+            border-radius: 14px;
+            box-shadow: 0 15px 45px rgba(0, 0, 0, .3);
+        }
+
+        #photoView button {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 42px;
+            height: 42px;
+            border: 0;
+            border-radius: 50%;
+            background: #fff;
+            color: #1e293b;
+            font-size: 25px;
+            line-height: 1;
+        }
+
+        /* Today's summary, if used */
+        .att-today-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .att-today-col {
+            background: #fff;
+            border: 1px solid #e3eaf3;
+            border-radius: 13px;
+            padding: 17px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .att-today-col .lbl {
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .att-today-col .val {
+            font-size: 23px;
+            font-weight: 750;
+            color: #1e293b;
+        }
+
+        .att-today-col .sub {
+            font-size: 13px;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .att-today-col.in .val {
+            color: #059669;
+        }
+
+        .att-today-col.out .val {
+            color: #dc2626;
+        }
+
+        /* Tablet */
+        @media (max-width: 1199px) {
+            .att-ring-grid {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
+        }
+
+        /* Mobile */
+        @media (max-width: 991px) {
+            .att-scroll {
+                max-height: none;
+            }
+
+            .att-day-body {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            }
+
+            .att-day-body .att-hours {
+                grid-column: 1 / -1;
+                grid-row: 3;
+                border-left: 0;
+                border-top: 1px solid #e8edf5;
+                padding: 15px 0 0;
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .page-header {
+                flex-direction: column;
+                align-items: stretch !important;
+                gap: 12px;
+            }
+
+            .page-header>.d-flex.gap-2 {
+                flex-wrap: wrap;
+                width: 100%;
+            }
+
+            .page-header>.d-flex.gap-2 #monthGroup {
+                width: 100% !important;
+                flex: 0 0 100%;
+            }
+
+            .page-header>.d-flex.gap-2 #btnSelfCheckIn,
+            .page-header>.d-flex.gap-2 #btnSelfCheckOut {
+                flex: 1 1 0;
+            }
+
+            .att-report-card {
+                padding: 17px 12px;
+            }
+
+            .att-report-head h5 {
+                font-size: 17px;
+            }
+
+            .att-ring-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .att-ring svg {
+                width: 72px;
+                height: 72px;
+            }
+
+            .att-ring .num {
+                font-size: 18px;
+                margin-top: -50px;
+                margin-bottom: 25px;
+            }
+
+            .att-ring .lbl {
+                font-size: 12px;
+            }
+
+            .att-day-head {
+                padding: 13px;
+                gap: 9px;
+            }
+
+            .att-day-head .badge-status {
+                margin-left: 0;
+            }
+
+            .att-day-body {
+                padding: 16px 13px;
+                gap: 14px;
+            }
+
+            .att-col .k {
+                font-size: 12px;
+            }
+
+            .att-col .v {
+                font-size: 13px;
+            }
+
+            .att-hours .val {
+                font-size: 23px;
+            }
+
+            .page-wrapper,
+            .content {
+                overflow-x: hidden;
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 575px) {
+            .att-today-row {
+                grid-template-columns: 1fr;
+            }
+
+            .att-day-body {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .att-day-body .att-hours {
+                grid-column: 1 / -1;
+            }
+
+            .att-day-head .sep {
+                display: none;
+            }
+
+            .att-day-head .badge-status {
+                margin-left: 0;
+                padding: 4px 12px;
+                border-radius: 5px;
+                font-size: 12px;
+                font-weight: 600;
+            }
         }
     </style>
 
@@ -900,7 +929,10 @@
                                     <span>Sign In Login Type: <strong>${esc(r.loginTypeIn || '-')}</strong></span>
                                     <span class="sep">|</span>
                                     <span>Sign Out Login Type: <strong>${esc(r.loginTypeOut || '-')}</strong></span>
-                                    <span class="badge-status ${badgeClass}">${esc(r.status || '-')}</span>
+                                    <span class="att-status-group">
+                                        <span class="status-label">Status : </span>
+                                        <span class="badge-status ${badgeClass}">${esc(r.status || '-')}</span>
+                                    </span>
                                 </div>
                                 <div class="att-day-body">
                                     <div class="att-col in-loc">
@@ -1125,7 +1157,8 @@
                         $('#selfSave').prop('disabled', false);
                     };
                     fetch(
-                            `https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=${lat}&lon=${lng}&accept-language=en`)
+                            `https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=${lat}&lon=${lng}&accept-language=en`
+                        )
                         .then(r => r.json())
                         .then(d => show(d.display_name || '-'))
                         .catch(() => show('Address not available'));
