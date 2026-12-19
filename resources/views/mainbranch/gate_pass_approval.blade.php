@@ -1,0 +1,507 @@
+@extends('mainbranch.layouts.app')
+@section('title', 'Gate Pass Approval')
+
+@section('content')
+
+<style>
+    .btn-status-change {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer;
+        background: linear-gradient(135deg, #3caf68, #0c581d); color: #fff; font-size: 13px;
+        transition: transform .15s, box-shadow .15s;
+        box-shadow: 0 2px 6px rgba(99,102,241,.35);
+    }
+    .btn-status-change:hover { transform: scale(1.12); box-shadow: 0 4px 12px rgba(99,102,241,.45); }
+    .btn-status-change:disabled {
+        background: #cbd5e1; box-shadow: none; cursor: not-allowed; opacity: .7; transform: none;
+    }
+
+    #statusModal .modal-content { border-radius: 16px; border: none; box-shadow: 0 8px 40px rgba(0,0,0,.15); overflow: hidden; }
+    #statusModal .modal-header { background: linear-gradient(135deg, #1a56db, #1245b5); color: #fff; padding: 16px 22px; border-bottom: none; }
+    #statusModal .modal-body { padding: 24px 22px; }
+    #statusModal .modal-footer { padding: 14px 22px; border-top: 1px solid #f1f5f9; background: #fafbfc; }
+
+    .status-customer-info { background: #f8fafc; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: 13px; border: 1px solid #e2e8f0; }
+    .status-customer-info .sci-row { display: flex; gap: 8px; margin-bottom: 4px; }
+    .status-customer-info .sci-row:last-child { margin-bottom: 0; }
+    .status-customer-info .sci-label { color: #64748b; font-weight: 500; min-width: 110px; }
+    .status-customer-info .sci-value { color: #0f172a; font-weight: 600; }
+
+    #statusSelect { border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; border: 1.5px solid #e2e8f0; background-color: #fff; cursor: pointer; }
+    #statusSelect:focus { border-color: #1a56db; box-shadow: 0 0 0 3px rgba(26,86,219,.12); outline: none; }
+
+    #saveStatusBtn {
+        background: linear-gradient(135deg, #1a56db, #1245b5); border: none; border-radius: 10px;
+        padding: 9px 26px; font-weight: 600; font-size: 14px; color: #fff;
+    }
+    #saveStatusBtn:disabled { opacity: .6; cursor: not-allowed; }
+</style>
+
+<div class="page-wrapper bg-light-blue">
+    <div class="content">
+        <div class="page-header">
+            <div class="add-item d-flex">
+                <div class="page-title">
+                    <div class="section-title mb-0">Gate Pass Approval</div>
+                </div>
+            </div>
+            <div class="input-icon-start position-relative me-2 my-2">
+                <span class="input-icon-addon fs-16 text-gray-9"><i class="ti ti-calendar"></i></span>
+                <input type="text" class="form-control" id="entryDateRange" autocomplete="off" style="min-width:220px;">
+            </div>
+            <ul class="table-top-head mt-2">
+                <li>
+                    <select class="form-select" id="searchField" style="min-width:170px;">
+                        <option value="gatePassNo">Gate Pass No</option>
+                        <option value="gatePassDate">Gate Pass Date</option>
+                        <option value="gatePassTime">Gate Pass Time</option>
+                        <option value="customerName">Customer Name</option>
+                        <option value="mobileNo">Mobile No</option>
+                        <option value="modelName">Model</option>
+                        <option value="variantName">Variant</option>
+                        <option value="colourName">Colour</option>
+                        <option value="chassisNo">Chassis No</option>
+                        <option value="batteryNo">Battery No</option>
+                        <option value="motorNo">Motor No</option>
+                        <option value="chargerNo">Charger No</option>
+                        <option value="registrationNo">Registration No</option>
+                        <option value="createdByName">Created By</option>
+                    </select>
+                </li>
+                <li>
+                    <span id="searchValueContainer" style="display:inline-block; min-width:200px;"></span>
+                </li>
+                <li>
+                    <a data-bs-toggle="tooltip" title="Refresh" id="refreshBtn"><i class="ti ti-refresh"></i></a>
+                </li>
+                <li>
+                    <a data-bs-toggle="tooltip" title="Collapse" id="collapse-header"><i class="ti ti-chevron-up"></i></a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card modern-card">
+            <div class="card-body p-0">
+                <div class="modal-body">
+                    <ul class="nav nav-tabs justify-content-center mt-2" id="myTab" role="tablist">
+                        <li class="nav-item mb-2" role="presentation">
+                            <button class="nav-link active" id="pending-tab" data-bs-toggle="tab"
+                                data-bs-target="#pending-content" type="button" role="tab">Pending</button>
+                        </li>
+                        <li class="nav-item mb-2" role="presentation">
+                            <button class="nav-link" id="approved-tab" data-bs-toggle="tab"
+                                data-bs-target="#approved-content" type="button" role="tab">Approved</button>
+                        </li>
+                        <li class="nav-item mb-2" role="presentation">
+                            <button class="nav-link" id="rejected-tab" data-bs-toggle="tab"
+                                data-bs-target="#rejected-content" type="button" role="tab">Rejected</button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="table-responsive">
+                    <table class="table modern-table text-center align-middle" id="gpTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Gate Pass Detail</th>
+                                <th>Customer Detail</th>
+                                <th>Vehicle Detail</th>
+                                <th>Chassis Detail</th>
+                                <th>Created Detail</th>
+                                <th>Approved Detail</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════ STATUS CHANGE MODAL ══════════════ -->
+<div class="modal fade" id="statusModal" tabindex="-1" aria-labelledby="statusModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold mb-0" id="statusModalLabel">
+                    <i class="fa-regular fa-circle-check me-2"></i>Change Approval Status
+                </h6>
+                <button type="button" class="close bg-danger text-white fs-16" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="status-customer-info">
+                    <div class="sci-row"><span class="sci-label">Customer</span><span class="sci-value" id="modal_customer">-</span></div>
+                    <div class="sci-row"><span class="sci-label">Gate Pass No</span><span class="sci-value" id="modal_gatepass_no">-</span></div>
+                    <div class="sci-row"><span class="sci-label">Chassis No</span><span class="sci-value" id="modal_chassis">-</span></div>
+                </div>
+
+                <input type="hidden" id="modal_gatepass_id">
+
+                <label class="form-label fw-semibold mb-2" style="font-size:13px;color:#374151;">Select New Status</label>
+                <select class="form-select" id="statusSelect">
+                    <option value="0">Pending</option>
+                    <option value="1">Approved</option>
+                    <option value="2">Reject</option>
+                </select>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light rounded-3 px-4 me-2" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn" id="saveStatusBtn">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@endsection
+
+@push('scripts')
+<script>
+    $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
+
+    /* ---------- Entry Date Range (default This Month) ---------- */
+    let fyRange;
+    try { fyRange = getFinancialYearRange(); }
+    catch (e) { fyRange = { start: moment().startOf('year'), end: moment().endOf('year') }; }
+
+    const entryStart = moment().startOf('month');
+    const entryEnd   = moment();
+
+    function updateEntryDateDisplay(s, e) {
+        $('#entryDateRange').val(s.format('DD-MM-YYYY') + ' - ' + e.format('DD-MM-YYYY'));
+    }
+
+    $('#entryDateRange').daterangepicker({
+        startDate: entryStart,
+        endDate: entryEnd,
+        autoUpdateInput: false,
+        locale: { format: 'DD-MM-YYYY' },
+        ranges: {
+            'Today': [moment(), moment()],
+            'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+            'Last 7 Days': [moment().subtract(6, 'days'), moment()],
+            'Last 30 Days': [moment().subtract(29, 'days'), moment()],
+            'This Month': [moment().startOf('month'), moment()],
+            'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')],
+            'This Year': [fyRange.start, fyRange.end]
+        }
+    }, updateEntryDateDisplay);
+
+    updateEntryDateDisplay(entryStart, entryEnd);
+
+    $('#entryDateRange').on('apply.daterangepicker', function (ev, picker) {
+        updateEntryDateDisplay(picker.startDate, picker.endDate);
+        table.draw();
+    });
+
+    /* ── Helpers ── */
+    function statusBadge(d) {
+        const map = { '0': ['bg-warning', 'Pending'], '1': ['bg-success', 'Approved'], '2': ['bg-danger', 'Reject'] };
+        const [cls, label] = map[String(d)] ?? ['bg-secondary', 'Unknown'];
+        return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    function gpStatusBadge(s) {
+        return s === 'Out'
+            ? '<span class="badge bg-dark">Out</span>'
+            : '<span class="badge bg-info">In</span>';
+    }
+
+    /* ── DataTable ── */
+    if ($.fn.DataTable.isDataTable('#gpTable')) {
+        $('#gpTable').DataTable().destroy();
+    }
+
+    let currentTab = "Pending";
+    const APPROVED_COL_INDEX = 6;
+
+    $('#myTab button').on('shown.bs.tab', function (e) {
+        const id = $(e.target).attr('id');
+        currentTab = id === 'approved-tab' ? 'Approved' : (id === 'rejected-tab' ? 'Rejected' : 'Pending');
+        table.column(APPROVED_COL_INDEX).visible(currentTab !== 'Pending', false);
+        table.ajax.reload(null, false);
+    });
+
+    const table = $('#gpTable').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: "{{ route('main-branch.gate-pass-approval.data') }}",
+            data: function (d) {
+                d.filterType = currentTab;
+
+                const fieldKey = $('#searchField').val();
+                d.searchField = fieldKey;
+
+                if (fieldKey === 'gatePassDate') {
+                    const val = $('#searchValue').val();
+                    if (val && val.includes(' - ')) {
+                        const parts = val.split(' - ');
+                        d.dateFrom = parts[0];
+                        d.dateTo   = parts[1];
+                    }
+                } else {
+                    d.searchValue = $('#searchValue').val();
+                }
+
+                const entryRange = $('#entryDateRange').val();
+                if (entryRange && entryRange.includes(' - ')) {
+                    const ep = entryRange.split(' - ');
+                    d.entryFrom = ep[0];
+                    d.entryTo   = ep[1];
+                }
+            }
+        },
+        columns: [
+            {
+                data: null, orderable: false, searchable: false,
+                render: (d, t, r, m) => m.row + m.settings._iDisplayStart + 1
+            },
+            {
+                data: null, orderable: false, searchable: false, className: 'text-start',
+                render: (data, type, row) => `
+                    <div><span class="badge ${row.approvalStatus == 1 ? 'bg-success' : (row.approvalStatus == 2 ? 'bg-danger' : 'bg-warning')}">
+                        ${row.gatePassNo ?? '-'}</span></div>
+                    <div class="mt-1"><strong>Date:</strong> ${row.gatePassDate ?? '-'}</div>
+                    <div><strong>Time:</strong> ${row.gatePassTime ?? '-'}</div>`
+            },
+            {
+                data: null, orderable: false, searchable: false, className: 'text-start',
+                render: (data, type, row) => `
+                    <strong><i class="ti ti-user"></i> ${row.customerName ?? '-'}</strong>
+                    <div class="small"><i class="ti ti-phone"></i> ${row.mobileNo ?? '-'}</div>`
+            },
+            {
+                data: null, orderable: false, searchable: false, className: 'text-start',
+                render: (data, type, row) => `
+                    <div><strong>Model:</strong> ${row.modelName ?? '-'}</div>
+                    <div><strong>Variant:</strong> ${row.variantName ?? '-'}</div>
+                    <div><strong>Colour:</strong> ${row.colourName ?? '-'}</div>`
+            },
+            {
+                data: null, orderable: false, searchable: false, className: 'text-start',
+                render: (data, type, row) => `
+                    <div><strong>Chassis No:</strong> ${row.chassisNo ?? '-'}</div>
+                    <div><strong>Battery No:</strong> ${row.batteryNo ?? '-'}</div>
+                    <div><strong>Motor No:</strong> ${row.motorNo ?? '-'}</div>
+                    <div><strong>Charger No:</strong> ${row.chargerNo ?? '-'}</div>
+                    <div><strong>Reg. No:</strong> ${row.registrationNo ?? '-'}</div>`
+            },
+            {
+                data: null, orderable: false, searchable: false, className: 'text-start',
+                render: (data, type, row) => `
+                    <div><strong>Created By:</strong> ${row.createdByName ?? '-'}</div>
+                    <div><strong>Created Type:</strong> ${row.createdType ?? '-'}</div>
+                    <div><strong>Created Date & Time:</strong> ${row.created ?? '-'}</div>`
+            },
+            {
+                data: null, orderable: false, searchable: false, className: 'text-start',
+                render: (data, type, row) => `
+                    <div><strong>Approved By:</strong> ${row.approvedByName || '-'}</div>
+                    <div><strong>Approved Type:</strong> ${row.approvedType || '-'}</div>
+                    <div><strong>Approved Date & Time:</strong> ${row.approvedTime || '-'}</div>`
+            },
+            {
+                data: null, orderable: false, searchable: false, className: 'text-start',
+                render: (data, type, row) => `
+                    <div class="status-row d-flex align-items-center">
+                        <span class="status-label">Approval:</span> ${statusBadge(row.approvalStatus)}
+                    </div>
+                    <div class="status-row d-flex align-items-center mt-1">
+                        <span class="status-label">Gate Pass:</span> ${gpStatusBadge(row.gatePassStatus)}
+                    </div>`
+            },
+            {
+                data: null, orderable: false, searchable: false,
+                className: 'text-start action-table-data',
+                render: (data, type, row) => {
+                    const enc     = row.encrypted_id;
+                    const showUrl = "{{ route('main-branch.gate-pass.show', ':id') }}".replace(':id', enc);
+                    const pdfUrl  = "{{ route('main-branch.gate-pass.print', ':id') }}".replace(':id', enc);
+
+                    // Gate pass Out ho chuka ho to status change lock
+                    const isLocked = row.gatePassStatus === 'Out';
+                    const statusTitle = isLocked
+                        ? 'Gate pass Out done - status cannot be changed'
+                        : 'Change Status';
+
+                    return `<div class="edit-delete-action d-flex align-items-center gap-1">
+                        <a class="btn btn-sm ms-1 p-2" href="${showUrl}" title="View Details" data-bs-toggle="tooltip">
+                            <i class="fas fa-eye"></i>
+                        </a>
+
+                        <span class="ms-1 d-inline-block" title="${statusTitle}" data-bs-toggle="tooltip">
+                            <button class="btn-status-change btn-open-status"
+                                ${isLocked ? 'disabled' : ''}
+                                data-id="${row.id}"
+                                data-customer="${row.customerName ?? ''}"
+                                data-gatepass-no="${row.gatePassNo ?? ''}"
+                                data-chassis="${row.chassisNo ?? ''}"
+                                data-status="${row.approvalStatus ?? 0}">
+                                <i class="fa-regular fa-circle-check"></i>
+                            </button>
+                        </span>
+
+                        <a class="btn btn-sm ms-1 p-2" target="_blank" href="${pdfUrl}" title="Print" data-bs-toggle="tooltip">
+                            <i class="fas fa-print"></i>
+                        </a>
+                    </div>`;
+                }
+            },
+        ],
+        order: [[0, 'desc']],
+        pageLength: 10,
+        lengthMenu: [10, 25, 50, 100],
+        language: {
+            processing: '<div class="spinner-border text-primary" role="status"></div>',
+            info: "Showing _START_ to _END_ of _TOTAL_ entries",
+            lengthMenu: "Row Per Page _MENU_",
+            paginate: {
+                next: '<i class="ti ti-chevron-right"></i>',
+                previous: '<i class="ti ti-chevron-left"></i>'
+            }
+        },
+        drawCallback: function () {
+            if (typeof feather !== 'undefined') feather.replace();
+            $('[data-bs-toggle="tooltip"]').tooltip({ trigger: 'hover' });
+        }
+    });
+
+    // Pending tab default hai, isliye Approved Detail column hide
+    table.column(APPROVED_COL_INDEX).visible(false, false);
+
+    $('#refreshBtn').on('click', function () { table.ajax.reload(null, false); });
+
+    /* ── Open Status Modal ── */
+    $(document).on('click', '.btn-open-status', function () {
+        const btn = $(this);
+        $('#modal_gatepass_id').val(btn.data('id'));
+        $('#modal_customer').text(btn.data('customer') || '-');
+        $('#modal_gatepass_no').text(btn.data('gatepass-no') || '-');
+        $('#modal_chassis').text(btn.data('chassis') || '-');
+        $('#statusSelect').val(String(btn.data('status') ?? '0'));
+
+        btn.tooltip('hide');
+        new bootstrap.Modal(document.getElementById('statusModal')).show();
+    });
+
+    /* ── Save Status ── */
+    $('#saveStatusBtn').on('click', function () {
+        const gatepassId     = $('#modal_gatepass_id').val();
+        const approvalStatus = $('#statusSelect').val();
+
+        if (!gatepassId) {
+            Swal.fire('Error', 'Gate pass ID not found.', 'error');
+            return;
+        }
+
+        const $btn = $(this);
+        $btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving...');
+
+        $.ajax({
+            url: "{{ route('main-branch.gate-pass-approval.update-status') }}",
+            method: 'POST',
+            data: { gatepassId: gatepassId, approvalStatus: approvalStatus },
+            success: function (res) {
+                bootstrap.Modal.getInstance(document.getElementById('statusModal')).hide();
+                table.ajax.reload(null, false);
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Updated!',
+                    text: res.message ?? 'Status updated successfully.',
+                    timer: 1800,
+                    showConfirmButton: false,
+                });
+            },
+            error: function (xhr) {
+                Swal.fire('Error', xhr.responseJSON?.message ?? 'Something went wrong.', 'error');
+            },
+            complete: function () {
+                $btn.prop('disabled', false).html('<i class="fa-solid fa-floppy-disk me-1"></i> Save');
+            }
+        });
+    });
+
+    /* ══════════ FILTER ══════════ */
+    let modelOptionsHtml = '';
+    @foreach($modelsList as $md)
+        modelOptionsHtml += `<option value="{{ e($md->modelName) }}">{{ e($md->modelName) }}</option>`;
+    @endforeach
+
+    let variantOptionsHtml = '';
+    @foreach($variantList as $vr)
+        variantOptionsHtml += `<option value="{{ e($vr->variantName) }}">{{ e($vr->variantName) }}</option>`;
+    @endforeach
+
+    let colourOptionsHtml = '';
+    @foreach($colourList as $cl)
+        colourOptionsHtml += `<option value="{{ e($cl->colourName) }}">{{ e($cl->colourName) }}</option>`;
+    @endforeach
+
+    const searchFieldConfig = {
+        gatePassNo:     { label: 'Gate Pass No',    type: 'text' },
+        gatePassDate:   { label: 'Gate Pass Date',  type: 'daterange' },
+        gatePassTime:   { label: 'Gate Pass Time',  type: 'text' },
+        customerName:   { label: 'Customer Name',   type: 'text' },
+        mobileNo:       { label: 'Mobile No',       type: 'text' },
+        modelName:      { label: 'Model',           type: 'select', options: modelOptionsHtml },
+        variantName:    { label: 'Variant',         type: 'select', options: variantOptionsHtml },
+        colourName:     { label: 'Colour',          type: 'select', options: colourOptionsHtml },
+        chassisNo:      { label: 'Chassis No',      type: 'text' },
+        batteryNo:      { label: 'Battery No',      type: 'text' },
+        motorNo:        { label: 'Motor No',        type: 'text' },
+        chargerNo:      { label: 'Charger No',      type: 'text' },
+        registrationNo: { label: 'Registration No', type: 'text' },
+        createdByName:  { label: 'Created By',      type: 'text' },
+    };
+
+    function renderSearchInput(fieldKey) {
+        const cfg = searchFieldConfig[fieldKey];
+        const $container = $('#searchValueContainer');
+        $container.empty();
+        if (!cfg) return;
+
+        if (cfg.type === 'text') {
+            $container.html(`<input type="text" class="form-control" id="searchValue" placeholder="Enter ${cfg.label}">`);
+            $('#searchValue').on('keyup change', function () { table.draw(); });
+        }
+        else if (cfg.type === 'select') {
+            $container.html(`<select class="form-select select2" id="searchValue" style="width:200px;">
+                <option value="">Select ${cfg.label}</option>${cfg.options}</select>`);
+            $('#searchValue').select2({ dropdownAutoWidth: true, width: '200px' });
+            $('#searchValue').on('change', function () { table.draw(); });
+        }
+        else if (cfg.type === 'daterange') {
+            $container.html(`<input type="text" class="form-control" id="searchValue" placeholder="Select Date Range" autocomplete="off">`);
+            $('#searchValue').daterangepicker({
+                autoUpdateInput: false,
+                locale: { format: 'DD-MM-YYYY', cancelLabel: 'Clear' }
+            });
+            $('#searchValue').on('apply.daterangepicker', function (ev, picker) {
+                $(this).val(picker.startDate.format('DD-MM-YYYY') + ' - ' + picker.endDate.format('DD-MM-YYYY'));
+                table.draw();
+            });
+            $('#searchValue').on('cancel.daterangepicker', function () {
+                $(this).val('');
+                table.draw();
+            });
+        }
+    }
+
+    $('#searchField').on('change', function () {
+        renderSearchInput($(this).val());
+        table.draw();
+    });
+
+    renderSearchInput('gatePassNo');
+</script>
+@endpush

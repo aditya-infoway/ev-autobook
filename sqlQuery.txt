@@ -1,0 +1,1009 @@
+15-04-2026
+ALTER TABLE `lead` ADD `customerName` VARCHAR(250) NULL DEFAULT NULL AFTER `colourId`, ADD `mobileNo` VARCHAR(15) NULL DEFAULT NULL AFTER `customerName`, ADD `cityId` INT(11) NOT NULL DEFAULT '0' AFTER `mobileNo`;
+
+ALTER TABLE `lead` ADD `createQuotation` TINYINT(0) NOT NULL DEFAULT '0' COMMENT '0 = not create, 1 = create' AFTER `quotationData`;
+
+ALTER TABLE `lead` ADD `leadNo` VARCHAR(50) NULL DEFAULT NULL AFTER `date`;
+
+ALTER TABLE `company` ADD `leadPrefix` VARCHAR(10) NULL DEFAULT NULL AFTER `salesPrefix`;
+
+16-04-2026
+ALTER TABLE `company` ADD `stockTransferPrefix` VARCHAR(10) NULL DEFAULT NULL AFTER `vehiclePurchaseOrderPrefix`;
+
+ALTER TABLE `purchasedetails` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `vehicleitemId`;
+
+ALTER TABLE `stocktransferdetails` ADD `isVerify` TINYINT(1) NOT NULL DEFAULT '0' AFTER `manualCheck`;
+
+
+20-04-2026
+ALTER TABLE `useraccount` ADD `panImage` TEXT NULL DEFAULT NULL AFTER `aadharCardNo`, ADD `aadharImage` TEXT NULL DEFAULT NULL AFTER `panImage`;
+
+21-04-2026
+ALTER TABLE `booking`
+  DROP `orderCode`,
+  DROP `orderDate`,
+  DROP `schemeId`,
+  DROP `discount`,
+  DROP `schemeDiscount`,
+  DROP `exchangeDiscount`,
+  DROP `brokerId`,
+  DROP `brokerAmount`,
+  DROP `invoiceBill`,
+  DROP `accessoriesInvoice`,
+  DROP `serviceBook`,
+  DROP `insuranceCopy`,
+  DROP `helmetInvoice`,
+  DROP `warrantyBook`,
+  DROP `rtoReceipt`,
+  DROP `keychainPouch`,
+  DROP `allGuard`,
+  DROP `matting`,
+  DROP `footrest`,
+  DROP `helmet`,
+  DROP `visor`,
+  DROP `seatCover`,
+  DROP `bodyCover`,
+  DROP `mirrorSet`,
+  DROP `other`,
+  DROP `vehicleInchargeStatus`,
+  DROP `vehicleInchargeCreated`,
+  DROP `otp`,
+  DROP `otpVerify`,
+  DROP `deliveryDate`,
+  DROP `deliveryStatus`,
+  DROP `deliveryCreatedBy`,
+  DROP `deliveryCreatedType`,
+  DROP `applicationNo`,
+  DROP `applicationDate`,
+  DROP `applicationCreatedBy`,
+  DROP `applicationCreatedType`,
+  DROP `rtoRoadTaxReceiptNo`,
+  DROP `registrationNo`,
+  DROP `registrationDate`,
+  DROP `registrationCreatedBy`,
+  DROP `registrationCreatedType`,
+  DROP `hsrpFixationDate`,
+  DROP `hsrpOTPSend`,
+  DROP `hsrpOTP`,
+  DROP `hsrpOTPVerify`,
+  DROP `hsrpCreatedBy`,
+  DROP `hsrpCreatedType`;
+
+ALTER TABLE `booking` ADD `bookingDate` DATE NULL DEFAULT NULL AFTER `bookingNo`;
+
+ALTER TABLE `booking` ADD `companyyearId` INT(11) NOT NULL DEFAULT '0' AFTER `companyId`;
+
+ALTER TABLE `lead`
+  DROP `financeId`,
+  DROP `financeType`,
+  DROP `bankerId`,
+  DROP `financeAmount`,
+  DROP `emiAmount`,
+  DROP `tenureInMonth`,
+  DROP `marginMoney`,
+  DROP `loanROI`,
+  DROP `apronCharge`,
+  DROP `assignBy`;
+
+ALTER TABLE `booking` ADD `paymentType` VARCHAR(50) NULL DEFAULT NULL AFTER `bookingDate`, ADD `financeId` INT(11) NOT NULL DEFAULT '0' AFTER `paymentType`, ADD `financeScheme` VARCHAR(50) NULL DEFAULT NULL AFTER `financeId`, ADD `financeAmount` DOUBLE NOT NULL DEFAULT '0' AFTER `financeScheme`, ADD `emiAmount` DOUBLE NOT NULL DEFAULT '0' AFTER `financeAmount`, ADD `tenureInMonth` DOUBLE NOT NULL DEFAULT '0' AFTER `emiAmount`, ADD `apronCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `tenureInMonth`, ADD `loanROI` DOUBLE NOT NULL DEFAULT '0' AFTER `apronCharge`, ADD `marginMoney` DOUBLE NOT NULL DEFAULT '0' AFTER `loanROI`, ADD `assignBy` INT(11) NOT NULL DEFAULT '0' AFTER `marginMoney`, ADD `status` VARCHAR(50) NULL DEFAULT NULL AFTER `assignBy`;
+
+ALTER TABLE `booking`
+  DROP `paymentType`;
+
+ALTER TABLE `booking` ADD `existingCustomerModel` VARCHAR(150) NULL DEFAULT NULL AFTER `status`, ADD `existingCustomerVariant` VARCHAR(150) NULL DEFAULT NULL AFTER `existingCustomerModel`, ADD `existingVehicleYear` VARCHAR(20) NULL DEFAULT NULL AFTER `existingCustomerVariant`, ADD `customerExpectedPrice` DOUBLE NOT NULL DEFAULT '0' AFTER `existingVehicleYear`, ADD `marketPrice` DOUBLE NOT NULL DEFAULT '0' AFTER `customerExpectedPrice`, ADD `exchangeBonus` DOUBLE NOT NULL DEFAULT '0' AFTER `marketPrice`, ADD `totalValue` DOUBLE NOT NULL DEFAULT '0' AFTER `exchangeBonus`, ADD `changeVehicle` TINYINT(1) NOT NULL DEFAULT '0' AFTER `totalValue`, ADD `exChangeInvoiceInclude` TINYINT(1) NOT NULL DEFAULT '0' AFTER `changeVehicle`;
+
+ALTER TABLE `booking` ADD `schemeDiscount` DOUBLE NOT NULL DEFAULT '0' AFTER `invoiceAmount`, ADD `exchangeDiscount` DOUBLE NOT NULL DEFAULT '0' AFTER `schemeDiscount`, ADD `schemeId` INT(11) NOT NULL DEFAULT '0' AFTER `exchangeDiscount`;
+
+23-04-2026
+ALTER TABLE `lead` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyyearId`;
+
+ALTER TABLE `booking` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyyearId`;
+
+===============================================================================================
+
+28-04-2026
+ALTER TABLE `booking` ADD `isBooking` TINYINT(1) NOT NULL DEFAULT '0' AFTER `purchasedetailsId`;
+
+01-05-2026
+ALTER TABLE `useraccount` ADD `lightBillImage` TEXT NULL DEFAULT NULL AFTER `aadharImage`, ADD `otherDocument` TEXT NULL DEFAULT NULL AFTER `lightBillImage`;
+
+ALTER TABLE `lead` ADD `existingCustomerModel` VARCHAR(150) NULL DEFAULT NULL AFTER `exWarranty3_2_checkBox`, ADD `existingCustomerVariant` VARCHAR(150) NULL DEFAULT NULL AFTER `existingCustomerModel`, ADD `existingVehicleYear` VARCHAR(50) NULL DEFAULT NULL AFTER `existingCustomerVariant`, ADD `customerExpectedPrice` DOUBLE NOT NULL DEFAULT '0' AFTER `existingVehicleYear`, ADD `brokerId` INT(11) NOT NULL DEFAULT '0' AFTER `customerExpectedPrice`, ADD `financeLedgerId` INT(11) NOT NULL DEFAULT '0' AFTER `brokerId`, ADD `loanROI` DECIMAL NOT NULL DEFAULT '0' AFTER `financeLedgerId`, ADD `marginMoney` DOUBLE NOT NULL DEFAULT '0' AFTER `loanROI`, ADD `financeAmount` DOUBLE NOT NULL DEFAULT '0' AFTER `marginMoney`, ADD `emiAmount` DOUBLE NOT NULL DEFAULT '0' AFTER `financeAmount`, ADD `tenureInMonth` DOUBLE NOT NULL DEFAULT '0' AFTER `emiAmount`, ADD `processingCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `tenureInMonth`, ADD `stampDuty` DOUBLE NOT NULL DEFAULT '0' AFTER `processingCharge`, ADD `doCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `stampDuty`, ADD `otherCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `doCharge`, ADD `financeId` INT(11) NOT NULL DEFAULT '0' AFTER `otherCharge`;
+
+ALTER TABLE `lead` ADD `financeschemeId` INT(11) NOT NULL DEFAULT '0' AFTER `financeId`;
+
+02-05-2026
+ALTER TABLE `booking`
+  DROP `financeId`,
+  DROP `financeScheme`,
+  DROP `financeAmount`,
+  DROP `emiAmount`,
+  DROP `tenureInMonth`,
+  DROP `apronCharge`,
+  DROP `loanROI`,
+  DROP `marginMoney`,
+  DROP `assignBy`,
+  DROP `status`,
+  DROP `existingCustomerModel`,
+  DROP `existingCustomerVariant`,
+  DROP `existingVehicleYear`,
+  DROP `customerExpectedPrice`,
+  DROP `marketPrice`,
+  DROP `exchangeBonus`,
+  DROP `totalValue`,
+  DROP `changeVehicle`,
+  DROP `exChangeInvoiceInclude`;
+
+ALTER TABLE `lead` ADD `rtoNo` VARCHAR(30) NULL DEFAULT NULL AFTER `customerExpectedPrice`, ADD `rcBookImage` TEXT NULL DEFAULT NULL AFTER `rtoNo`, ADD `leftImage` TEXT NULL DEFAULT NULL AFTER `rcBookImage`, ADD `rightImage` TEXT NULL DEFAULT NULL AFTER `leftImage`, ADD `topImage` TEXT NULL DEFAULT NULL AFTER `rightImage`, ADD `bottomImage` TEXT NULL DEFAULT NULL AFTER `topImage`, ADD `meterImage` TEXT NULL DEFAULT NULL AFTER `bottomImage`;
+
+ALTER TABLE `lead` ADD `marketPrice` DOUBLE NOT NULL DEFAULT '0' AFTER `customerExpectedPrice`, ADD `differenceAmount` DOUBLE NOT NULL DEFAULT '0' AFTER `marketPrice`;
+
+ALTER TABLE `finance` ADD `mobileNo` VARCHAR(20) NULL DEFAULT NULL AFTER `salesExecutiveName`, ADD `email` VARCHAR(200) NULL DEFAULT NULL AFTER `mobileNo`, ADD `password` TEXT NULL DEFAULT NULL AFTER `email`;
+
+04-05-2026
+ALTER TABLE `booking` ADD `finalFinanceschemeId` INT(11) NOT NULL DEFAULT '0' AFTER `schemeId`, ADD `finalLoanROI` DOUBLE NOT NULL DEFAULT '0 ' AFTER `finalFinanceschemeId`, ADD `finalMarginMoney` DOUBLE NOT NULL DEFAULT '0' AFTER `finalLoanROI`, ADD `finalFinanceAmount` DOUBLE NOT NULL DEFAULT '0' AFTER `finalMarginMoney`, ADD `finalEmiAmount` DOUBLE NOT NULL DEFAULT '0' AFTER `finalFinanceAmount`, ADD `finalTenureInMonth` DOUBLE NOT NULL DEFAULT '0 ' AFTER `finalEmiAmount`, ADD `finalProcessingCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `finalTenureInMonth`, ADD `finalStampDuty` DOUBLE NOT NULL DEFAULT '0' AFTER `finalProcessingCharge`, ADD `finalDoCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `finalStampDuty`, ADD `finalOtherCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `finalDoCharge`, ADD `doLetter` TEXT NULL DEFAULT NULL AFTER `finalOtherCharge`;
+
+======================================================================================================
+
+05-05-2026
+ALTER TABLE `purchase` ADD `purchaseBillDocument` TEXT NULL DEFAULT NULL AFTER `grnRecordDate`;
+
+=====================================================================================================================
+
+11-05-2026
+ALTER TABLE `payment` ADD `paymentProof` TEXT NULL DEFAULT NULL AFTER `narration`;
+
+13-05-2026
+ALTER TABLE `lead` ADD `brokerStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `brokerId`;
+
+ALTER TABLE `lead` ADD `financeStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `financeschemeId`;
+
+ALTER TABLE `booking` ADD `invoiceBill` TINYINT(1) NOT NULL DEFAULT '0' AFTER `accessoriesVerifyCreated`, ADD `accessoriesInvoice` TINYINT(1) NOT NULL DEFAULT '0' AFTER `invoiceBill`, ADD `serviceBook` TINYINT(1) NOT NULL DEFAULT '0' AFTER `accessoriesInvoice`, ADD `insuranceCopy` TINYINT(1) NOT NULL DEFAULT '0' AFTER `serviceBook`, ADD `helmetInvoice` TINYINT(1) NOT NULL DEFAULT '0' AFTER `insuranceCopy`, ADD `warrantyBook` TINYINT(1) NOT NULL DEFAULT '0' AFTER `helmetInvoice`, ADD `keychainPouch` TINYINT(1) NOT NULL DEFAULT '0' AFTER `warrantyBook`, ADD `allGuard` TINYINT(1) NOT NULL DEFAULT '0' AFTER `keychainPouch`, ADD `matting` TINYINT(1) NOT NULL DEFAULT '0' AFTER `allGuard`, ADD `footrest` TINYINT(1) NOT NULL DEFAULT '0' AFTER `matting`, ADD `helmet` TINYINT(1) NOT NULL DEFAULT '0' AFTER `footrest`, ADD `visor` TINYINT(1) NOT NULL DEFAULT '0' AFTER `helmet`, ADD `seatCover` TINYINT(1) NOT NULL DEFAULT '0' AFTER `visor`, ADD `bodyCover` TINYINT(1) NOT NULL DEFAULT '0' AFTER `seatCover`, ADD `mirrorSet` TINYINT(1) NOT NULL DEFAULT '0' AFTER `bodyCover`, ADD `other` TINYINT(1) NOT NULL DEFAULT '0' AFTER `mirrorSet`;
+
+ALTER TABLE `booking` ADD `discount` DOUBLE NOT NULL DEFAULT '0' AFTER `invoiceAmount`;
+
+ALTER TABLE `booking` ADD `invoiceCompanyYearId` INT(11) NOT NULL DEFAULT '0' AFTER `invoiceDate`;
+
+==================================================================================================
+
+18-05-2026
+ALTER TABLE `stocktransferdetails` ADD `chassisImage` TEXT NULL DEFAULT NULL AFTER `manualCheck`, ADD `batteryImage` TEXT NULL DEFAULT NULL AFTER `chassisImage`, ADD `motorImage` TEXT NULL DEFAULT NULL AFTER `batteryImage`, ADD `chargerImage` TEXT NULL DEFAULT NULL AFTER `motorImage`, ADD `keyImage` TEXT NULL DEFAULT NULL AFTER `chargerImage`, ADD `leftImage` TEXT NULL DEFAULT NULL AFTER `keyImage`, ADD `rightImage` TEXT NULL DEFAULT NULL AFTER `leftImage`, ADD `topImage` TEXT NULL DEFAULT NULL AFTER `rightImage`, ADD `bottomImage` TEXT NULL DEFAULT NULL AFTER `topImage`, ADD `metinImage` TEXT NULL DEFAULT NULL AFTER `bottomImage`, ADD `guardsImage` TEXT NULL DEFAULT NULL AFTER `metinImage`, ADD `mirrorImage` TEXT NULL DEFAULT NULL AFTER `guardsImage`, ADD `warrantyBookImage` TEXT NULL DEFAULT NULL AFTER `mirrorImage`, ADD `toolKitImage` TEXT NULL DEFAULT NULL AFTER `warrantyBookImage`, ADD `lediseFootRestImage` TEXT NULL DEFAULT NULL AFTER `toolKitImage`, ADD `odoMeterImage` TEXT NULL DEFAULT NULL AFTER `lediseFootRestImage`, ADD `manualImage` TEXT NULL DEFAULT NULL AFTER `odoMeterImage`;
+
+ALTER TABLE `purchasedetails` ADD `stockTransferVerify` TINYINT(1) NOT NULL DEFAULT '0' AFTER `isBooked`;
+
+appointment table create
+
+solution table create
+
+customervoice table create
+
+jobcard table create
+
+jobcarddetails table create
+
+========================================================================================================
+
+26-05-2026
+ALTER TABLE `labourcode` ADD `hsnCode` VARCHAR(100) NULL DEFAULT NULL AFTER `labourCode`;
+
+ALTER TABLE `labourcode` ADD `taxSlab` DECIMAL NOT NULL DEFAULT '0' AFTER `labourRate`, ADD `totalLabourCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `taxSlab`, ADD `taxableLabourCharge` DOUBLE NOT NULL DEFAULT '0' AFTER `totalLabourCharge`;
+
+parts table create
+
+27-05-2026
+ALTER TABLE `jobcard` ADD `registrationNo` VARCHAR(50) NULL DEFAULT NULL AFTER `useraccountId`, ADD `kms` VARCHAR(10) NULL DEFAULT NULL AFTER `registrationNo`, ADD `labourTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `kms`, ADD `partTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `labourTotal`, ADD `labourTaxTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `partTotal`, ADD `partTaxTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `labourTaxTotal`, ADD `grandTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `partTaxTotal`, ADD `chassisImage` TEXT NULL DEFAULT NULL AFTER `grandTotal`, ADD `batteryImage` TEXT NULL DEFAULT NULL AFTER `chassisImage`, ADD `motorImage` TEXT NULL DEFAULT NULL AFTER `batteryImage`, ADD `chargerImage` TEXT NULL DEFAULT NULL AFTER `motorImage`, ADD `keyImage` TEXT NULL DEFAULT NULL AFTER `chargerImage`, ADD `metinImage` TEXT NULL DEFAULT NULL AFTER `keyImage`, ADD `guardsImage` TEXT NULL DEFAULT NULL AFTER `metinImage`, ADD `mirrorImage` TEXT NULL DEFAULT NULL AFTER `guardsImage`, ADD `warrantyBookImage` TEXT NULL DEFAULT NULL AFTER `mirrorImage`, ADD `toolKitImage` TEXT NULL DEFAULT NULL AFTER `warrantyBookImage`, ADD `lediseFootRestImage` TEXT NULL DEFAULT NULL AFTER `toolKitImage`, ADD `odoMeterImage` TEXT NULL DEFAULT NULL AFTER `lediseFootRestImage`, ADD `manualImage` TEXT NULL DEFAULT NULL AFTER `odoMeterImage`, ADD `leftImage` TEXT NULL DEFAULT NULL AFTER `manualImage`, ADD `rightImage` TEXT NULL DEFAULT NULL AFTER `leftImage`, ADD `topImage` TEXT NULL DEFAULT NULL AFTER `rightImage`, ADD `bottomImage` TEXT NULL DEFAULT NULL AFTER `topImage`;
+
+jobcardlabour table create
+
+accessoriesitem table create
+
+ALTER TABLE `company` ADD `accessoriesPurchaseOrderPrefix` VARCHAR(10) NULL DEFAULT NULL AFTER `vehiclePurchaseOrderPrefix`;
+
+ALTER TABLE `accessoriesipurchase` ADD `companyyearId` INT(11) NOT NULL DEFAULT '0' AFTER `companyId`;
+
+=======================================================================================================
+
+28-05-2026
+ALTER TABLE `accessoriesipurchase` ADD `type` VARCHAR(30) NULL DEFAULT NULL AFTER `companyyearId`, ADD `accessoriespurchaseorderId` VARCHAR(11) NOT NULL DEFAULT '0' AFTER `type`;
+
+ALTER TABLE `accessoriesipurchase` ADD `purchaseBillDocument` TEXT NULL DEFAULT NULL AFTER `vehicalNo`;
+
+===============================================================================================================
+
+04-06-2026
+ALTER TABLE `variant` ADD `dealerPrice` FLOAT NOT NULL DEFAULT '0' AFTER `purchasePriceTax`, ADD `dealerPriceTax` VARCHAR(5) NULL DEFAULT NULL AFTER `dealerPrice`;
+
+ALTER TABLE `usercompany` ADD `vehicleImages` TINYINT(1) NOT NULL DEFAULT '1' AFTER `quotationSetting`;
+
+ALTER TABLE `purchase` ADD `totalSubsidy` DOUBLE NOT NULL DEFAULT '0' AFTER `igstAmount`;
+
+==============================================================================================================
+
+04-06-2026
+ALTER TABLE `stocktransferdetails` ADD `dealerPrice` DECIMAL NOT NULL DEFAULT '0' AFTER `purchasedetailsId`, ADD `dealerPriceTax` DECIMAL NOT NULL DEFAULT '0' AFTER `dealerPrice`;
+
+ALTER TABLE `stocktransfer` ADD `totalValue` DECIMAL NOT NULL DEFAULT '0' AFTER `toBranchId`, ADD `gstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `totalValue`, ADD `cgstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `gstAmount`, ADD `sgstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `cgstAmount`, ADD `igstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `sgstAmount`, ADD `actualGroundTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `igstAmount`, ADD `groundTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `actualGroundTotal`;
+
+ALTER TABLE `booking` ADD `invoiceBillImage` TEXT NULL DEFAULT NULL AFTER `other`, ADD `accessoriesInvoiceImage` TEXT NULL DEFAULT NULL AFTER `invoiceBillImage`, ADD `serviceBookImage` TEXT NULL DEFAULT NULL AFTER `accessoriesInvoiceImage`, ADD `insuranceCopyImage` TEXT NULL DEFAULT NULL AFTER `serviceBookImage`, ADD `helmetInvoiceImage` TEXT NULL DEFAULT NULL AFTER `insuranceCopyImage`, ADD `warrantyBookImage` TEXT NULL DEFAULT NULL AFTER `helmetInvoiceImage`, ADD `keychainPouchImage` TEXT NULL DEFAULT NULL AFTER `warrantyBookImage`, ADD `allGuardImage` TEXT NULL DEFAULT NULL AFTER `keychainPouchImage`, ADD `mattingImage` TEXT NULL DEFAULT NULL AFTER `allGuardImage`, ADD `footrestImage` TEXT NULL DEFAULT NULL AFTER `mattingImage`, ADD `helmetImage` TEXT NULL DEFAULT NULL AFTER `footrestImage`, ADD `visorImage` TEXT NULL DEFAULT NULL AFTER `helmetImage`, ADD `seatCoverImage` TEXT NULL DEFAULT NULL AFTER `visorImage`, ADD `bodyCoverImage` TEXT NULL DEFAULT NULL AFTER `seatCoverImage`, ADD `mirrorSetImage` TEXT NULL DEFAULT NULL AFTER `bodyCoverImage`, ADD `otherImage` TEXT NULL DEFAULT NULL AFTER `mirrorSetImage`;
+
+=================================================================================================================
+
+05-06-2026
+ALTER TABLE `lead` ADD `discount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `leadhistory` ADD `discount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `booking` ADD `actualAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `totalAmount`;
+
+================================================================================================================
+
+06-06-2026
+ALTER TABLE `scheme` CHANGE `modelsId` `modelsId` TEXT NULL DEFAULT NULL, CHANGE `variantId` `variantId` TEXT NULL DEFAULT NULL, CHANGE `colourId` `colourId` TEXT NULL DEFAULT NULL;
+
+ALTER TABLE `scheme` CHANGE `branchId` `branchId` TEXT NULL DEFAULT NULL;
+
+ALTER TABLE `lead` ADD `schemeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `discount`, ADD `schemeId` INT(11) NOT NULL DEFAULT '0' AFTER `schemeDiscount`;
+
+ALTER TABLE `leadhistory` ADD `schemeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `discount`, ADD `schemeId` INT(11) NOT NULL DEFAULT '0' AFTER `schemeDiscount`;
+
+====================================================================================================================
+
+13-06-2026
+ALTER TABLE `stocktransferdetails` ADD `chassisNoStatus` VARCHAR(20) NULL DEFAULT NULL AFTER `manualImage`, ADD `batteryNoStatus` VARCHAR(20) NULL DEFAULT NULL AFTER `chassisNoStatus`, ADD `keyNoStatus` VARCHAR(20) NULL DEFAULT NULL AFTER `batteryNoStatus`, ADD `motorNoStatus` VARCHAR(20) NULL DEFAULT NULL AFTER `keyNoStatus`, ADD `chargerNoStatus` VARCHAR(20) NULL DEFAULT NULL AFTER `motorNoStatus`;
+
+ALTER TABLE `stocktransferdetails` ADD `branchChassisImage` TEXT NULL DEFAULT NULL AFTER `chargerNoStatus`, ADD `branchBatteryImage` TEXT NULL DEFAULT NULL AFTER `branchChassisImage`, ADD `branchMotorImage` TEXT NULL DEFAULT NULL AFTER `branchBatteryImage`, ADD `branchChargerImage` TEXT NULL DEFAULT NULL AFTER `branchMotorImage`, ADD `branchKeyImage` TEXT NULL DEFAULT NULL AFTER `branchChargerImage`;
+
+ALTER TABLE `stocktransferdetails` ADD `verifyMetin` TINYINT(1) NOT NULL DEFAULT '0' AFTER `branchKeyImage`, ADD `verifyGuards` TINYINT(1) NOT NULL DEFAULT '0' AFTER `verifyMetin`, ADD `verifyMirror` TINYINT(1) NOT NULL DEFAULT '0' AFTER `verifyGuards`, ADD `verifyWarrantyBook` TINYINT(1) NOT NULL DEFAULT '0' AFTER `verifyMirror`, ADD `verifyToolKit` TINYINT(1) NOT NULL DEFAULT '0' AFTER `verifyWarrantyBook`, ADD `verifyLediseFootRest` TINYINT(1) NOT NULL DEFAULT '0' AFTER `verifyToolKit`, ADD `verifyOdoMeter` TINYINT(1) NOT NULL DEFAULT '0' AFTER `verifyLediseFootRest`, ADD `verifyManual` TINYINT(1) NOT NULL DEFAULT '0' AFTER `verifyOdoMeter`;
+
+ALTER TABLE `stocktransferdetails` ADD `adminVerify` TINYINT(1) NOT NULL DEFAULT '1' AFTER `isVerify`;
+
+ALTER TABLE `stocktransferdetails` CHANGE `adminVerify` `adminVerify` TINYINT(1) NOT NULL DEFAULT '0';
+
+========================================================================================================================
+
+16-06-2026
+ALTER TABLE `broker` ADD `GSTNo` VARCHAR(30) NULL DEFAULT NULL AFTER `email`, ADD `panNo` VARCHAR(20) NULL DEFAULT NULL AFTER `GSTNo`;
+
+ALTER TABLE `broker` ADD `logo` TEXT NULL DEFAULT NULL AFTER `password`;
+
+================================================================================================================
+
+17-06-2026
+ALTER TABLE `financescheme` ADD `emiMonth` DECIMAL NOT NULL DEFAULT '0' AFTER `otherCharge`;
+
+=============================================================================================================
+
+19-06-2026
+ALTER TABLE `financescheme` ADD `useraccountId` INT(11) NOT NULL DEFAULT '0' AFTER `companyId`;
+
+=========================================================================================================
+
+26-06-2026
+ALTER TABLE `scheme` ADD `descriptionScheme` VARCHAR(50) NULL DEFAULT NULL AFTER `schemetypeId`;
+
+ALTER TABLE `lead` ADD `exShowroomSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `exShowroomPriceTax`, ADD `exShowroomDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomSchemeId`;
+
+ALTER TABLE `lead` ADD `insuranceSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `insurance`, ADD `insuranceDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `insuranceSchemeId`, ADD `insuranceAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `insuranceDiscount`;
+
+ALTER TABLE `lead` ADD `roadSideAssistanceSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `roadSideAssistanceTax`, ADD `roadSideAssistanceDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `roadSideAssistanceSchemeId`;
+
+ALTER TABLE `lead` ADD `RTORegistrationChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeTax`, ADD `RTORegistrationChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeSchemeId`;
+
+ALTER TABLE `lead` ADD `exWarranty3_2SchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `exWarranty3_2Tax`, ADD `exWarranty3_2Discount` DECIMAL NOT NULL DEFAULT '0' AFTER `exWarranty3_2SchemeId`;
+
+ALTER TABLE `lead` ADD `hypothecationChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `hypothecationCharge`, ADD `hypothecationChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationChargeSchemeId`, ADD `hypothecationChargeAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationChargeDiscount`;
+
+ALTER TABLE `lead` ADD `hsrpChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `hsrpCharge`, ADD `hsrpChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeSchemeId`, ADD `hsrpChargeAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeDiscount`;
+
+ALTER TABLE `booking` ADD `requestStatus` TINYINT(1) NOT NULL DEFAULT '0' COMMENT '0 = pending 1 approved 2 = reject' AFTER `isBooking`;
+
+=============================================================================================================
+
+27-06-2026
+ALTER TABLE `jobcard` ADD `type` ENUM('Appointment','Custom') NOT NULL DEFAULT 'Appointment' AFTER `companyyearId`;
+
+ALTER TABLE `jobcard` ADD `modelsId` INT(11) NOT NULL DEFAULT '0' AFTER `useraccountId`, ADD `variantId` INT(11) NOT NULL DEFAULT '0' AFTER `modelsId`, ADD `colourId` INT(11) NOT NULL DEFAULT '0' AFTER `variantId`, ADD `invoiceNo` VARCHAR(30) NULL DEFAULT NULL AFTER `colourId`, ADD `invoiceDate` DATE NULL DEFAULT NULL AFTER `invoiceNo`, ADD `chassisNo` VARCHAR(30) NULL DEFAULT NULL AFTER `invoiceDate`, ADD `batteryNo` VARCHAR(30) NULL DEFAULT NULL AFTER `chassisNo`, ADD `motorNo` VARCHAR(30) NULL DEFAULT NULL AFTER `batteryNo`, ADD `chargerNo` VARCHAR(30) NULL DEFAULT NULL AFTER `motorNo`, ADD `keyNo` VARCHAR(30) NULL DEFAULT NULL AFTER `chargerNo`;
+
+================================================================================================================
+
+29-06-2026
+ALTER TABLE `leadhistory` ADD `exShowroomSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `exShowroomPriceTax`, ADD `exShowroomDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomSchemeId`;
+
+ALTER TABLE `leadhistory` ADD `insuranceSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `insurance`, ADD `insuranceDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `insuranceSchemeId`, ADD `insuranceAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `insuranceDiscount`;
+
+ALTER TABLE `leadhistory` ADD `roadSideAssistanceSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `roadSideAssistanceTax`, ADD `roadSideAssistanceDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `roadSideAssistanceSchemeId`;
+
+ALTER TABLE `leadhistory` ADD `RTORegistrationChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeTax`, ADD `RTORegistrationChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeSchemeId`;
+
+ALTER TABLE `leadhistory` ADD `exWarranty3_2SchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `exWarranty3_2Tax`, ADD `exWarranty3_2Discount` DECIMAL NOT NULL DEFAULT '0' AFTER `exWarranty3_2SchemeId`;
+
+ALTER TABLE `leadhistory` ADD `hypothecationChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `hypothecationCharge`, ADD `hypothecationChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationChargeSchemeId`, ADD `hypothecationChargeAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationChargeDiscount`;
+
+ALTER TABLE `leadhistory` ADD `hsrpChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `hsrpCharge`, ADD `hsrpChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeSchemeId`, ADD `hsrpChargeAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeDiscount`;
+
+=====================================================================================================================
+
+30-06-2026
+ALTER TABLE `stocktransferdetails`
+  DROP `dealerPriceTax`;
+
+ALTER TABLE `stocktransferdetails` ADD `exShowroomPrice` DECIMAL NOT NULL DEFAULT '0' AFTER `dealerPrice`, ADD `exShowroomPriceTax` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomPrice`, ADD `insurance` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomPriceTax`, ADD `roadSideAssistance` DECIMAL NOT NULL DEFAULT '0' AFTER `insurance`, ADD `roadSideAssistanceTax` DECIMAL NOT NULL DEFAULT '0' AFTER `roadSideAssistance`, ADD `exWarranty3_2` DECIMAL NOT NULL DEFAULT '0' AFTER `roadSideAssistanceTax`, ADD `exWarranty3_2Tax` DECIMAL NOT NULL DEFAULT '0' AFTER `exWarranty3_2`, ADD `hypothecationCharge` DECIMAL NOT NULL DEFAULT '0' AFTER `exWarranty3_2Tax`, ADD `RTORegistrationCharge` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationCharge`, ADD `RTORegistrationChargeTax` DECIMAL NOT NULL DEFAULT '0' AFTER `RTORegistrationCharge`, ADD `hsrpCharge` DECIMAL NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeTax`;
+
+=====================================================================================================================
+
+06-07-2026
+competitormodel table create
+
+ALTER TABLE `lead` CHANGE `anyCompetitorModelTestRide` `competitormodelId` INT(11) NOT NULL DEFAULT '0';
+
+====================================================================================================================
+
+07-07-2026
+ALTER TABLE `booking`
+  DROP `invoiceBill`,
+  DROP `accessoriesInvoice`,
+  DROP `serviceBook`,
+  DROP `insuranceCopy`,
+  DROP `helmetInvoice`,
+  DROP `warrantyBook`,
+  DROP `keychainPouch`,
+  DROP `allGuard`,
+  DROP `matting`,
+  DROP `footrest`,
+  DROP `helmet`,
+  DROP `visor`,
+  DROP `seatCover`,
+  DROP `bodyCover`,
+  DROP `mirrorSet`,
+  DROP `other`,
+  DROP `invoiceBillImage`,
+  DROP `accessoriesInvoiceImage`,
+  DROP `serviceBookImage`,
+  DROP `insuranceCopyImage`,
+  DROP `helmetInvoiceImage`,
+  DROP `warrantyBookImage`,
+  DROP `keychainPouchImage`,
+  DROP `allGuardImage`,
+  DROP `mattingImage`,
+  DROP `footrestImage`,
+  DROP `helmetImage`,
+  DROP `visorImage`,
+  DROP `seatCoverImage`,
+  DROP `bodyCoverImage`,
+  DROP `mirrorSetImage`,
+  DROP `otherImage`;
+
+ALTER TABLE `booking` ADD `bChassisNo` TINYINT(1) NOT NULL DEFAULT '0' AFTER `accessoriesVerifyCreated`, ADD `bBatteryNo` TINYINT(1) NOT NULL DEFAULT '0' AFTER `bChassisNo`, ADD `bMotorNo` TINYINT(1) NOT NULL DEFAULT '0' AFTER `bBatteryNo`, ADD `bChargerNo` TINYINT(1) NOT NULL DEFAULT '0' AFTER `bMotorNo`, ADD `bKeyNo` TINYINT(1) NOT NULL DEFAULT '0' AFTER `bChargerNo`, ADD `metin` TINYINT(1) NOT NULL DEFAULT '0' AFTER `bKeyNo`, ADD `guards` TINYINT(1) NOT NULL DEFAULT '0' AFTER `metin`, ADD `mirror` TINYINT(1) NOT NULL DEFAULT '0' AFTER `guards`, ADD `warrantyBook` TINYINT(1) NOT NULL DEFAULT '0' AFTER `mirror`, ADD `toolKit` TINYINT(1) NOT NULL DEFAULT '0' AFTER `warrantyBook`, ADD `lediseFootRest` TINYINT(1) NOT NULL DEFAULT '0' AFTER `toolKit`, ADD `odoMeter` TINYINT(1) NOT NULL DEFAULT '0' AFTER `lediseFootRest`, ADD `manual` TINYINT(1) NOT NULL DEFAULT '0' AFTER `odoMeter`, ADD `left` TINYINT(1) NOT NULL DEFAULT '0' AFTER `manual`, ADD `right` TINYINT(1) NOT NULL DEFAULT '0' AFTER `left`, ADD `top` TINYINT(1) NOT NULL DEFAULT '0' AFTER `right`, ADD `bottom` TINYINT(1) NOT NULL DEFAULT '0' AFTER `top`;
+
+ALTER TABLE `booking` ADD `chassisImage` TEXT NULL DEFAULT NULL AFTER `bottom`, ADD `batteryImage` TEXT NULL DEFAULT NULL AFTER `chassisImage`, ADD `motorImage` TEXT NULL DEFAULT NULL AFTER `batteryImage`, ADD `chargerImage` TEXT NULL DEFAULT NULL AFTER `motorImage`, ADD `keyImage` TEXT NULL DEFAULT NULL AFTER `chargerImage`, ADD `metinImage` TEXT NULL DEFAULT NULL AFTER `keyImage`, ADD `guardsImage` TEXT NULL DEFAULT NULL AFTER `metinImage`, ADD `mirrorImage` TEXT NULL DEFAULT NULL AFTER `guardsImage`, ADD `warrantyBookImage` TEXT NULL DEFAULT NULL AFTER `mirrorImage`, ADD `toolKitImage` TEXT NULL DEFAULT NULL AFTER `warrantyBookImage`, ADD `lediseFootRestImage` TEXT NULL DEFAULT NULL AFTER `toolKitImage`, ADD `odoMeterImage` TEXT NULL DEFAULT NULL AFTER `lediseFootRestImage`, ADD `manualImage` TEXT NULL DEFAULT NULL AFTER `odoMeterImage`, ADD `leftImage` TEXT NULL DEFAULT NULL AFTER `manualImage`, ADD `rightImage` TEXT NULL DEFAULT NULL AFTER `leftImage`, ADD `topImage` TEXT NULL DEFAULT NULL AFTER `rightImage`, ADD `bottomImage` TEXT NULL DEFAULT NULL AFTER `topImage`;
+
+ALTER TABLE `booking` CHANGE `leftImage` `vehicleLeftImage` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL, CHANGE `rightImage` `vehicleRightImage` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL, CHANGE `topImage` `vehicleTopImage` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL, CHANGE `bottomImage` `vehicleBottomImage` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL;
+
+==================================================================================================
+
+08-07-2026
+INSERT INTO `group` (`id`, `groupName`, `role`, `created`, `updated`, `delete`) VALUES (NULL, 'Sundry Creditors (Internal)', 'Balance Sheet', current_timestamp(), current_timestamp(), '0');
+
+INSERT INTO `group` (`id`, `groupName`, `role`, `created`, `updated`, `delete`) VALUES (NULL, 'Sundry Debtors (Internal)', 'Balance Sheet', current_timestamp(), current_timestamp(), '0');
+
+ALTER TABLE `branch` ADD `useraccountId` INT(11) NOT NULL DEFAULT '0' AFTER `branchType`;
+
+ALTER TABLE `stocktransferdetails` ADD `transportCharge` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `payment` ADD `stocktransferId` INT(11) NOT NULL DEFAULT '0' AFTER `partpurchaseId`;
+
+ALTER TABLE `stocktransfer` ADD `terms` ENUM('Credit','Cash','Bank') NOT NULL DEFAULT 'Credit' AFTER `toBranchId`;
+
+ALTER TABLE `usercompany` ADD `chassisApprovalSetting` ENUM('Main Branch','Per Branch') NOT NULL DEFAULT 'Main Branch' AFTER `quotationSetting`;
+
+========================================================================================================
+
+09-07-2026
+ALTER TABLE `payment` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyyearId`;
+
+ALTER TABLE `employee` CHANGE `createdType` `createdType` VARCHAR(50) NULL DEFAULT NULL;
+
+========================================================================================================
+
+10-07-2026
+ALTER TABLE `lead` ADD `quotationBranchId` INT(11) NOT NULL DEFAULT '0' AFTER `leadStatus`, ADD `quotationCreatedBy` INT(11) NOT NULL DEFAULT '0' AFTER `quotationBranchId`, ADD `quotationCreatedType` VARCHAR(50) NULL DEFAULT NULL AFTER `quotationCreatedBy`;
+
+ALTER TABLE `booking` ADD `vehicleDeliveryBranchId` INT(11) NOT NULL DEFAULT '0' AFTER `vehicleBottomImage`, ADD `vehicleDeliveryCreatedBy` INT(11) NOT NULL DEFAULT '0' AFTER `vehicleDeliveryBranchId`, ADD `vehicleDeliveryCreatedType` VARCHAR(50) NULL DEFAULT NULL AFTER `vehicleDeliveryCreatedBy`;
+
+ALTER TABLE `lead` ADD `subsidy` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomPriceAmount`;
+
+ALTER TABLE `leadhistory` ADD `subsidy` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomPriceAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `subsidy` DECIMAL NOT NULL DEFAULT '0' AFTER `dealerPrice`;
+
+ALTER TABLE `stocktransferdetails` ADD `exShowroomPriceSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `exShowroomPriceTax`, ADD `exShowroomPriceDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomPriceSchemeId`, ADD `exShowroomPriceGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomPriceDiscount`, ADD `exShowroomPriceAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `exShowroomPriceGstAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `insuranceSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `insurance`, ADD `insuranceDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `insuranceSchemeId`, ADD `insuranceGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `insuranceDiscount`, ADD `insuranceAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `insuranceGstAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `roadSideAssistanceSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `roadSideAssistanceTax`, ADD `roadSideAssistanceDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `roadSideAssistanceSchemeId`, ADD `roadSideAssistanceGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `roadSideAssistanceDiscount`, ADD `roadSideAssistanceAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `roadSideAssistanceGstAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `RTORegistrationChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeTax`, ADD `RTORegistrationChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeSchemeId`, ADD `RTORegistrationChargeGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeDiscount`, ADD `RTORegistrationChargeAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `RTORegistrationChargeGstAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `exWarranty3_2SchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `exWarranty3_2Tax`, ADD `exWarranty3_2Discount` DECIMAL NOT NULL DEFAULT '0' AFTER `exWarranty3_2SchemeId`, ADD `exWarranty3_2GstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `exWarranty3_2Discount`, ADD `exWarranty3_2Amount` DECIMAL NOT NULL DEFAULT '0' AFTER `exWarranty3_2GstAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `hypothecationChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `hypothecationCharge`, ADD `hypothecationChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationChargeSchemeId`, ADD `hypothecationChargeGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationChargeDiscount`, ADD `hypothecationChargeAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hypothecationChargeGstAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `hsrpChargeSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `hsrpCharge`, ADD `hsrpChargeDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeSchemeId`, ADD `hsrpChargeGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeDiscount`, ADD `hsrpChargeAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeGstAmount`;
+
+=====================================================================================================================
+
+11-07-2026
+ALTER TABLE `usercompany` ADD `documentInfoSetting` ENUM('Head Office','Branch') NOT NULL DEFAULT 'Head Office' AFTER `chassisApprovalSetting`;
+
+ALTER TABLE `branch` ADD `logoImages` TEXT NULL DEFAULT NULL AFTER `gstNo`;
+
+ALTER TABLE `branch` ADD `cin` VARCHAR(30) NULL DEFAULT NULL AFTER `gstNo`;
+
+ALTER TABLE `branch` ADD `pinCode` VARCHAR(10) NULL DEFAULT NULL AFTER `area`;
+
+ALTER TABLE `branch` ADD `phoneNo` VARCHAR(20) NULL DEFAULT NULL AFTER `mobileNo`;
+
+ALTER TABLE `branch` ADD `accountHolderName` VARCHAR(200) NULL DEFAULT NULL AFTER `cin`, ADD `bankName` VARCHAR(150) NULL DEFAULT NULL AFTER `accountHolderName`, ADD `accountNumber` VARCHAR(30) NULL DEFAULT NULL AFTER `bankName`, ADD `ifscCode` VARCHAR(30) NULL DEFAULT NULL AFTER `accountNumber`;
+
+=======================================================================================================================
+
+11-08-2026
+ALTER TABLE `usercompany` ADD `grnApprovalSetting` ENUM('Yes','No') NOT NULL DEFAULT 'Yes' AFTER `documentInfoSetting`;
+
+12-08-2026
+ALTER TABLE `purchasedetails` ADD `grnVerify` TINYINT(1) NOT NULL DEFAULT '0' COMMENT '0 = Pending,\r\n1 = Approved\r\n' AFTER `isBooked`;
+
+ALTER TABLE `purchasedetails` CHANGE `grnVerify` `grnVerify` TINYINT(1) NOT NULL DEFAULT '0' COMMENT '0 = Pending,\r\n1 = Requested,\r\n2 = Needs Correction,\r\n3 = Approved\r\n';
+
+ALTER TABLE `purchasedetails` ADD `chassisNoStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `description`, ADD `batteryNoStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `chassisNoStatus`, ADD `motorNoStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `batteryNoStatus`, ADD `chargerNoStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `motorNoStatus`, ADD `keyNoStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `chargerNoStatus`, ADD `leftImageStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `keyNoStatus`, ADD `rightImageStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `leftImageStatus`, ADD `topImageStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `rightImageStatus`, ADD `bottomImageStatus` VARCHAR(20) NOT NULL DEFAULT 'verify' AFTER `topImageStatus`, ADD `verifyMetin` BOOLEAN NOT NULL DEFAULT FALSE AFTER `bottomImageStatus`, ADD `verifyGuards` BOOLEAN NOT NULL DEFAULT FALSE AFTER `verifyMetin`, ADD `verifyMirror` BOOLEAN NOT NULL DEFAULT FALSE AFTER `verifyGuards`, ADD `verifyWarrantyBook` BOOLEAN NOT NULL DEFAULT FALSE AFTER `verifyMirror`, ADD `verifyToolKit` BOOLEAN NOT NULL DEFAULT FALSE AFTER `verifyWarrantyBook`, ADD `verifyLediseFootRest` BOOLEAN NOT NULL DEFAULT FALSE AFTER `verifyToolKit`, ADD `verifyOdoMeter` BOOLEAN NOT NULL DEFAULT FALSE AFTER `verifyLediseFootRest`, ADD `verifyManual` BOOLEAN NOT NULL DEFAULT FALSE AFTER `verifyOdoMeter`;
+
+UPDATE `purchasedetails` SET `grnVerify`='3' WHERE `inWardDate` != '';
+
+======================================================================================================================
+
+15-08-2026
+ALTER TABLE `lead` ADD `insuranceActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `hsrpChargeAmount`, ADD `roadSideAssistanceActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `insuranceActive`, ADD `RTORegistrationChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `roadSideAssistanceActive`, ADD `hypothecationChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `RTORegistrationChargeActive`, ADD `hsrpChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `hypothecationChargeActive`;
+
+ALTER TABLE `leadhistory` ADD `insuranceActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `hsrpChargeAmount`, ADD `roadSideAssistanceActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `insuranceActive`, ADD `RTORegistrationChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `roadSideAssistanceActive`, ADD `hypothecationChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `RTORegistrationChargeActive`, ADD `hsrpChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `hypothecationChargeActive`;
+
+================================================================================================================
+
+17-08-2026
+ALTER TABLE `variant` ADD `pdi` FLOAT NOT NULL DEFAULT '0' AFTER `hsrpCharge`, ADD `pdiTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `pdi`;
+
+ALTER TABLE `variant` ADD `hsrpChargeTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `lead` ADD `hsrpChargeTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `lead` ADD `pdi` FLOAT NOT NULL DEFAULT '0' AFTER `hsrpChargeAmount`, ADD `pdiTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `pdi`, ADD `pdiSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `pdiTax`, ADD `pdiDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `pdiSchemeId`, ADD `pdiAmount` FLOAT NOT NULL DEFAULT '0' AFTER `pdiDiscount`;
+
+ALTER TABLE `lead` ADD `pdiActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `hsrpChargeActive`;
+
+18-08-2026
+ALTER TABLE `leadhistory` ADD `hsrpChargeTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `leadhistory` ADD `pdi` FLOAT NOT NULL DEFAULT '0' AFTER `hsrpChargeAmount`, ADD `pdiTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `pdi`, ADD `pdiSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `pdiTax`, ADD `pdiDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `pdiSchemeId`, ADD `pdiAmount` FLOAT NOT NULL DEFAULT '0' AFTER `pdiDiscount`;
+
+ALTER TABLE `leadhistory` ADD `pdiActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `hsrpChargeActive`;
+
+============================================================================================================
+
+18-08-2026
+ALTER TABLE `subdealervariant` ADD `pdi` FLOAT NOT NULL DEFAULT '0' AFTER `hsrpCharge`, ADD `pdiTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `pdi`;
+
+ALTER TABLE `subdealervariant` ADD `hsrpChargeTax` VARCHAR(5) NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `stocktransferdetails` ADD `hsrpChargeTax` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpCharge`;
+
+ALTER TABLE `stocktransferdetails` ADD `pdi` DECIMAL NOT NULL DEFAULT '0' AFTER `hsrpChargeAmount`, ADD `pdiTax` DECIMAL NOT NULL DEFAULT '0' AFTER `pdi`, ADD `pdiSchemeId` INT(11) NOT NULL DEFAULT '0' AFTER `pdiTax`, ADD `pdiDiscount` DECIMAL NOT NULL DEFAULT '0' AFTER `pdiSchemeId`, ADD `pdiGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `pdiDiscount`, ADD `pdiAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `pdiGstAmount`;
+
+ALTER TABLE `stocktransferdetails` ADD `insuranceActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `transportCharge`, ADD `roadSideAssistanceActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `insuranceActive`, ADD `RTORegistrationChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `roadSideAssistanceActive`, ADD `pdiActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `RTORegistrationChargeActive`, ADD `exWarranty3_2Active` TINYINT(1) NOT NULL DEFAULT '1' AFTER `pdiActive`, ADD `hypothecationChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `exWarranty3_2Active`, ADD `hsrpChargeActive` TINYINT(1) NOT NULL DEFAULT '1' AFTER `hypothecationChargeActive`;
+
+==============================================================================================================
+
+18-08-2026
+ALTER TABLE `usercompany` ADD `advancedLeadSetting` ENUM('Yes','No') NOT NULL DEFAULT 'Yes' AFTER `grnApprovalSetting`;
+
+====================================================================================================================
+
+19-08-2026
+ALTER TABLE `useraccount` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyId`;
+
+=================================================================================================================
+
+27-08-2026
+ALTER TABLE `usercompany` ADD `subsidyBeforeGst` ENUM('Yes','No') NOT NULL DEFAULT 'Yes' AFTER `advancedLeadSetting`;
+
+==================================================================================================================
+
+29-08-2026
+UPDATE `role` SET `roleName` = 'RTO' WHERE `role`.`id` = 10;
+
+UPDATE `role` SET `roleName` = 'WorkShop Manager', `type` = 'WorkShop' WHERE `role`.`id` = 16;
+
+================================================================================================================== 
+
+02-09-2026
+ALTER TABLE `booking` ADD `requiredChoiceNo` ENUM('Yes','No') NOT NULL DEFAULT 'No' AFTER `vehicleDeliveryCreatedType`, ADD `suggestNo` VARCHAR(15) NULL DEFAULT NULL AFTER `requiredChoiceNo`;
+
+ALTER TABLE `booking` ADD `vehicleDelivery` TINYINT(1) NOT NULL DEFAULT '0' AFTER `bottom`, ADD `pme` TINYINT(1) NOT NULL DEFAULT '0' AFTER `vehicleDelivery`;
+
+ALTER TABLE `booking` ADD `vehicleDeliveryImage` TEXT NULL DEFAULT NULL AFTER `vehicleBottomImage`, ADD `pmeImage` TEXT NULL DEFAULT NULL AFTER `vehicleDeliveryImage`;
+
+=====================================================================================================================
+
+07-09-2026
+ALTER TABLE `accessoriesitem` ADD `barcodeType` VARCHAR(50) NOT NULL DEFAULT 'manual' AFTER `currentStock`, ADD `barcode` VARCHAR(30) NULL DEFAULT NULL AFTER `barcodeType`;
+
+====================================================================================================================
+
+09-09-2026
+ALTER TABLE `payment` ADD `verifyStatus` ENUM('Pending','Verified') NOT NULL DEFAULT 'Pending' AFTER `addType`;
+
+UPDATE `payment` SET `verifyStatus`='Verified' WHERE `id` > 0;
+
+ALTER TABLE `booking` ADD `dmsInvoiceNo` VARCHAR(30) NULL DEFAULT NULL AFTER `suggestNo`, ADD `dmsInvoiceDate` DATE NULL DEFAULT NULL AFTER `dmsInvoiceNo`, ADD `dmsInvoiceFile` TEXT NULL DEFAULT NULL AFTER `dmsInvoiceDate`, ADD `companyName` VARCHAR(150) NULL DEFAULT NULL AFTER `dmsInvoiceFile`, ADD `insuranceDate` DATE NULL DEFAULT NULL AFTER `companyName`, ADD `dueDate` DATE NULL DEFAULT NULL AFTER `insuranceDate`, ADD `insurancePDF` TEXT NULL DEFAULT NULL AFTER `dueDate`, ADD `rtoApplicationDate` DATE NULL DEFAULT NULL AFTER `insurancePDF`, ADD `rtoApplicationNo` VARCHAR(50) NULL DEFAULT NULL AFTER `rtoApplicationDate`, ADD `rtoRegistrationDate` DATE NULL DEFAULT NULL AFTER `rtoApplicationNo`, ADD `rtoRegistrationNo` VARCHAR(50) NULL DEFAULT NULL AFTER `rtoRegistrationDate`, ADD `rcBook` TEXT NULL DEFAULT NULL AFTER `rtoRegistrationNo`, ADD `rtoDocumentAdd` TINYINT(1) NOT NULL DEFAULT '0' AFTER `rcBook`;
+
+===================================================================================================================
+
+10-09-2026
+
+ALTER TABLE `company` ADD `gatePassPrefix` VARCHAR(10) NULL DEFAULT NULL AFTER `workshopInvoicePrefix`;
+
+gatepass table create
+
+gatepassvoice table create
+
+==============================================================================================================
+
+15-09-2026
+
+ALTER TABLE `company` ADD `sparePartPurchaseOrderPrefix` VARCHAR(10) NULL DEFAULT NULL AFTER `workshopInvoicePrefix`;
+
+ALTER TABLE `payment` ADD `sparepartpurchaseId` INT(11) NOT NULL DEFAULT '0' AFTER `accessoriesipurchaseId`;
+
+sparepartitem table create
+
+sparepartpurchase table create
+
+sparepartpurchasedetails table create
+
+sparepartpurchaseorder table create
+
+sparepartpurchaseorderdetails table create
+
+===================================================================================================================
+
+16-09-2026
+ALTER TABLE `payment` ADD `sparepartsalesId` INT(11) NOT NULL DEFAULT '0' AFTER `stocktransferId`;
+
+sparepartsales table create
+
+sparepartsalesdetails table create
+
+==================================================================================================================
+
+18-09-2026
+ALTER TABLE `subdealervariant` ADD `effectiveDate` DATE NULL DEFAULT NULL AFTER `addType`;
+
+subdealervarianthistory table create
+
+UPDATE subdealervariant SET effectiveDate = DATE(created) WHERE effectiveDate IS NULL;
+
+==================================================================================================================
+
+19-09-2026
+ALTER TABLE `gatepass`
+  DROP `useraccountId`;
+
+ALTER TABLE `gatepass` ADD `customerName` VARCHAR(200) NULL DEFAULT NULL AFTER `gatePassTime`, ADD `mobileNo` VARCHAR(20) NULL DEFAULT NULL AFTER `customerName`, ADD `address` TEXT NULL DEFAULT NULL AFTER `mobileNo`;
+
+ALTER TABLE `gatepass` ADD `customModelName` VARCHAR(200) NULL DEFAULT NULL AFTER `colourId`, ADD `customVariantName` VARCHAR(200) NULL DEFAULT NULL AFTER `customModelName`, ADD `customColourName` VARCHAR(200) NULL DEFAULT NULL AFTER `customVariantName`;
+
+ALTER TABLE `gatepass` ADD `motorNoImage` TEXT NULL DEFAULT NULL AFTER `bootSpaceImage`, ADD `batteryNoImage` TEXT NULL DEFAULT NULL AFTER `motorNoImage`, ADD `chargerNoImage` TEXT NULL DEFAULT NULL AFTER `batteryNoImage`, ADD `registrationNoImage` TEXT NULL DEFAULT NULL AFTER `chargerNoImage`;
+
+ALTER TABLE `gatepass` ADD `kmReadingImage` TEXT NULL DEFAULT NULL AFTER `registrationNoImage`;
+
+ALTER TABLE `gatepass` ADD `chassisNoImage` TEXT NULL DEFAULT NULL AFTER `bootSpaceImage`;
+
+===================================================================================================================
+
+21-09-2026
+
+ALTER TABLE `usercompany` ADD `emailMessageSetting` ENUM('Yes','No') NOT NULL DEFAULT 'No' AFTER `vehicleImages`;
+
+ALTER TABLE `booking` CHANGE `requestStatus` `requestStatus` TINYINT(1) NOT NULL DEFAULT '0' COMMENT '0 = pending 1 approved 2 = reject 3 = chassis pending';
+
+==================================================================================================================
+
+23-09-2026
+ALTER TABLE `usercompany` ADD `subsidyBeforeGstUpdatedAt` TIMESTAMP NULL DEFAULT NULL AFTER `subsidyBeforeGst`;
+
+===================================================================================================================
+
+24-09-2026
+ALTER TABLE `appointment` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyyearId`;
+
+ALTER TABLE `gatepass` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyyearId`;
+
+ALTER TABLE `jobcard` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyyearId`;
+
+ALTER TABLE `sparepartsales` ADD `branchId` INT(11) NOT NULL DEFAULT '0' AFTER `companyyearId`;
+
+ALTER TABLE `sparepartsales` ADD `createdBy` INT(11) NOT NULL DEFAULT '0' AFTER `groundTotal`, ADD `createdType` VARCHAR(50) NULL DEFAULT NULL AFTER `createdBy`;
+
+================================================================================================================
+
+29-09-2026
+
+ALTER TABLE `usercompany`
+  DROP `subsidyBeforeGst`,
+  DROP `subsidyBeforeGstUpdatedAt`;
+
+==============================================================================================================
+
+29-09-2026
+ALTER TABLE `payment` ADD `branchType` ENUM('Main Branch','Branch') NOT NULL DEFAULT 'Main Branch' AFTER `branchId`;
+
+=============================================================================================================
+
+01-10-2026
+ALTER TABLE `payment` ADD `rejectReason` TEXT NULL DEFAULT NULL AFTER `verifyStatus`, ADD `rejectedAt` DATETIME NULL DEFAULT NULL AFTER `rejectReason`;
+
+ALTER TABLE `payment` CHANGE `verifyStatus` `verifyStatus` ENUM('Pending','Verified','Rejected') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'Pending';
+
+=============================================================================================================
+
+5-10-2026
+ALTER TABLE `ladger` ADD `leadId` INT(11) NOT NULL DEFAULT '0' AFTER `accessoriesipurchaseId`;
+
+===========================================================================================================
+
+08-10-2026
+ALTER TABLE `sparepartitem` ADD `type` VARCHAR(30) NOT NULL DEFAULT 'Without Serial No' AFTER `vehicleType`, ADD `serialNumber` VARCHAR(100) NULL DEFAULT NULL AFTER `type`;
+
+===================================================================================================
+
+09-10-2026
+ALTER TABLE `useraccount` ADD `type` ENUM('B2C','B2B') NOT NULL DEFAULT 'B2C' AFTER `branchName`;
+
+=================================================================================================
+
+13-10-2026
+ALTER TABLE `lead` ADD `address` TEXT NULL DEFAULT NULL AFTER `cityId`;
+
+ALTER TABLE `stocktransfer` ADD `entryDate` DATE NULL DEFAULT NULL AFTER `date`;
+
+================================================================================================
+
+14-10-2026
+ALTER TABLE `payment` ADD `invoiceAvailable` ENUM('Yes','No') NOT NULL DEFAULT 'No' AFTER `paymentProof`, ADD `invoiceFile` TEXT NULL DEFAULT NULL AFTER `invoiceAvailable`;
+
+ALTER TABLE `payment` ADD `paymentgroupId` INT(11) NOT NULL DEFAULT '0' AFTER `invoiceFile`;
+
+paymentgroup table create
+
+===============================================================================================
+
+16-10-2026
+ALTER TABLE `stocktransferdetails` ADD `superAdminVerify` TINYINT(1) NOT NULL DEFAULT '0' AFTER `adminVerify`;
+
+UPDATE stocktransferdetails SET superAdminVerify = 1;
+
+================================================================================================
+
+19-10-2026
+ALTER TABLE `sparepartitem` ADD `branchPrice` FLOAT NOT NULL DEFAULT '0' AFTER `salesPrice`;
+
+===============================================================================================
+
+21-10-2026
+ALTER TABLE `sparepartsales` ADD `saleType` ENUM('B2C','B2B') NOT NULL DEFAULT 'B2C' AFTER `terms`;
+
+==============================================================================================
+
+23-10-2026
+ALTER TABLE `booking` ADD `extendedWarrantyBattery` VARCHAR(100) NULL DEFAULT NULL AFTER `rcBook`, ADD `extendedWarrantyBatteryImage` TEXT NULL DEFAULT NULL AFTER `extendedWarrantyBattery`, ADD `extendedWarrantyCertificate` TEXT NULL DEFAULT NULL AFTER `extendedWarrantyBatteryImage`, ADD `subsidyToken` ENUM('Yes','No') NOT NULL DEFAULT 'No' AFTER `extendedWarrantyCertificate`, ADD `subsidyAcknowledge` VARCHAR(100) NULL DEFAULT NULL AFTER `subsidyToken`, ADD `subsidyStatus` VARCHAR(30) NULL DEFAULT NULL AFTER `subsidyAcknowledge`, ADD `numberPlateFitment` ENUM('Yes','No') NOT NULL DEFAULT 'No' AFTER `subsidyStatus`, ADD `frontNumberPlateImage` TEXT NULL DEFAULT NULL AFTER `numberPlateFitment`, ADD `rearNumberPlateImage` TEXT NULL DEFAULT NULL AFTER `frontNumberPlateImage`, ADD `invoiceStepStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `rearNumberPlateImage`, ADD `insuranceStepStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `invoiceStepStatus`, ADD `rtoStepStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `insuranceStepStatus`, ADD `warrantyStepStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `rtoStepStatus`, ADD `subsidyStepStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `warrantyStepStatus`, ADD `hsrpStepStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `subsidyStepStatus`;
+
+=============================================================================================
+
+27-10-2026
+ALTER TABLE `usercompany` ADD `serviceReminderDays` INT(11) NOT NULL DEFAULT '2' AFTER `emailMessageSetting`;
+
+service_reminder_log table create
+
+parttype table create
+
+sparepartbrand table create
+
+===========================================================================================
+
+28-10-2026
+ALTER TABLE `sparepartitem` ADD `parttypeId` INT(11) NOT NULL DEFAULT '0' AFTER `listofGroup`, ADD `sparepartbrandId` INT(11) NOT NULL DEFAULT '0' AFTER `parttypeId`;
+
+============================================================================================
+
+29-10-2026
+ALTER TABLE `sparepartitem` ADD `serialNotype` ENUM('Yes','No') NOT NULL DEFAULT 'No' AFTER `serialNumber`;
+
+ALTER TABLE `sparepartitem`
+  DROP `type`,
+  DROP `serialNumber`;
+
+ALTER TABLE `sparepartpurchaseorderdetails` ADD `receivedQuantity` DECIMAL NOT NULL DEFAULT '0' AFTER `quantity`, ADD `status` TINYINT NOT NULL DEFAULT '0' COMMENT '0=Pending,1=Partial,2=Completed' AFTER `receivedQuantity`;
+
+ALTER TABLE `sparepartpurchasedetails` ADD `sparepartpurchaseorderdetailsId` INT(11) NOT NULL DEFAULT '0' AFTER `sparepartitemId`, ADD `serialNo` VARCHAR(100) NULL DEFAULT NULL AFTER `sparepartpurchaseorderdetailsId`;
+
+=============================================================================================
+
+30-10-2026
+UPDATE booking SET subsidyStepStatus = 0 WHERE subsidyToken <> 'Yes' OR subsidyToken IS NULL;
+UPDATE booking SET hsrpStepStatus   = 0 WHERE numberPlateFitment <> 'Yes' OR numberPlateFitment IS NULL;
+
+ALTER TABLE `booking` ADD `documentCreatedBy` INT(11) NOT NULL DEFAULT '0' AFTER `rtoDocumentAdd`, ADD `documentCreatedType` VARCHAR(50) NULL DEFAULT NULL AFTER `documentCreatedBy`;
+
+===============================================================================================
+
+31-10-2026
+directsales table create
+
+directsalesdetails table create
+
+ALTER TABLE `payment` ADD `directsalesId` INT(11) NOT NULL DEFAULT '0' AFTER `sparepartsalesId`;
+
+=============================================================================================
+
+02-11-2026
+ALTER TABLE `sparepartpurchasedetails` ADD `itemType` VARCHAR(20) NOT NULL DEFAULT 'Free' AFTER `serialNo`;
+
+=============================================================================================
+
+03-11-2026
+ALTER TABLE `sparepartsales` ADD `partyBranchId` INT(11) NOT NULL DEFAULT '0' AFTER `useraccountId`;
+
+ALTER TABLE `sparepartsales` CHANGE `saleType` `saleType` ENUM('B2C','B2B','Branch') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'B2C';
+
+ALTER TABLE `booking`
+  DROP `metin`,
+  DROP `guards`,
+  DROP `mirror`,
+  DROP `toolKit`,
+  DROP `lediseFootRest`,
+  DROP `manual`,
+  DROP `metinImage`,
+  DROP `guardsImage`,
+  DROP `mirrorImage`,
+  DROP `toolKitImage`,
+  DROP `lediseFootRestImage`,
+  DROP `manualImage`;
+
+ALTER TABLE `booking` ADD `matin` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `vehicleDeliveryImage`, ADD `grabRail` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `matin`, ADD `lhMirror` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `grabRail`, ADD `rhMirror` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `lhMirror`, ADD `toolKit` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `rhMirror`, ADD `ladiesFootrest` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `toolKit`, ADD `manual` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `ladiesFootrest`, ADD `crashGuard` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `manual`, ADD `frontTyrePressure` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `crashGuard`, ADD `rearTyrePressure` VARCHAR(10) NOT NULL DEFAULT 'Yes' AFTER `frontTyrePressure`;
+
+UPDATE `role` SET `delete` = '1' WHERE `role`.`id` = 3;
+
+ALTER TABLE `directsales` ADD `invoiceDate` DATE NULL DEFAULT NULL AFTER `date`;
+
+======================================================================================================
+
+04-11-2026
+ALTER TABLE `purchase` ADD `gstPortalSubmission` ENUM('Yes','No') NOT NULL DEFAULT 'Yes' AFTER `purchaseBillDocument`, ADD `gstPortalSubmissionChanged` TINYINT(1) NOT NULL DEFAULT '0' AFTER `gstPortalSubmission`;
+
+ALTER TABLE `accessoriesipurchase` ADD `gstPortalSubmission` ENUM('Yes','No') NOT NULL DEFAULT 'Yes' AFTER `purchaseBillDocument`, ADD `gstPortalSubmissionChanged` TINYINT(1) NOT NULL DEFAULT '0' AFTER `gstPortalSubmission`;
+
+ALTER TABLE `sparepartpurchase` ADD `gstPortalSubmission` ENUM('Yes','No') NOT NULL DEFAULT 'Yes' AFTER `purchaseBillDocument`, ADD `gstPortalSubmissionChanged` TINYINT(1) NOT NULL DEFAULT '0' AFTER `gstPortalSubmission`;
+
+ALTER TABLE gatepass ADD COLUMN gatePassStatus ENUM('In','Out') NOT NULL DEFAULT 'In';
+
+ALTER TABLE gatepassvoice ADD COLUMN customervoiceId INT NULL DEFAULT NULL AFTER gatepassId;
+
+==========================================================================================================
+
+05-11-2026
+ALTER TABLE `purchase` CHANGE `gstPortalSubmission` `gstPortalSubmission` ENUM('Yes','No') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'No';
+
+ALTER TABLE `accessoriesipurchase` CHANGE `gstPortalSubmission` `gstPortalSubmission` ENUM('Yes','No') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'No';
+
+ALTER TABLE `sparepartpurchase` CHANGE `gstPortalSubmission` `gstPortalSubmission` ENUM('Yes','No') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'No';
+
+UPDATE `purchase` SET `gstPortalSubmission` = 'No';
+
+UPDATE `accessoriesipurchase` SET `gstPortalSubmission` = 'No';
+
+UPDATE `sparepartpurchase` SET `gstPortalSubmission` = 'No';
+
+==================================================================================================
+
+07-11-2026
+ALTER TABLE `gatepass` ADD `gatePassOutDate` DATE NULL DEFAULT NULL AFTER `frontNumberPlate`, ADD `gatePassOutTime` TIME NULL DEFAULT NULL AFTER `gatePassOutDate`, ADD `invoiceGenerated` ENUM('Yes','No') NULL DEFAULT NULL AFTER `gatePassOutTime`, ADD `paymentReceived` ENUM('Yes','No') NULL DEFAULT NULL AFTER `invoiceGenerated`, ADD `serviceTechnicianRemark` TEXT NULL DEFAULT NULL AFTER `paymentReceived`, ADD `workshopManagerRemark` TEXT NULL DEFAULT NULL AFTER `serviceTechnicianRemark`, ADD `customerRating` DECIMAL NULL DEFAULT NULL AFTER `workshopManagerRemark`;
+
+ALTER TABLE `gatepassvoice` ADD `outStatus` ENUM('Yes','No') NULL DEFAULT NULL AFTER `voiceText`;
+
+ALTER TABLE `gatepass` ADD `outName` VARCHAR(100) NULL DEFAULT NULL AFTER `gatePassOutTime`, ADD `outMobileNo` VARCHAR(15) NULL DEFAULT NULL AFTER `outName`;
+
+====================================================================================================
+
+14-11-2026
+ALTER TABLE `accessoriesitem` ADD `itemImage` TEXT NULL DEFAULT NULL AFTER `barcode`;
+
+ALTER TABLE `sparepartitem` ADD `itemImage` TEXT NULL DEFAULT NULL AFTER `barcode`;
+
+ALTER TABLE `sparepartsalesdetails` ADD `itemType` VARCHAR(20) NOT NULL DEFAULT 'Paid' AFTER `sparepartitemId`;
+
+======================================================================================================
+
+16-11-2026
+ALTER TABLE stocktransferdetails
+    ADD COLUMN rejectReason VARCHAR(500) NULL,
+    ADD COLUMN rejectDate   DATETIME     NULL,
+    ADD COLUMN rejectedBy   INT          NULL,
+    ADD COLUMN rejectedType VARCHAR(50)  NULL;
+
+====================================================================================================
+
+18-11-2026
+ALTER TABLE sparepartpurchase
+  ADD COLUMN sparepartsalesId BIGINT UNSIGNED NOT NULL DEFAULT 0 AFTER sparepartpurchaseorderId;
+
+ALTER TABLE sparepartpurchasedetails
+  ADD COLUMN sparepartsalesdetailsId BIGINT UNSIGNED NOT NULL DEFAULT 0 AFTER sparepartpurchaseorderdetailsId;
+
+ALTER TABLE `usercompany` ADD `quotationTerms` LONGTEXT NULL DEFAULT NULL AFTER `serviceReminderDays`, ADD `deliveryChallanTerms` LONGTEXT NULL DEFAULT NULL AFTER `quotationTerms`, ADD `directSalesTerms` LONGTEXT NULL DEFAULT NULL AFTER `deliveryChallanTerms`, ADD `salesTerms` LONGTEXT NULL DEFAULT NULL AFTER `directSalesTerms`, ADD `stockTransferTerms` LONGTEXT NULL DEFAULT NULL AFTER `salesTerms`;
+
+=====================================================================================================
+
+19-11-2026
+ALTER TABLE `booking` ADD `chassisApprovedCreatedBy` INT(11) NOT NULL DEFAULT '0' AFTER `documentCreatedType`, ADD `chassisApprovedCreatedType` VARCHAR(50) NULL DEFAULT NULL AFTER `chassisApprovedCreatedBy`, ADD `chassisApprovedTime` DATETIME NULL DEFAULT NULL AFTER `chassisApprovedCreatedType`;
+
+ALTER TABLE `payment` ADD `verifyCreatedBy` INT(11) NOT NULL DEFAULT '0' AFTER `rejectedAt`, ADD `verifyCreatedType` VARCHAR(50) NULL DEFAULT NULL AFTER `verifyCreatedBy`, ADD `verifyTime` DATETIME NULL DEFAULT NULL AFTER `verifyCreatedType`;
+
+ALTER TABLE `stocktransferdetails` ADD `stockApprovalBy` INT(11) NOT NULL DEFAULT '0' AFTER `superAdminVerify`, ADD `stockApprovalType` VARCHAR(50) NULL DEFAULT NULL AFTER `stockApprovalBy`, ADD `stockApprovalTime` DATETIME NULL DEFAULT NULL AFTER `stockApprovalType`;
+
+ALTER TABLE `employee` ADD `joiningDate` DATE NULL DEFAULT NULL AFTER `email`, ADD `aadharCard` TEXT NULL DEFAULT NULL AFTER `joiningDate`, ADD `panCard` TEXT NULL DEFAULT NULL AFTER `aadharCard`, ADD `bankPassbook` TEXT NULL DEFAULT NULL AFTER `panCard`, ADD `resume` TEXT NULL DEFAULT NULL AFTER `bankPassbook`, ADD `employeePhoto` TEXT NULL DEFAULT NULL AFTER `resume`, ADD `status` TINYINT(1) NOT NULL DEFAULT '1' AFTER `employeePhoto`, ADD `reason` TEXT NULL DEFAULT NULL AFTER `status`, ADD `leftDate` DATE NULL DEFAULT NULL AFTER `reason`;
+
+===================================================================================================
+
+20-11-2026
+ALTER TABLE `financescheme` ADD `valueType` VARCHAR(10) NOT NULL DEFAULT 'auto' AFTER `emiMonth`;
+
+21-11-2026
+ALTER TABLE `booking` ADD `financeAtBooking` TINYINT(1) NOT NULL DEFAULT '0' AFTER `doLetter`, ADD `financeDownPaymentReceived` TINYINT(1) NOT NULL DEFAULT '0' AFTER `financeAtBooking`;
+
+===================================================================================================
+
+24-11-2026
+ALTER TABLE `company` ADD `purchaseBillSerial` ENUM('Particular','Merge') NOT NULL DEFAULT 'Particular' AFTER `rtoPosition`;
+
+ALTER TABLE `company` CHANGE `purchaseBillSerial` `purchaseBillSerial` ENUM('Individual Series','Common Series') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'Individual Series';
+
+=====================================================================================================
+
+26-11-2026
+ALTER TABLE `sparepartitem` ADD `itemCategory` VARCHAR(20) NOT NULL DEFAULT 'Part' AFTER `companyId`;
+
+ALTER TABLE `accessoriesallot` ADD `sparepartitemId` INT(11) NOT NULL DEFAULT '0' AFTER `accessoriesitemId`;
+
+ALTER TABLE `accessoriesallot` ADD `sparepartpurchasedetailsId` INT(11) NOT NULL DEFAULT '0' AFTER `accessoriesipurchasedetailsId`;
+
+ALTER TABLE `variantdetails` ADD `sparepartitemId` INT(11) NOT NULL DEFAULT '0' AFTER `accessoriesitemId`;
+
+ALTER TABLE `accessoriesipurchase` ADD `mergedId` INT(11) NULL DEFAULT NULL AFTER `delete`;
+
+ALTER TABLE `accessoriesipurchasedetails` ADD `mergedId` INT(11) NULL DEFAULT NULL AFTER `delete`;
+
+ALTER TABLE `accessoriespurchaseorder` ADD `mergedId` INT(11) NULL DEFAULT NULL AFTER `delete`;
+
+ALTER TABLE `accessoriespurchaseorderdetails` ADD `mergedId` INT(11) NULL DEFAULT NULL AFTER `delete`;
+
+ALTER TABLE `ladger` ADD `sparepartpurchaseId` INT(11) NOT NULL DEFAULT '0' AFTER `accessoriesipurchaseId`;
+
+ALTER TABLE `accessoriesitem` ADD `mergedId` INT(11) NULL DEFAULT NULL AFTER `delete`;
+
+
+27-11-2026
+ALTER TABLE `gatepass` ADD `approvalStatus` TINYINT(1) NOT NULL DEFAULT '0' AFTER `customerRating`, ADD `approvedBy` INT(11) NOT NULL DEFAULT '0' AFTER `approvalStatus`, ADD `approvedType` VARCHAR(50) NULL DEFAULT NULL AFTER `approvedBy`, ADD `approvedTime` DATETIME NULL DEFAULT NULL AFTER `approvedType`;
+
+UPDATE gatepass SET approvalStatus = 1 WHERE gatePassStatus = 'Out';
+
+=====================================================================================================
+
+03-12-2026
+INSERT INTO `role` (`id`, `roleName`, `type`, `created`, `updated`, `delete`) VALUES (NULL, 'Service Manager', 'WorkShop', current_timestamp(), current_timestamp(), '0');
+
+=====================================================================================================
+
+04-12-2026
+ALTER TABLE `branch` ADD `branchCategory` VARCHAR(30) NOT NULL DEFAULT 'Sub Branch' AFTER `companyId`;
+
+====================================================================================================
+
+12-12-2026
+INSERT INTO `role` (`id`, `roleName`, `type`, `created`, `updated`, `delete`) VALUES (NULL, 'HR', 'HRMS', current_timestamp(), current_timestamp(), '0');
+
+gatepassestimate table create
+
+gatepassestimatedetails table create
+
+====================================================================================================
+
+businessdocument table create
+
+event table create 
+
+eventimages table create
+
+eventvideos table create
+
+eventexpanse table create
+
+ALTER TABLE `lead` ADD `eventId` INT(11) NOT NULL DEFAULT '0' AFTER `colourId`;
+
+========================================================================================================
+
+14-12-2026
+appointmentcomplaint table create
+
+ALTER TABLE `gatepassestimatedetails` ADD `sparepartitemId` INT(11) NOT NULL DEFAULT '0' AFTER `partsId`;
+
+ALTER TABLE `gatepass` ADD `type` VARCHAR(20) NOT NULL DEFAULT 'Custom' AFTER `gatePassTime`, ADD `appointmentId` INT(11) NOT NULL DEFAULT '0' AFTER `type`, ADD `leadId` INT(11) NOT NULL DEFAULT '0' AFTER `appointmentId`;
+
+15-12-2026
+customerdata table create
+
+ALTER TABLE `jobcard` ADD `gatepassId` INT(11) NOT NULL DEFAULT '0' AFTER `type`;
+
+ALTER TABLE `jobcard`
+  DROP `chassisImage`,
+  DROP `batteryImage`,
+  DROP `motorImage`,
+  DROP `chargerImage`,
+  DROP `keyImage`,
+  DROP `metinImage`,
+  DROP `guardsImage`,
+  DROP `mirrorImage`,
+  DROP `warrantyBookImage`,
+  DROP `toolKitImage`,
+  DROP `lediseFootRestImage`,
+  DROP `odoMeterImage`,
+  DROP `manualImage`,
+  DROP `leftImage`,
+  DROP `rightImage`,
+  DROP `topImage`,
+  DROP `bottomImage`;
+
+ALTER TABLE `jobcard` ADD `customModelName` VARCHAR(100) NULL DEFAULT NULL AFTER `colourId`, ADD `customVariantName` VARCHAR(100) NULL DEFAULT NULL AFTER `customModelName`, ADD `customColourName` VARCHAR(100) NULL DEFAULT NULL AFTER `customVariantName`;
+
+jobcardsolution table create
+
+jobcardsolutionitem table create
+
+jobcardlabourentry table create
+
+jobcardlabourentryitem table create
+
+============================================================================================================================================================
+
+16-12-2026
+UPDATE `role` SET `roleName` = 'Store Manager' WHERE `role`.`id` = 15;
+
+jobcardpartrequest table create
+
+jobcardpartrequestitem table create
+
+ALTER TABLE `jobcard` ADD `status` VARCHAR(10) NOT NULL DEFAULT 'Open' AFTER `grandTotal`, ADD `closedOn` DATETIME NULL DEFAULT NULL AFTER `status`, ADD `closedBy` INT(11) NOT NULL DEFAULT '0' AFTER `closedOn`, ADD `closedType` VARCHAR(50) NULL DEFAULT NULL AFTER `closedBy`;
+
+ALTER TABLE `jobcard`
+  DROP `labourTotal`,
+  DROP `partTotal`,
+  DROP `labourTaxTotal`,
+  DROP `partTaxTotal`,
+  DROP `grandTotal`;
+
+======================================================================================================================================================
+
+17-12-2026
+ALTER TABLE `jobcard` ADD `jcInvoiceNo` VARCHAR(50) NULL DEFAULT NULL AFTER `closedType`, ADD `jcInvoiceDate` DATE NULL DEFAULT NULL AFTER `jcInvoiceNo`, ADD `jcInvoiceTerms` VARCHAR(20) NULL DEFAULT NULL AFTER `jcInvoiceDate`, ADD `jcInvoiceDueDate` DATE NULL DEFAULT NULL AFTER `jcInvoiceTerms`, ADD `jcInvoiceNarration` TEXT NULL DEFAULT NULL AFTER `jcInvoiceDueDate`, ADD `jcSameState` BOOLEAN NOT NULL DEFAULT TRUE AFTER `jcInvoiceNarration`, ADD `jcPartAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `jcSameState`, ADD `jcLabourAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `jcPartAmount`, ADD `jcTaxableValue` DECIMAL NOT NULL DEFAULT '0' AFTER `jcLabourAmount`, ADD `jcCgstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `jcTaxableValue`, ADD `jcSgstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `jcCgstAmount`, ADD `jcIgstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `jcSgstAmount`, ADD `jcGstAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `jcIgstAmount`, ADD `jcActualTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `jcGstAmount`, ADD `jcRoundAmount` DECIMAL NOT NULL DEFAULT '0' AFTER `jcActualTotal`, ADD `jcGrandTotal` DECIMAL NOT NULL DEFAULT '0' AFTER `jcRoundAmount`, ADD `jcInvoicedOn` DATETIME NULL DEFAULT NULL AFTER `jcGrandTotal`, ADD `jcInvoicedBy` INT(11) NOT NULL DEFAULT '0' AFTER `jcInvoicedOn`, ADD `jcInvoicedType` VARCHAR(50) NULL DEFAULT NULL AFTER `jcInvoicedBy`;
+
+========================================================================================================================================================
+
+18-12-2026
+ALTER TABLE `payment` ADD `deletedBy` INT(11) NOT NULL DEFAULT '0' AFTER `verifyTime`, ADD `deletedType` VARCHAR(50) NULL DEFAULT NULL AFTER `deletedBy`, ADD `deleteTime` DATETIME NULL DEFAULT NULL AFTER `deletedType`;
+

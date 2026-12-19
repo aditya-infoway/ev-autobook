@@ -1,0 +1,1649 @@
+@extends('mainbranch.layouts.app')
+@section('title', 'Spare Part Purchase Order')
+
+@php
+    $encryptedGroupId = Crypt::encryptString(34);
+@endphp
+@section('content')
+<style>
+    .hidden {
+        display: none !important;
+    }
+    #backBtn {
+        position: fixed;
+        top: 80px;
+        right: 30px;
+        z-index: 1050; /* ensures it stays above other elements */
+    }
+
+    /* ── Mobile: thead input row hidden, shown only md+ ── */
+    @media (max-width: 767px) {
+        .filter-row { display: none !important; }
+        .custom-table-container { height: 300px !important; }
+    }
+
+    /* ── Mobile add-accessories card: only on small screens ── */
+    .mobile-add-card { display: none; }
+    @media (max-width: 767px) {
+        .mobile-add-card { display: block; }
+    }
+</style>
+<div class="page-wrapper bg-light-blue	">
+    <!-- Main Wrapper -->
+    <div class="main-wrapper purchase-entry">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="section-title mb-0">Spare Part Purchase Order Bill</div>
+            <a href="{{ route('main-branch.spare-part-purchase-order') }}" id="backBtn" class="btn btn-primary px-4" data-url="{{ route('main-branch.spare-part-purchase-order') }}"><i class="ti ti-arrow-left"></i> Back</a>
+        </div>
+
+        <form id="addPurchaseForm" enctype="multipart/form-data" autocomplete="off">
+            @csrf
+            <!-- Top Form Fields -->
+            <div class="row g-3 mt-2 purchase-entry p-0 pb-4">
+
+                <!-- Date -->
+                <div class="col-lg-2 col-md-4 col-sm-6">
+                    <label class="form-label fw-bold">Date</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control datepicker require-feild" placeholder="Select Date" id="date" name="date" disabled>
+                        <span class="input-group-text calendar-icon">
+                            <i class="fa-solid fa-calendar"></i>
+                        </span>
+                    </div>
+                    <div id="add-date-error" class="invalid-feedback d-none"></div>
+                </div>
+
+                <!-- Order No -->
+                <div class="col-lg-2 col-md-4 col-sm-6">
+                    <label class="form-label fw-bold">Order No.</label>
+                    <input type="text" class="form-control require-feild" placeholder="Enter Order No" name="orderNo" id="orderNo" value="{{ $orderNo ?? '' }}" readonly>
+                    <div id="add-orderNo-error" class="invalid-feedback d-none"></div>
+                </div>
+
+                <!-- Party Name with + Button -->
+                <div class="col-lg-5 col-md-6 col-sm-12">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold mb-0">Party Name</label>
+                        <label class="form-label fw-bold mb-0 text-end text-red" id="balanceLabel"></label>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-10">
+                            <select class="form-select select2" name="useraccountId" id="useraccountId">
+                                <option value="" data-left="Account Name" data-right="Balance">Select</option>
+                            </select>
+                        </div>
+
+                        <div class="col-2 d-flex">
+                            <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#create-account">+</button>
+                        </div>
+                    </div>
+                    <div id="add-useraccountId-error" class="invalid-feedback d-none"></div>
+                </div>
+
+                <!-- Location -->
+                <div class="col-lg-3 col-md-4 col-sm-6">
+                    <label class="form-label fw-bold">Location</label>
+                    <select class="form-select require-feild" name="branchId" id="branchId">
+                        <option value="0">{{ $usercompany->companyName }}</option>
+                        @foreach($branchs as $branch)
+                            <option value="{{$branch->id}}">{{$branch->branchName}}</option>
+                        @endforeach
+                    </select>
+                    <div id="add-branchId-error" class="invalid-feedback d-none"></div>
+                </div>
+
+                <!-- Narration -->
+                <div class="col-lg-12 col-md-12 col-sm-6">
+                    <label class="form-label fw-bold">Narration</label>
+                    <input type="text" class="form-control require-feild" name="narration" id="narration" placeholder="Enter Narration">
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="card-body p-0 purchase-entry">
+
+                <!-- ── MOBILE ONLY: Add Accessories Card ── -->
+                <div class="mobile-add-card card p-3 mb-3 border">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-tools me-2"></i></i>Add Spare Part</h6>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Item</label>
+                        <button type="button"
+                            class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1"
+                            data-bs-toggle="modal" data-bs-target="#vehicleModal">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Item Code</label>
+                        <input type="text" class="form-control" id="m_itemCode" readonly placeholder="Item Code">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">HSN Code</label>
+                        <input type="text" class="form-control" id="m_HSNCode" readonly placeholder="HSN Code">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Unit</label>
+                        <input type="text" class="form-control" id="m_unit" readonly placeholder="Unit">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Quantity</label>
+                        <input type="text" class="form-control" id="m_quantity" placeholder="Enter Quantity">
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Rate Per</label>
+                        <input type="text" class="form-control" id="m_purchasePrice" placeholder="Enter Rate" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">GST %</label>
+                        <input type="text" class="form-control" id="m_gstPercent" readonly placeholder="GST %">
+                    </div>
+
+                    <button type="button" class="btn btn-success w-100" id="addPurchaseItemMobile">
+                        <i class="fa-solid fa-check me-1"></i> Add Spare Part
+                    </button>
+                </div>
+                <!-- ── END MOBILE ONLY ── -->
+
+                <div class="table-responsive custom-table-container" style="height: 400px;">
+                    <table class="table table-bordered align-middle mb-0 custom-table" id="purchaseDetailsTable">
+                        <thead class="custom-thead">
+                            <!-- Row 1: Labels -->
+                            <tr>
+                                <th style="min-width:150px;">Item</th>
+                                <th style="min-width:150px;">Item Code</th>
+                                <th style="min-width:150px;">HSN Code</th>
+                                <th style="min-width:150px;">Unit</th>
+                                <th style="width:80px;">Qty</th>
+                                <th style="min-width:150px;">Rate Per</th>
+                                <th style="width:50px;">GST %</th>
+                                <th style="min-width:150px;">Net Amount</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+
+                            <!-- Row 2: Input Fields -->
+                            <tr class="filter-row verticalAlignTop">
+                                <td class="verticalAlignTop">
+                                    <button type="button"
+                                        class="btn btn-outline-secondary text-center justify-content-center btn-md w-100 d-flex align-items-center gap-1"
+                                        data-bs-toggle="modal" data-bs-target="#vehicleModal">
+                                        <i class="fas fa-plus"></i> Add
+                                    </button>
+                                </td>
+                                <td class="verticalAlignTop">
+                                    <input type="text" class="form-control form-control-sm no-spinner"
+                                        placeholder="Enter Item Code" name="itemCode" id="itemCode" readonly>
+                                </td>
+                                <td class="verticalAlignTop">
+                                    <input type="hidden" id="sparepartitemId" name="sparepartitemId">
+                                    <input type="text" class="form-control form-control-sm no-spinner"
+                                        placeholder="Enter HSN Code" name="HSNCode" id="HSNCode" readonly>
+                                </td>
+                                <td class="verticalAlignTop">
+                                    <input type="text" class="form-control form-control-sm no-spinner"
+                                        placeholder="Enter Unit" name="unit" id="unit" readonly>
+                                </td>
+                                <td class="verticalAlignTop">
+                                    <input type="text" class="form-control form-control-sm no-spinner"
+                                        placeholder="Qty" name="quantity" id="quantity">
+                                </td>
+                                <td class="verticalAlignTop">
+                                    <input type="text" class="form-control form-control-sm no-spinner"
+                                        placeholder="Enter Rate" name="purchasePrice" id="purchasePrice" readonly>
+                                    <div id="add-purchasePrice-error" class="invalid-feedback d-none"></div>
+                                </td>
+                                <td class="verticalAlignTop">
+                                    <input type="text" class="form-control form-control-sm no-spinner"
+                                        placeholder="GST %" name="gstPercent" id="gstPercent" readonly>
+                                    <div id="add-gstPercent-error" class="invalid-feedback d-none"></div>
+                                </td>
+                                <td class="verticalAlignTop">
+                                    <input type="text" class="form-control form-control-sm no-spinner"
+                                        placeholder="Enter Net Amount" name="netAmount" id="netAmount" readonly>
+                                    <div id="add-amount-error" class="invalid-feedback d-none"></div>
+                                </td>
+                                <td class="text-center verticalAlignTop">
+                                    <button type="button" class="btn btn-success btn-sm" id="addPurchaseItem">
+                                        <i class="fa-solid fa-check"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <!-- Example Row -->
+                            <tr>
+                                <td colspan="9" class="text-center text-muted"><img src="{{ asset('assets/img/not_found.png') }}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Totals Row (outside table) -->
+                <div class="bg-light">
+                    <table class="table table-bordered mb-0" id="purchaseDetailsFooterTable">
+                        <tr>
+                            <td colspan="5" class="text-end fw-bold" style="color: #003399 !important;">Total Quantity:</td>
+                            <td style="width:150px;" class="text-center" id="totalQuantity">0</td> <!-- Example total quantity -->
+
+                            <td colspan="5" class="text-end fw-bold" style="color: #003399 !important;">Total Amount:</td>
+                            <td style="width:150px;" class="text-center" id="totalAmount">0</td> <!-- Example total amount -->
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="row align-items-stretch">
+                <!-- Left Section -->
+                <div class="col-lg-8 d-flex">
+                   
+                </div>
+
+                <!-- Right Section -->
+                <div class="col-lg-4 d-flex">
+                    <div class="card shadow-sm p-3 border-dark w-100 mt-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="col-12 d-flex align-items-center border-bottom p-2">
+                                <span class="fw-bold me-auto">Total Value</span>
+                                <span id="rhs_totalValue" class="fw-bold">₹ 0.00</span>
+                            </div>
+
+                            <!-- GST total (intra-state) -->
+                            <div id="row_gst_total" class="col-12 d-flex align-items-center p-2 hidden">
+                                <span class="fw-bold me-auto">GST Amount</span>
+                                <span id="rhs_gstAmount" class="fw-bold">₹ 0.00</span>
+                            </div>
+
+                            <!-- CGST -->
+                            <div id="row_cgst" class="col-12 d-flex align-items-center p-2 hidden">
+                                <span class="fw-bold me-auto">CGST Amount</span>
+                                <span id="rhs_cgstAmount" class="fw-bold">₹ 0.00</span>
+                            </div>
+
+                            <!-- SGST -->
+                            <div id="row_sgst" class="col-12 d-flex align-items-center p-2 hidden">
+                                <span class="fw-bold me-auto">SGST Amount</span>
+                                <span id="rhs_sgstAmount" class="fw-bold">₹ 0.00</span>
+                            </div>
+
+                            <!-- IGST (inter-state) -->
+                            <div id="row_igst" class="col-12 d-flex align-items-center p-2 hidden">
+                                <span class="fw-bold me-auto">IGST Amount</span>
+                                <span id="rhs_igstAmount" class="fw-bold">₹ 0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Grand Total -->
+                        <div class="col-12 d-flex align-items-center border-top border-dark p-2 pt-3">
+                            <label class="col-6 col-form-label fw-bold text-start">
+                                <h4 class="tx-theme">Grand Total</h4>
+                            </label>
+                            <div class="col-6 text-end">
+                                <h4 id="rhs_grandTotal" class="tx-theme">₹ 0.00</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="row justify-content-center mt-3">
+                <div class="col-lg-3 d-flex justify-content-center">
+                    <button type="submit" id="addPurchaseSubmit" class="btn btn-primary px-4">Save</button>
+                    <input type="hidden" name="totalValue" id="totalValue">
+                    <input type="hidden" name="gstAmount" id="gstAmount">
+                    <input type="hidden" name="cgstAmount" id="cgstAmount">
+                    <input type="hidden" name="sgstAmount" id="sgstAmount">
+                    <input type="hidden" name="igstAmount" id="igstAmount">
+                    <input type="hidden" name="actualGroundTotal" id="actualGroundTotal">
+                    <input type="hidden" name="groundTotal" id="groundTotal">
+                </div>
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- Vehicle Details Modal -->
+    <div class="modal fade" id="vehicleModal" tabindex="-1" aria-labelledby="vehicleModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+
+                <!-- Modal Header -->
+                <div class="modal-header bg-theme text-white">
+                    <h5 class="modal-title fw-bold" id="vehicleModalLabel">
+                        <i class="fas fa-car me-2"></i> Spare Part Details
+                    </h5>
+                    <button type="button" class="btn text-white p-0" data-bs-dismiss="modal" aria-label="Close"
+                        style="font-size: 1.3rem;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="modal-body">
+                    <!-- Search bar -->
+                    <div class="mb-3 d-flex justify-content-start">
+                        <div class="position-relative" style="max-width: 300px; width: 100%;">
+                            <input type="text" id="itemSearch" class="form-control form-control-sm ps-5 py-2"
+                                placeholder="Search...">
+                            <i
+                                class="fas fa-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                        </div>
+                        <button class="btn btn-sm btn-secondary px-3 ms-2" data-bs-toggle="modal" data-bs-target="#add-item">+</button>
+                    </div>
+
+                    <!-- Table with Scroll -->
+                    <div class="table-responsive"
+                        style="max-height: 650px; overflow-y: auto; border: 1px solid #dee2e6;">
+                        <table class="table table-bordered table-hover align-middle mb-0">
+                            <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
+                                <tr>
+                                    <th style="width: 10%;">#</th>
+                                    <th>Item Name</th>
+                                    <th>Item Code No</th>
+                                    <th>HSN Code</th>
+                                    <th>Part Type</th>
+                                    <th>Brand Name</th>
+                                    <th>Unit</th>
+                                    <th>Tax Slab</th>
+                                    <th>Purchase Price</th>
+                                    <th>Sales Price</th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemTableBody">
+                                <tr>
+                                    <td colspan="10" class="text-muted">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- create account -->
+<div class="modal fade" id="create-account">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title">
+                    <h4>Create Account</h4>
+                </div>
+                <button type="button" class="close bg-danger text-white fs-16" data-bs-dismiss="modal"
+                    aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="addCreateAccountForm" enctype="multipart/form-data" autocomplete="off">
+                @csrf
+                <input type="hidden" name="groupId" id="groupId" value="31">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">Account Name</label>
+                            <input type="text" class="form-control dark-border require-feild"
+                                placeholder="Enter Account Name" name="accountName" id="accountName">
+                            <div id="add-accountName-error" class="invalid-feedback d-none"></div>
+                        </div>
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">Mobile</label>
+                            <input type="text" class="form-control dark-border require-feild"
+                                placeholder="Mobile" name="mobileNo" id="mobileNo">
+                            <div id="add-mobileNo-error" class="invalid-feedback d-none"></div>
+                        </div>
+                        <div class="col-md-6 col-sm-12">
+                            <label class="form-label fw-bold">Group</label>
+                            <select class="form-select dark-border select2" name="groupId" id="groupId">
+                                <option value="">Loading groups…</option>
+                                <option value="30">Sundry Creditors</option>
+                                <option value="34">Supplier</option>
+                            </select>
+                            <div id="add-groupId-error" class="invalid-feedback d-none"></div>
+                        </div>
+
+                        <!-- Opening Balance and Dr/Cr -->
+                        <div class="col-md-6 col-sm-12">
+                            <label class="form-label fw-bold">Opening Balance</label>
+                            <input type="text" class="form-control dark-border require-feild"
+                                placeholder="0.00" name="openingBalance" id="openingBalance"
+                                value="0">
+                            <div id="add-openingBalance-error" class="invalid-feedback d-none"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Dr./Cr.</label>
+                            <select class="form-select dark-border require-feild" name="drORCr" id="drORCr">
+                                <option value="CR">CR</option>
+                                <option value="DR">DR</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">Country</label>
+                            <select class="form-select dark-border select2" id="countryId" name="countryId">
+                                <option value="">Select Country</option>
+                                @foreach($countries as $country)
+                                    <option value="{{ $country->id }}"
+                                        @if(old('countryId', '101') == $country->id) selected @endif>
+                                        {{ $country->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div id="add-countryId-error" class="invalid-feedback d-none"></div>
+                        </div>
+    
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">State</label>
+                            <select class="form-select dark-border select2" id="stateId" name="stateId">
+                                <option value="">Select State</option>
+                            </select>
+                            <div id="add-stateId-error" class="invalid-feedback d-none"></div>
+                        </div>
+    
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">State Code</label>
+                            <input type="text" class="form-control dark-border require-feild"
+                                placeholder="24" id="stateCode" readonly>
+                        </div>
+    
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">District</label>
+                            <select class="form-select dark-border select2" name="districtId" id="districtId">
+                                <option value="">Select District</option>
+                            </select>
+                            <div id="add-districtId-error" class="invalid-feedback d-none"></div>
+                        </div>
+    
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">City</label>
+                            <select class="form-select dark-border select2" name="cityId" id="cityId">
+                                <option value="">Select City</option>
+                            </select>
+                            <div id="add-cityId-error" class="invalid-feedback d-none"></div>
+                        </div>
+                        
+                        <div class="col-lg-6 col-sm-12 mb-3">
+                            <label class="form-label fw-bold">Address</label>
+                            <input type="text" class="form-control dark-border require-feild"
+                                placeholder="Enter Address" name="address1" id="address1">
+                            <div id="add-address1-error" class="invalid-feedback d-none"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Type</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="form-check me-3">
+                                    <input class="form-check-input" type="radio" name="type" id="typeB2C" value="B2C" checked>
+                                    <label class="form-check-label" for="typeB2C">B2C</label>
+                                </div>
+                                <div class="form-check me-3">
+                                    <input class="form-check-input" type="radio" name="type" id="typeB2B" value="B2B">
+                                    <label class="form-check-label" for="typeB2B">B2B</label>
+                                </div>
+                            </div>
+                            <div id="add-type-error" class="invalid-feedback d-none"></div>
+                        </div>
+                        <div class="col-md-6 col-sm-12 d-none" id="gstNoWrapper">
+                            <label class="form-label fw-bold">GST No.</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control dark-border require-feild"
+                                    placeholder="GST Number" name="GSTNo" id="GSTNo">
+                                <button type="button" class="btn btn-outline-success">Verify</button>
+                            </div>
+                            <div id="add-GSTNo-error" class="invalid-feedback d-none"></div>
+                        </div>
+                    </div>
+
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn me-2 btn-secondary" data-bs-toggle="modal" data-bs-target="#add-lead">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="addCreateAccountSubmitBtn">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+
+<script>
+    $(function() {
+
+        // Back button confirmation
+        $('#backBtn').on('click', function (e) {
+            e.preventDefault(); // direct redirect rok do
+
+            const url = $(this).data('url');
+
+            Swal.fire({
+                text: "Are you sure you want to go back? Unsaved data will be lost.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "OK",
+                cancelButtonText: "Cancel",
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-success me-2',
+                    cancelButton: 'btn btn-danger'
+                }
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    window.location.href = url; // OK dabane par hi redirect
+                }
+                // Cancel par kuch nahi hoga, isi page par rahega
+            });
+        });
+
+        // Get today’s date
+        const d = new Date();
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = d.getFullYear();
+
+        // Format for HTML date input (DD-MM-YYYY)
+        const today = `${day}-${month}-${year}`;
+
+        // Set value to input with id="date"
+        $('#date').val(today);
+
+
+        getSupplierAccount();
+        function getSupplierAccount(){
+            $.ajax({
+                url: "{{ route('main-branch.create-account.supplier-list') }}",
+                method: 'GET',
+                dataType: 'json'
+            }).done(function(account) {
+                let html = '<option value="">Select party</option>';
+                account.forEach(function(ac) {
+                    const balance = indian(ac.currentBalance);
+                    html += `<option value="${ac.id}" data-left="${ac.accountName}" data-right="${balance} ${ac.currentDrOrCr}"> ${ac.accountName} </option>`;
+                });
+                $('#useraccountId').html(html).trigger('change.select2');
+
+            }).fail(function() {
+                console.error("Failed to load states.");
+                $('#useraccountId').html('<option value="">Select party</option>').trigger('change.select2');
+            });
+        }
+
+        isSameState = true; // default fallback
+        $('#useraccountId').on('change', function () {
+            const useraccountId = $(this).val();
+
+            if (!useraccountId) {
+                $('#row_gst_total, #row_cgst, #row_sgst, #row_igst').addClass('hidden');
+                isSameState = true; // default fallback
+                updateTotals();
+                return;
+            }
+
+            $.ajax({
+                url: `/main-branch/user-create-account/chcckState/${useraccountId}`,
+                method: 'GET',
+                dataType: 'json',
+                success: function (res) {
+                    if (res && res.sameState !== undefined) {
+                        isSameState = !!res.sameState; // ← SET THE FLAG HERE
+                    } else {
+                        isSameState = true; // fallback
+                    }
+
+                    // Now toggle UI
+                    if (isSameState) {
+                        $('#row_igst').addClass('hidden');
+                        $('#row_gst_total, #row_cgst, #row_sgst').removeClass('hidden');
+                    } else {
+                        $('#row_igst').removeClass('hidden');
+                        $('#row_gst_total, #row_cgst, #row_sgst').addClass('hidden');
+                    }
+
+                    updateTotals(); // ← Recalculate with correct state
+                },
+                error: function () {
+                    isSameState = true;
+                    $('#row_igst').addClass('hidden');
+                    $('#row_gst_total, #row_cgst, #row_sgst').removeClass('hidden');
+                    updateTotals();
+                }
+            });
+        });
+
+        // B2C / B2B ke according GST field show/hide
+        function toggleGSTField() {
+            const selectedType = $('input[name="type"]:checked').val();
+
+            if (selectedType === 'B2B') {
+                $('#gstNoWrapper').removeClass('d-none');
+            } else {
+                $('#gstNoWrapper').addClass('d-none');
+
+                // Hide hone par GST validation error bhi clear karein
+                $('#GSTNo')
+                    .removeClass('is-invalid is-valid');
+
+                $('#add-GSTNo-error')
+                    .addClass('d-none')
+                    .text('');
+            }
+        }
+
+        // Page load par bhi check karein (Create aur Edit dono)
+        toggleGSTField();
+
+        // Radio button change hone par
+        $('input[name="type"]').on('change', function () {
+            toggleGSTField();
+        });
+
+        $(document).ready(function () {
+            loadItemTable();
+        });
+
+        function loadItemTable() {
+            $.ajax({
+                url: "{{ route('main-branch.spare-part-item-get') }}",
+                type: 'GET',
+                success: function (items) {
+
+                    let html = '';
+
+                    if (items.length === 0) {
+                        html = `
+                            <tr>
+                                <td colspan="10" class="text-center text-muted">No items found</td>
+                            </tr>
+                        `;
+                    } else {
+                        $.each(items, function (index, item) {
+                            html += `
+                                <tr class="itemRow"
+                                    data-id="${item.id}"
+                                    data-itemname="${item.itemName}"
+                                    data-codeno="${item.codeNo}"
+                                    data-hsncode="${item.HSNCode}"
+                                    data-unit="${item.unit}"
+                                    data-taxslab="${item.taxSlab}"
+                                    data-salesprice="${item.salesPrice}"
+                                    data-purcheseprice="${item.purchesePrice}">
+                                    <td>
+                                        <button type="button"
+                                            class="btn btn-success btn-sm selectItemBtn">
+                                            <i class="fa-solid fa-check"></i>
+                                        </button>
+                                    </td>
+                                    <td>${item.itemName}</td>
+                                    <td>${item.codeNo}</td>
+                                    <td>${item.HSNCode}</td>
+                                    <td>${item.partTypeName}</td>
+                                    <td>${item.brandName}</td>
+                                    <td>${item.unit}</td>
+                                    <td>${item.taxSlab}</td>
+                                    <td>${item.purchesePrice}</td>
+                                    <td>${item.salesPrice}</td>
+                                </tr>
+                            `;
+                        });
+                    }
+
+                    $('#itemTableBody').html(html);
+                }
+            });
+        }
+
+        $('#useraccountId').select2({
+            width: '100%',
+            escapeMarkup: function(m) {
+                return m;
+            }, // if returning HTML string
+            templateResult: function(data) {
+                if (!data.id) return data.text;
+                const $el = $(data.element);
+                const leftText = $el.data('left') || data.text;
+
+                // ← fixed: treat 0 as valid; only fallback if null/undefined/empty-string
+                let rightText = $el.data('right');
+                if (rightText === null || rightText === undefined || rightText === '') {
+                    rightText = '';
+                } else {
+                    rightText = String(rightText); // convert to string so "0" displays
+                }
+
+                return `<div style="display:flex; justify-content:space-between; gap:8px;">
+                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:70%;">${leftText}</span>
+                            <small style="margin-left:auto; white-space:nowrap;">${rightText}</small>
+                        </div>`;
+            },
+            templateSelection: function(data) {
+                if (!data.id) return data.text;
+                const $el = $(data.element);
+                return $el.data('left') || data.text;
+            }
+        });
+
+        // when select2 or normal select changes
+        $('#useraccountId').on('change', function() {
+            const selected = $(this).find(':selected');
+            const balance = selected.data('right'); // get balance value
+
+            // handle undefined/null/empty balances
+            const displayBalance = (balance !== undefined && balance !== null && balance !== '') ? balance : 0;
+
+            // update label text with color
+            $('#balanceLabel').html('<span style="color:#003399">Balance : </span> ' + displayBalance);
+        });
+
+        // --- Search in Vehicle Modal ---
+        const searchInput = document.getElementById("itemSearch");
+        const tableBody = document.getElementById("itemTableBody");
+
+        if (searchInput && tableBody) {
+            searchInput.addEventListener("keyup", function() {
+                const searchTerm = this.value.toLowerCase();
+                const rows = tableBody.getElementsByTagName("tr");
+
+                for (let row of rows) {
+                    const cells = Array.from(row.getElementsByTagName("td")).slice(1);
+                    const match = cells.some(td =>
+                        td.textContent.toLowerCase().includes(searchTerm)
+                    );
+                    row.style.display = match ? "" : "none";
+                }
+            });
+        }
+
+        $(document).on('click', '.selectItemBtn', function () {
+
+            const row = $(this).closest('.itemRow'); // 👈 parent row
+
+            const itemId = row.data('id');
+            const itemName = row.data('itemname');
+            const codeno = row.data('codeno');
+            const HSNCode = row.data('hsncode');
+            const unit = row.data('unit');
+            const gstPercent = row.data('taxslab');
+            const purcheseprice = row.data('purcheseprice');
+
+            // set values into main form
+            $('#sparepartitemId').val(itemId);
+            $('#itemCode').val(codeno);
+            $('#HSNCode').val(HSNCode);
+            $('#unit').val(unit);
+            $('#gstPercent').val(gstPercent);
+            $('#purchasePrice').val(purcheseprice);
+            $('#quantity').val('');
+
+            // ── Sync to mobile card ──
+            $('#m_itemCode').val(codeno);
+            $('#m_HSNCode').val(HSNCode);
+            $('#m_unit').val(unit);
+            $('#m_gstPercent').val(gstPercent);
+            $('#m_purchasePrice').val(purcheseprice);
+            $('#m_quantity').val('');
+
+            // close modal
+            $('#vehicleModal').modal('hide');
+        });
+
+        $('#quantity, #purchasePrice').on('keyup change', function () {
+            const sparepartitemId  = $('#sparepartitemId').val();
+            const qty            = parseFloat($('#quantity').val()) || 0;
+            const purchasePrice  = parseFloat($('#purchasePrice').val()) || 0;
+
+            if (!sparepartitemId || qty <= 0 || purchasePrice <= 0) {
+                $('#netAmount').val('');
+                return;
+            }
+
+            let netAmount = qty * purchasePrice;
+            $('#netAmount').val(netAmount.toFixed(2));
+
+            // ── Sync back to mobile card ──
+            if ($(this).attr('id') === 'quantity') {
+                $('#m_quantity').val($(this).val());
+            }
+            if ($(this).attr('id') === 'purchasePrice') {
+                $('#m_purchasePrice').val($(this).val());
+            }
+        });
+
+
+        // === MAIN CHANGE: Add item locally without AJAX ===
+        let itemCounter = 0; // for unique hidden input names
+
+        $('#addPurchaseItemMobile').on('click', function () {
+            // Copy mobile values to desktop inputs
+            $('#quantity').val($('#m_quantity').val()).trigger('change');
+            $('#purchasePrice').val($('#m_purchasePrice').val());
+            // Trigger existing desktop add logic
+            $('#addPurchaseItem').trigger('click');
+        });
+
+        $('#addPurchaseItem').on('click', function() {
+            // Trigger validation for purchasePrice
+            if (!$('#purchasePrice').valid()) {
+                return; // validation fail → row add nahi hoga
+            }
+            
+            // Get values
+            const itemId     = $('#sparepartitemId').val();
+            const itemName   = $('#vehicleModal').find(`tr[data-id="${itemId}"]`).data('itemname') || 'Unknown Item';
+            const itemCode   = $('#itemCode').val();
+            const HSNCode     = $('#HSNCode').val();
+            const unit     = $('#unit').val();
+            const quantity   = parseFloat($('#quantity').val()) || 0;
+            const rate       = parseFloat($('#purchasePrice').val()) || 0;
+            const gstPercent = parseFloat($('#gstPercent').val()) || 0;
+            const netAmount = parseFloat($('#netAmount').val()) || 0;
+
+            // Basic validation
+            if (!itemId) {
+                toastr.error('Please select a vehicle from the list');
+                return;
+            }
+            if (rate <= 0) {
+                toastr.error('Invalid rate');
+                return;
+            }
+            if (quantity <= 0) {
+                toastr.error('Invalid quantity');
+                return;
+            }
+
+            itemCounter++;
+
+            // Add Row
+            const rowHtml = `
+                <tr data-counter="${itemCounter}">
+                    <td>${itemName}</td>
+                    <td>${itemCode}</td>
+                    <td>${HSNCode}</td>
+                    <td>${unit}</td>
+                    <td class="text-center">${quantity}</td>
+                    <td class="text-end">${Number(rate.toFixed(2))}</td>
+                    <td class="text-center">${gstPercent}%</td>
+                    <td class="text-end">${Number(netAmount.toFixed(2))}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-danger btn-remove-item">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>`;
+
+            // Remove placeholder
+            $('#purchaseDetailsTable tbody tr td[colspan="9"]').parent().remove();
+            $('#purchaseDetailsTable tbody').append(rowHtml);
+
+            // Add Hidden Fields
+            const hiddenFields = `
+                <input type="hidden" name="items[${itemCounter}][sparepartitemId]" value="${itemId}">
+                <input type="hidden" name="items[${itemCounter}][quantity]" value="${quantity}">
+                <input type="hidden" name="items[${itemCounter}][purchasePrice]" value="${rate}">
+                <input type="hidden" name="items[${itemCounter}][gstPercent]" value="${gstPercent}">
+                <input type="hidden" name="items[${itemCounter}][netAmount]" value="${netAmount}">
+            `;
+
+            $('#addPurchaseForm').append(hiddenFields);
+
+            // Update totals
+            updateTotals();
+
+            // Reset inputs
+            resetFormValue();
+
+            toastr.success('Vehicle added successfully!');
+        
+        });
+
+        // Remove item row & hidden fields with Swal confirmation
+        $(document).on('click', '.btn-remove-item', function () {
+
+            const $btn = $(this);
+            const $row = $btn.closest('tr');
+            const counter = $row.data('counter');
+
+            Swal.fire({
+                text: "Are you sure you want to delete this item?",
+                icon: "question",
+                showCancelButton: true,
+                cancelButtonText: 'No',
+                buttonsStyling: false,
+                confirmButtonText: "Yes",
+                customClass: {
+                    confirmButton: 'btn btn-success',
+                    cancelButton: 'btn btn-danger'
+                }
+            }).then(function (result) {
+
+                if (!result.isConfirmed) return;
+
+                // Remove table row
+                $row.remove();
+
+                $(`#addPurchaseForm input[name^="items[${counter}]"]`).remove();
+
+                // Update totals
+                updateTotals();
+
+                // Show placeholder if table empty
+                if ($('#purchaseDetailsTable tbody tr').length === 0) {
+                    $('#purchaseDetailsTable tbody').html(`
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">
+                                <img src="{{ asset('assets/img/not_found.png') }}">
+                            </td>
+                        </tr>
+                    `);
+                }
+
+            });
+        });
+
+
+    function updateTotals() {
+        let totalQty = 0;
+        let totalPurchasePrice = 0;
+        let totalGstAmount = 0;
+
+        // 2. First pass: collect all items + calculate final totalPurchasePrice
+        const itemsData = [];
+
+        $('#purchaseDetailsTable tbody tr').each(function () {
+            if ($(this).find('td[colspan="4"]').length) return; // skip placeholder
+
+            const $row = $(this);
+            const chassisNo = $row.data('chassis');
+
+            const qty = parseFloat($row.find('td').eq(4).text().replace(/,/g, '')) || 0;
+            const rateText = $row.find('td').eq(5).text().replace(/,/g, '');
+            const gstText  = $row.find('td').eq(6).text().replace('%', '').trim();
+
+            const purchasePrice = parseFloat(rateText) || 0;
+            const gstPercent    = parseFloat(gstText) || 0;
+
+            let netAmount = purchasePrice * qty;
+            let gstAmount = netAmount * gstPercent/100;
+
+            totalPurchasePrice += netAmount;
+            totalGstAmount += gstAmount;
+            totalQty += qty;
+
+        });
+
+
+        // 4. Final totals
+        const totalValue = totalPurchasePrice;
+        const grandTotal = totalValue + totalGstAmount;
+
+        let cgstAmount = 0, sgstAmount = 0, igstAmount = 0;
+        if (isSameState && totalGstAmount > 0) {
+            cgstAmount = totalGstAmount / 2;
+            sgstAmount = totalGstAmount / 2;
+        } else if (totalGstAmount > 0) {
+            igstAmount = totalGstAmount;
+        }
+
+        // 5. Update UI
+        $('#totalQuantity').text(totalQty);
+
+        $('#totalValue').val(totalPurchasePrice);
+        $('#gstAmount').val(totalGstAmount);
+        $('#cgstAmount').val(cgstAmount);
+        $('#sgstAmount').val(sgstAmount);
+        $('#igstAmount').val(igstAmount);
+        $('#actualGroundTotal').val(grandTotal);
+
+        $('#groundTotal').val(grandTotal);
+
+        $('#totalAmount').text('₹ ' + totalPurchasePrice.toLocaleString('en-IN', {minimumFractionDigits: 2}));
+        $('#rhs_totalValue').text('₹ ' + totalPurchasePrice.toLocaleString('en-IN', {minimumFractionDigits: 2}));
+        $('#rhs_gstAmount').text('₹ ' + totalGstAmount.toLocaleString('en-IN', {minimumFractionDigits: 2}));
+        $('#rhs_cgstAmount').text('₹ ' + cgstAmount.toLocaleString('en-IN', {minimumFractionDigits: 2}));
+        $('#rhs_sgstAmount').text('₹ ' + sgstAmount.toLocaleString('en-IN', {minimumFractionDigits: 2}));
+        $('#rhs_igstAmount').text('₹ ' + igstAmount.toLocaleString('en-IN', {minimumFractionDigits: 2}));
+        $('#rhs_grandTotal').text('₹ ' + grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2}));
+
+        // Visibility
+        if (igstAmount > 0.01) {
+            $('#row_igst').removeClass('hidden');
+            $('#row_gst_total, #row_cgst, #row_sgst').addClass('hidden');
+        } else if (totalGstAmount > 0.01) {
+            $('#row_igst').addClass('hidden');
+            $('#row_gst_total, #row_cgst, #row_sgst').removeClass('hidden');
+        }
+    }
+
+        $('#purchasePrice').on('keyup change', function () {
+            $(this).valid(); // trigger validation instantly
+            $('#amount').val($(this).val());
+        });
+
+        // Custom validation method
+       // Purchase price must NOT be greater than Ex-showroom price
+        $.validator.addMethod("lessThanOrEqual", function (value, element, param) {
+            var target = $(param).val();
+
+            if (this.optional(element)) return true;
+            if (target === "" || target === null) return true;
+
+            return parseFloat(value) <= parseFloat(target);
+        }, "Purchase price cannot be greater than Ex-showroom price");
+
+        // Add finance validation
+        $('#addPurchaseForm').validate({
+            rules: {
+                date: {
+                    required: true,
+                },
+                useraccountId: {
+                    required: true,
+                },
+                branchId: {
+                    required: true,
+                },
+            },
+            messages: {
+                date: {
+                    required: "Please select Date",
+                },
+                useraccountId: {
+                    required: "Please select Party",
+                },
+                branchId: {
+                    required: "Please select Branch",
+                },
+            },
+            errorClass: 'is-invalid',
+            validClass: 'is-valid',
+            errorElement: 'span',
+            errorPlacement: function(error, element) {
+                const id = element.attr('id') || element.attr('name');
+                const target = $(`#add-${id}-error`);
+                if (target.length) {
+                    target.removeClass('d-none').html(error.text());
+                } else {
+                    error.insertAfter(element);
+                }
+            },
+            highlight: function(el) {
+                $(el).addClass('is-invalid').removeClass('is-valid');
+            },
+            unhighlight: function(el) {
+                $(el).removeClass('is-invalid').addClass('is-valid');
+                const id = el.id || el.name;
+                $(`#add-${id}-error`).addClass('d-none').text('');
+            },
+            submitHandler: function(form, event) {
+                event.preventDefault();
+
+                // Check if any item row exists (excluding placeholder row)
+                const hasItems = $('#purchaseDetailsTable tbody tr').not(':has(td[colspan="9"])').length > 0;
+
+                if (!hasItems) {
+                    toastr.error('Please add at least one spare-part/item before saving the purchase bill.');
+                    return; // Stop submission
+                }
+
+                const fd = new FormData(form);
+
+                $.ajax({
+                    url: "{{ route('main-branch.spare-part-purchase-order.store') }}",
+                    method: 'POST',
+                    data: fd,
+                    contentType: false,
+                    processData: false,
+                    beforeSend: function() {
+                        $('#addPurchaseSubmit').prop('disabled', true);
+                    },
+                    success: function(res) {
+                        $('#addPurchaseForm .is-valid, #addPurchaseForm .is-invalid')
+                            .removeClass('is-valid is-invalid');
+
+                        if (res && res.status) {
+                            // redirect after success
+                            window.toastr?.success(res.message) || alert(res.message);
+                            window.location.href = "{{ route('main-branch.spare-part-purchase-order') }}";
+                            return;
+                        }
+
+                        // fallback success
+                        window.toastr?.success('Purchase saved') || alert('Purchase saved');
+                        window.location.href = "{{ route('main-branch.spare-part-purchase-order') }}";
+                    },
+
+                    error: function(xhr) {
+                        let msg = "Error saving purchase";
+
+                        // Try parse JSON
+                        if (xhr.responseJSON) {
+                            const json = xhr.responseJSON;
+
+                            // 422 validation errors
+                            if (xhr.status === 422 && json.errors) {
+                                const errs = json.errors;
+
+                                Object.keys(errs).forEach(function(k) {
+                                    const el = $(`[name="${k}"]`);
+                                    const errMsg = Array.isArray(errs[k]) ? errs[k][0] : errs[k];
+
+                                    if (el.length) {
+                                        el.addClass('is-invalid');
+                                        const target = $(`#add-${(el.attr('id') || k)}-error`);
+
+                                        if (target.length) {
+                                            target.removeClass('d-none').text(errMsg);
+                                        } else {
+                                            $('<span class="text-danger small">'+errMsg+'</span>').insertAfter(el);
+                                        }
+                                    }
+                                });
+
+                                // Show validation general message if exists
+                                if (json.message) msg = json.message;
+
+                                window.toastr.error(msg);
+                                return;
+                            }
+
+                            // Non-validation error message (your case)
+                            if (json.message) {
+                                msg = json.message;
+                            }
+                        }
+
+                        window.toastr.error(msg);
+                    },
+                    complete: function() {
+                        $('#addPurchaseSubmit').prop('disabled', false);
+                    }
+                });
+
+            } // submitHandler
+        }); // add item end
+
+        function parseNumber(val) {
+            if (val === null || val === undefined) return NaN;
+            return Number(String(val).replace(/,/g, '').replace(/%/g, '').trim());
+        }
+
+        function formatCurrency(num) {
+            if (num === null || num === undefined || isNaN(Number(num))) return '';
+            return Number(num).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // ---------- Reset top input fields ----------
+        function resetFormValue() {
+            $('#sparepartitemId').val('');
+            $('#itemCode').val('');
+            $('#HSNCode').val('');
+            $('#unit').val('');
+            $('#purchasePrice').val('');
+            $('#gstPercent').val('');
+            $('#netAmount').val('');
+            $('#quantity').val('');
+
+            // ── Mobile card reset ──
+            $('#m_itemCode, #m_HSNCode, #m_unit, #m_quantity, #m_purchasePrice, #m_gstPercent').val('');
+        }
+
+        // helper: format number as ₹ with 2 decimals and thousands separator
+        function formatRupee(value) {
+            const n = Number(value) || 0;
+            return '₹ ' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function loadModels() {
+            return $.getJSON("{{ route('main-branch.model.list') }}")
+                .done(function(list) {
+                    MODELS_OPTIONS = list || [];
+                    const addSel = $('#add_modelsId');
+                    const editSel = $('#edit_modelsId');
+                    addSel.empty().append('<option value="">Select Models</option>');
+                    editSel.empty().append('<option value="">Select Models</option>');
+                    MODELS_OPTIONS.forEach(function(m) {
+                        const opt = `<option value="${m.id}">${m.modelName}</option>`;
+                        addSel.append(opt);
+                        editSel.append(opt);
+                    });
+                }).fail(function() {
+                    toastr.error('Failed to load model');
+                });
+        }
+
+        loadModels();
+
+        // When country changes -> load states
+        $('#add_modelsId').on('change', function() {
+
+            const modelsId = $(this).val();
+
+            // Reset state and city selectors
+            $('#add_variantId').html('<option value="">Loading…</option>').trigger('change.select2');
+            $('#add_colourId').html('<option value="">Select Colour</option>').trigger('change.select2');
+            $('#add_taxSlab').val('');
+            $('#add_purchesePrice').val('');
+            $('#add_purchesePriceTax').val('');
+
+            if (!modelsId) {
+                $('#add_variantId').html('<option value="">Select Variant</option>').trigger('change.select2');
+                return;
+            }
+
+            $.ajax({
+                url: "{{ route('main-branch.variant.list') }}?modelsId=" + modelsId,
+                method: 'GET',
+                dataType: 'json'
+            }).done(function(variant) {
+                let html = '<option value="">Select State</option>';
+                variant.forEach(function(v) {
+                    html += `<option value="${v.id}" data-purchasePrice="${v.purchasePrice}" data-purchasePriceTax="${v.purchasePriceTax}">${v.variantName}</option>`;
+                });
+                $('#add_variantId').html(html).trigger('change.select2');
+
+            }).fail(function() {
+                console.error("Failed to load states.");
+                $('#add_variantId').html('<option value="">Select variant</option>').trigger('change.select2');
+            });
+        });
+
+        // When state changes -> load cities + set state code
+        $('#add_variantId').on('change', function() {
+            const variantId = $(this).val();
+
+            const selected = $(this).find(':selected');
+
+            const purchasePrice = selected.data('purchaseprice');       // data-purchasePrice
+            const purchasePriceTax = selected.data('purchasepricetax'); // data-purchasePriceTax
+            const purchasePriceAmount = purchasePrice * (purchasePriceTax / 100);
+            const PurchasePriceFinal = parseFloat(purchasePrice) + parseFloat(purchasePriceAmount);
+            
+            $('#add_colourId').html('<option value="">Loading…</option>').trigger('change.select2');
+
+            // Set values in inputs
+            $('#add_purchesePrice').val(purchasePrice || '');
+            $('#add_taxSlab').val(purchasePriceTax + ' %' || '');
+            $('#add_purchesePriceTax').val(PurchasePriceFinal || '');
+
+            if (!variantId) {
+                $('#add_colourId').html('<option value="">Select Colour</option>').trigger('change.select2');
+                return;
+            }
+
+            $.ajax({
+                url: "{{ route('main-branch.colour.list') }}?variantId=" + variantId,
+                method: 'GET',
+                dataType: 'json'
+            }).done(function(cities) {
+                let html = '<option value="">Select Colour</option>';
+                cities.forEach(function(c) {
+                    html += `<option value="${c.id}">${c.colourName}</option>`;
+                });
+                $('#add_colourId').html(html).trigger('change.select2');
+
+            }).fail(function() {
+                console.error("Failed to load cities.");
+                $('#add_colourId').html('<option value="">Select Colour</option>').trigger('change.select2');
+            });
+        });
+
+        $('#add_modelType').on('change', function() {
+            var add_modelType = $('#add_modelType').val();
+
+            if(add_modelType == 'Scooter'){
+                $('#vehicleTypeDiv').css('display', 'none'); // hide using style attribute
+                $('#add_vehicleType').val('');
+            } else {
+                $('#vehicleTypeDiv').css('display', 'block'); // show using style attribute
+                $('#add_vehicleType').val('2 Wheeler');
+            }
+            
+        });
+
+        // Add finance validation
+        $('#addItemForm').validate({
+            rules: {
+                modelsId: {
+                    required: true,
+                },
+                variantId: {
+                    required: true,
+                },
+                colourId: {
+                    required: true,
+                },
+                itemName: {
+                    required: true,
+                },
+                codeNo: {
+                    required: true,
+                },
+                shortName: {
+                    required: true,
+                },
+                HSNCode: {
+                    required: true,
+                },
+                taxSlab: {
+                    required: true,
+                },
+                vehiclegroupId: {
+                    required: true,
+                },
+                unit: {
+                    required: true,
+                },
+                withBattery: {
+                    required: true,
+                },
+                modelType: {
+                    required: true,
+                },
+                vehicleType: {
+                    required: true,
+                },
+                typeofFuel: {
+                    required: true,
+                },
+                batteryCapacity: {
+                    required: true,
+                },
+                purchesePrice: {
+                    required: true,
+                    number: true,
+                },
+            },
+            messages: {
+                modelsId: {
+                    required: "Please select Model",
+                },
+                variantId: {
+                    required: "Please select Variant",
+                },
+                colourId: {
+                    required: "Please select Colour",
+                },
+                itemName: {
+                    required: "Please enter item name",
+                },
+                codeNo: {
+                    required: "Please enter code No",
+                },
+                shortName: {
+                    required: "Please enter short name",
+                },
+                HSNCode: {
+                    required: "Please enter HSN code",
+                },
+                taxSlab: {
+                    required: "Please select tax slab",
+                },
+                vehiclegroupId: {
+                    required: "Please select list of group",
+                },
+                unit: {
+                    required: "Please select unit",
+                },
+                withBattery: {
+                    required: "Please select with battery",
+                },
+                modelType: {
+                    required: "Please select model type",
+                },
+                vehicleType: {
+                    required: "Please select vehicle type",
+                },
+                typeofFuel: {
+                    required: "Please select type of fuel",
+                },
+                batteryCapacity: {
+                    required: "Please enter battery capacity",
+                },
+                purchesePrice: {
+                    required: "Please enter purchese price",
+                    number: "Please enter only number",
+                },
+            },
+            errorClass: 'is-invalid',
+            validClass: 'is-valid',
+            errorElement: 'span',
+            errorPlacement: function(error, element) {
+                const id = element.attr('id') || element.attr('name');
+                const target = $(`#add-${id}-error`);
+                if (target.length) {
+                    target.removeClass('d-none').html(error.text());
+                } else {
+                    error.insertAfter(element);
+                }
+            },
+            highlight: function(el) {
+                $(el).addClass('is-invalid').removeClass('is-valid');
+            },
+            unhighlight: function(el) {
+                $(el).removeClass('is-invalid').addClass('is-valid');
+                const id = el.id || el.name;
+                $(`#add-${id}-error`).addClass('d-none').text('');
+            },
+            submitHandler: function(form, event) {
+                event.preventDefault();
+
+                const fd = new FormData(form);
+                fd.set('status', $('#status-add').is(':checked') ? 1 : 0);
+
+                $.ajax({
+                    url: "{{ route('main-branch.create-item.store') }}",
+                    method: 'POST',
+                    data: fd,
+                    contentType: false,
+                    processData: false,
+                    beforeSend: function() {
+                        $('#addItemSubmit').prop('disabled', true);
+                    },
+                    success: function(res) {
+                        $('#add-item').modal('hide');
+                        $('#vehicleModal').modal('show');
+                        form.reset();
+                        $('#addItemForm').validate().resetForm();
+                        $('#addItemForm .is-valid, #addItemForm .is-invalid').removeClass('is-valid is-invalid');
+                        if (typeof table !== 'undefined') table.ajax.reload(null, false);
+                        if (res && res.success) {
+                            window.toastr?.success(res.success) || alert(res.success);
+                        } else {
+                            window.toastr?.success('Item added') || alert('Item added');
+                        }
+                        loadItemTable();
+                    },
+                    error: function(xhr) {
+                        if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                            const errs = xhr.responseJSON.errors;
+                            Object.keys(errs).forEach(function(k) {
+                                const el = $(`[name="${k}"]`);
+                                if (el.length) {
+                                    el.addClass('is-invalid');
+                                    const target = $(`#add-${(el.attr('id')||k)}-error`);
+                                    if (target.length) {
+                                        target.removeClass('d-none').text(errs[k][0]);
+                                    } else {
+                                        const errSpan = $(`<span class="text-danger small">${errs[k][0]}</span>`);
+                                        errSpan.insertAfter(el);
+                                    }
+                                }
+                            });
+                        } else {
+                            window.toastr?.error('Error adding item') || alert('Error adding item');
+                        }
+                    },
+                    complete: function() {
+                        $('#addItemSubmit').prop('disabled', false);
+                    }
+                });
+
+            } // submitHandler
+        }); // add item end
+
+
+    function getNameField(obj) { return obj.name ?? obj.stateName ?? obj.cityName ?? ''; }
+    $('#countryId, #stateId, #cityId, #districtId').select2({ width: '100%' });
+
+    // country -> states
+    $('#countryId').on('change', function(){
+        const countryId = $(this).val();
+        $('#stateId').html('<option value="">Loading…</option>').trigger('change');
+        $('#cityId').html('<option value="">Select City</option>').trigger('change');
+        $('#districtId').html('<option value="">Select District</option>').trigger('change');
+        $('#stateCode').val('');
+        if (!countryId) { $('#stateId').html('<option value="">Select State</option>').trigger('change'); return; }
+
+        $.getJSON("{{ url('/api/states') }}/" + countryId)
+            .done(function(states){
+                let html = '<option value="">Select State</option>';
+                states.forEach(function(s){
+                    const code = s.iso2 ?? '';
+                    const name = getNameField(s);
+                    html += `<option value="${s.id}" data-code="${code}">${name}</option>`;
+                });
+                $('#stateId').html(html).trigger('change');
+            })
+            .fail(function(){
+                $('#stateId').html('<option value="">Select State</option>').trigger('change');
+                console.error('Failed loading states');
+            });
+    });
+
+    // state -> cities + stateCode
+    $('#stateId').on('change', function(){
+        const stateId = $(this).val();
+        $('#cityId').html('<option value="">Loading…</option>').trigger('change');
+        $('#districtId').html('<option value="">Loading…</option>').trigger('change');
+
+        const selCode = $('#stateId option:selected').data('code') || '';
+        $('#stateCode').val(selCode);
+
+        if (!stateId) { $('#cityId').html('<option value="">Select City</option>').trigger('change'); return; }
+        if (!stateId) { $('#districtId').html('<option value="">Select District</option>').trigger('change'); return; }
+
+        $.getJSON("{{ url('/api/cities') }}/" + stateId)
+            .done(function(cities){
+                let html = '<option value="">Select City</option>';
+                cities.forEach(function(c){ html += `<option value="${c.id}">${getNameField(c)}</option>`; });
+                $('#cityId').html(html).trigger('change');
+                $('#districtId').html(html).trigger('change');
+
+            })
+            .fail(function(){   
+                $('#cityId').html('<option value="">Select City</option>').trigger('change');
+                $('#districtId').html('<option value="">Select District</option>').trigger('change');
+                console.error('Failed loading cities');
+            });
+    });
+
+    // set country select (it is server-rendered). Trigger change to load states
+    $('#countryId').val(101).trigger('change');
+
+    $('#addCreateAccountForm').validate({
+        rules: {
+            accountName: { required: true, minlength: 2 },
+            address1: { required: true, minlength: 2 },
+            countryId: { required: true },
+            districtId: { required: true },
+            cityId: { required: true },
+            stateId: { required: true },
+            groupId: { required: true },
+            GSTNo: {
+                required: function () {
+                    return $('input[name="type"]:checked').val() === 'B2B';
+                },
+                minlength: 15,
+                maxlength: 15
+            },
+            openingBalance: { number: true },
+            mobileNo: { required: true, number: true, minlength: 10, maxlength: 10  },
+        },
+        messages: {
+            mobileNo: {
+                required: "Please enter mobile number",
+                digits: "Only digits are allowed",
+                minlength: "Mobile number must be 10 digits",
+                maxlength: "Mobile number must be 10 digits"
+            },
+            GSTNo: {
+                required: "GST number is required for B2B",
+                minlength: "GST number must be 15 characters",
+                maxlength: "GST number must be 15 characters"
+            },
+        },
+        errorClass: 'is-invalid',
+        validClass: 'is-valid',
+        errorElement: 'span',
+        errorPlacement: function(error, element) {
+            const id = element.attr('id') || element.attr('name');
+            const target = $(`#add-${id}-error`);
+            if (target.length) { target.removeClass('d-none').html(error.text()); }
+            else { error.insertAfter(element); }
+        },
+        highlight: function(el){ $(el).addClass('is-invalid').removeClass('is-valid'); },
+        unhighlight: function(el){
+            $(el).removeClass('is-invalid').addClass('is-valid');
+            const id = el.id || el.name;
+            $(`#add-${id}-error`).addClass('d-none').text('');
+        },
+        submitHandler: function(form, event) {
+            event.preventDefault();
+            const fd = new FormData(form);
+
+            // Decide URL: store vs update
+            let url = "{{ route('main-branch.user-create-account.store') }}";
+
+            $('#addCreateAccountSubmitBtn').prop('disabled', true);
+
+            $.ajax({
+                url: url,
+                method: 'POST',
+                data: fd,
+                contentType: false,
+                processData: false,
+                success: function(res){
+                    $('#create-account').modal('hide');
+                    form.reset();
+                    $('#addCreateAccountForm').validate().resetForm();
+                    $('#addCreateAccountForm .is-valid, #addCreateAccountForm .is-invalid').removeClass('is-valid is-invalid');
+                    if (res && res.success) { toastr.success(res.success); }
+                    else if (res && res.message) { toastr.success(res.message); }
+                    else { toastr.success('Saved successfully'); }
+                    
+                    getSupplierAccount();
+                },
+                error: function(xhr){
+                    if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                        const errs = xhr.responseJSON.errors;
+                        Object.keys(errs).forEach(function(k){
+                            const el = $(`[name="${k}"]`);
+                            if (el.length) {
+                                el.addClass('is-invalid');
+                                const target = $(`#add-${(el.attr('id')||k)}-error`);
+                                if (target.length) { target.removeClass('d-none').text(errs[k][0]); }
+                                else { const errSpan = $(`<span class="text-danger small">${errs[k][0]}</span>`); errSpan.insertAfter(el); }
+                            }
+                        });
+                    } else {
+                        toastr.error('Save failed. Please try again.');
+                    }
+                },
+                complete: function(){ $('#addCreateAccountSubmitBtn').prop('disabled', false); }
+            });
+        }
+    });
+
+    }); // end ready
+</script>
+@endpush

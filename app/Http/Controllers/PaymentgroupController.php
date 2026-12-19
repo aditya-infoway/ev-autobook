@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Variant;
+use App\Models\Colour;
+use App\Models\Paymentgroup;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Validator;
+
+class PaymentgroupController extends Controller
+{
+    public function index()
+    {
+        return view('pages.payment_group');
+    }
+
+    public function getData(Request $request)
+    {
+        $companyId = Session::get('companyId');
+        if (! $companyId) return response()->json(['error'=>'Unauthenticated'], 401);
+
+        $draw   = (int) $request->input('draw', 1);
+        $start  = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+        $search = trim($request->input('search.value', ''));
+
+        // base query
+        $base = DB::table('paymentgroup as g')
+            ->select([
+                'g.id',
+                'g.type',
+                'g.groupName',
+                'g.status',
+                DB::raw("DATE_FORMAT(g.created, '%d-%m-%Y') as created")
+            ])
+            ->where('g.companyId', $companyId)
+            ->where('g.delete', false);
+
+        $total = (int) $base->count();
+
+        if ($search !== '') {
+            $base->where(function($q) use ($search){
+                $q->where('g.groupName', 'like', "%{$search}%")
+                    ->orWhere('g.type', 'like', "%{$search}%");
+            });
+        }
+
+        $filtered = (int) $base->count();
+
+        // ordering (simple)
+        $orderIndex = $request->input('order.0.column', null);
+        $orderDir = $request->input('order.0.dir', 'desc') === 'asc' ? 'asc' : 'desc';
+        $columnsMap = [0=>'g.id', 1=>'g.groupName', 2=>'m.created', 3=>'m.status'];
+        $orderBy = $columnsMap[$orderIndex] ?? 'g.id';
+
+        $rows = $base->orderBy($orderBy, $orderDir)
+                    ->offset($start)->limit($length)->get();
+
+        $data = $rows->map(function($r){
+            try {
+                $enc = Crypt::encryptString((string)$r->id);
+            } catch (\Exception $e) {
+                $enc = (string)$r->id;
+            }
+            return [
+                'id' => $r->id,
+                'encrypted_id' => $enc,
+                'type' => $r->type,
+                'groupName' => $r->groupName,
+                'status' => $r->status ? 'Active' : 'Inactive',
+                'created' => $r->created,
+            ];
+        });
+
+        return response()->json([
+            'draw' => $draw,
+            'recordsTotal' => $total,
+            'recordsFiltered' => $filtered,
+            'data' => $data,
+        ]);
+    }
+
+    // store new variant
+    public function store(Request $request)
+    {
+        $companyId = Session::get('companyId');
+        $addType = Session::get('app_mode');
+        if (!$companyId) return response()->json(['error' => 'Unauthenticated'], 401);
+
+        $data = $request->only([
+            'groupName','type'
+        ]);
+
+        $data['companyId'] = $companyId;
+        $data['status'] = $request->has('status') ? (int)$request->status : 1;
+
+        Paymentgroup::create($data);
+
+        return response()->json(['success' => 'Account saved  successfully.']);
+    }
+
+     // get single variant for edit
+    public function edit($encryptedId)
+    {
+        try {
+            $id = (int) Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Invalid id'], 404);
+        }
+
+        $companyId = Session::get('companyId');
+        $paymentgroup = Paymentgroup::where('id', $id)->where('companyId', $companyId)->where('delete', false)->first();
+        if (!$paymentgroup) return response()->json(['error' => 'Not found'], 404);
+
+        return response()->json([
+            'id' => $encryptedId,
+            'data' => $paymentgroup
+        ]);
+    }
+
+     // update paymentgroup
+    public function update(Request $request, $encryptedId)
+    {
+        try {
+            $id = (int) Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Invalid id'], 404);
+        }
+
+        $companyId = Session::get('companyId');
+        $paymentgroup = Paymentgroup::where('id', $id)->where('companyId', $companyId)->where('delete', false)->first();
+        if (!$paymentgroup) return response()->json(['error' => 'Not found'], 404);
+
+
+        $data = $request->only([
+            'groupName','type'
+        ]);
+
+        $paymentgroup->fill($data);
+        $paymentgroup->status = $request->has('status') ? (int)$request->status : $paymentgroup->status;
+        $paymentgroup->save();
+
+        return response()->json(['success' => 'Account updated successfully.']);
+    }
+
+    // soft delete
+    public function destroy($encryptedId)
+    {
+        try {
+            $id = (int) Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Invalid id'], 404);
+        }
+
+        $companyId = Session::get('companyId');
+        $paymentgroup = Paymentgroup::where('id', $id)->where('companyId', $companyId)->where('delete', false)->first();
+        if (!$paymentgroup) return response()->json(['error' => 'Not found'], 404);
+
+        $paymentgroup->delete = true;
+        $paymentgroup->save();
+
+        return response()->json(['success' => 'Account deleted successfully.']);
+    }
+
+    public function groupList(Request $request)
+    {
+        $companyId = Session::get('companyId');
+
+        $query = DB::table('paymentgroup')
+            ->select('id', 'groupName','type')
+            ->where('companyId', $companyId)
+            ->where('delete', false);
+
+        $rows = $query->orderBy('groupName')->get();
+        
+        return response()->json($rows);
+    }
+
+}

@@ -1,0 +1,1187 @@
+@extends('employee.layouts.app')
+@section('title', 'My Attendance')
+
+@section('content')
+    <style>
+        .att-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Report summary card */
+        .att-report-card {
+            background: #fff;
+            border: 1px solid #eef0f3;
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+
+        .att-report-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .att-report-head h5 {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0;
+            color: #1f2937;
+        }
+
+        .att-break-btn {
+            font-size: 12px;
+            font-weight: 600;
+            color: #4f46e5;
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            padding: 5px 14px;
+            border-radius: 8px;
+        }
+
+        .att-ring-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 8px;
+        }
+
+        @media (max-width: 1199px) {
+            .att-ring-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        @media (max-width: 767px) {
+            .att-ring-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .att-ring {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .att-ring svg {
+            width: 74px;
+            height: 74px;
+            transform: rotate(-90deg);
+        }
+
+        .att-ring .track {
+            fill: none;
+            stroke: #eef0f3;
+            stroke-width: 6;
+        }
+
+        .att-ring .bar {
+            fill: none;
+            stroke-width: 6;
+            stroke-linecap: round;
+        }
+
+        .att-ring .num {
+            position: relative;
+            font-size: 18px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: -52px;
+            margin-bottom: 26px;
+        }
+
+        .att-ring .lbl {
+            font-size: 11.5px;
+            color: #6b7280;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        /* Day records */
+        .att-scroll {
+            max-height: calc(100vh - 430px);
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        @media (max-width: 991px) {
+            .att-scroll {
+                max-height: none;
+            }
+        }
+
+        .att-day {
+            background: #fff;
+            border: 1px solid #eef0f3;
+            border-radius: 12px;
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+
+        .att-day-head {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #eef0f3;
+            font-size: 12.5px;
+            color: #6b7280;
+        }
+
+        .att-day-head .d {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1f2937;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .att-day-head .sep {
+            color: #d1d5db;
+        }
+
+        .att-day-head .badge-status {
+            margin-left: auto;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 12px;
+            border-radius: 20px;
+            border: 1px solid;
+        }
+
+        .att-day-head .badge-status.present {
+            background: #ecfdf5;
+            color: #059669;
+            border-color: #a7f3d0;
+        }
+
+        .att-day-head .badge-status.absent {
+            background: #fee2e2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        .att-day-head .badge-status.checkedin {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+        }
+
+        .att-day-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr 150px 160px;
+            gap: 16px;
+            padding: 14px 16px;
+        }
+
+        @media (max-width: 991px) {
+            .att-day-body {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 575px) {
+            .att-day-body {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .att-col .k {
+            font-size: 14px;
+            color: #9ca3af;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+
+        .att-col .v {
+            font-size: 16px;
+            color: #374151;
+            margin-top: 3px;
+            line-height: 1.4;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .att-col .v.muted {
+            color: #9ca3af;
+        }
+
+        .att-photo {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f1f5f9;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e5e7eb;
+        }
+
+        .att-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .att-photo i {
+            font-size: 20px;
+            color: #cbd5e1;
+        }
+
+        .att-hours {
+            text-align: right;
+        }
+
+        .att-hours .k {
+            font-size: 11px;
+            color: #9ca3af;
+            font-weight: 600;
+        }
+
+        .att-hours .val {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        .att-bar {
+            height: 6px;
+            border-radius: 6px;
+            background: #eef0f3;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .att-bar>span {
+            display: block;
+            height: 100%;
+            background: #10b981;
+        }
+
+        .att-times {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        /* Capture modal */
+        #selfAttModal .modal-content {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 0;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, .18);
+        }
+
+        #selfAttModal .modal-header {
+            background: linear-gradient(90deg, #003399, #1d4ed8);
+            color: #fff;
+            border: 0;
+            padding: 16px 20px;
+        }
+
+        #selfAttModal .modal-header h4 {
+            color: #fff;
+            font-size: 17px;
+            margin: 0;
+        }
+
+        #selfAttModal .modal-body {
+            padding: 20px;
+        }
+
+        #selfAttModal .modal-footer {
+            border: 0;
+            padding: 14px 20px 18px;
+            gap: 10px;
+        }
+
+        .capture-box {
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            background: #f8f9fa;
+            min-height: 170px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .capture-box img {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 8px;
+        }
+
+        #captureGeo {
+            font-size: 12px;
+            color: #6c757d;
+            word-break: break-word;
+            margin: 0;
+        }
+
+        #photoView {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, .55);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        #photoView.open {
+            display: flex;
+        }
+
+        #photoView img {
+            max-width: min(92vw, 560px);
+            max-height: 80vh;
+            border-radius: 12px;
+        }
+
+        #photoView button {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 40px;
+            height: 40px;
+            border: 0;
+            border-radius: 50%;
+            background: #fff;
+            color: #000;
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .view-photo {
+            cursor: pointer;
+        }
+
+        .att-today-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 575px) {
+            .att-today-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .att-today-col {
+            background: #fff;
+            border: 1px solid #eef0f3;
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .att-today-col .lbl {
+            font-size: 11px;
+            color: #9ca3af;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+
+        .att-today-col .val {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .att-today-col .sub {
+            font-size: 12px;
+            color: #6b7280;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .att-today-col.in .val {
+            color: #059669;
+        }
+
+        .att-today-col.out .val {
+            color: #dc2626;
+        }
+
+        @media (max-width: 767px) {
+            .page-header {
+                flex-direction: column;
+                align-items: stretch !important;
+                gap: 10px;
+            }
+
+            .page-header>.d-flex.gap-2 {
+                flex-wrap: wrap;
+                width: 100%;
+            }
+
+            .page-header>.d-flex.gap-2 #monthGroup {
+                width: 100% !important;
+                flex: 0 0 100%;
+            }
+
+            .page-header>.d-flex.gap-2 #btnSelfCheckIn,
+            .page-header>.d-flex.gap-2 #btnSelfCheckOut {
+                flex: 1 1 0;
+            }
+
+            .att-report-card {
+                padding: 14px 12px;
+            }
+
+            .att-ring svg {
+                width: 62px;
+                height: 62px;
+            }
+
+            .att-ring .num {
+                margin-top: -46px;
+                margin-bottom: 22px;
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 767px) {
+
+            .page-wrapper,
+            .content {
+                overflow-x: hidden;
+                max-width: 100vw;
+            }
+        }
+
+        /* Day card — reference layout */
+        .att-day-head {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px 14px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #eef0f3;
+            font-size: 12.5px;
+            color: #6b7280;
+        }
+
+        .att-day-head .d {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1f2937;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .att-day-head .sep {
+            color: #d1d5db;
+        }
+
+        .att-day-head .emp-code {
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .att-day-head .badge-status {
+            margin-left: auto;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 12px;
+            border-radius: 6px;
+            border: 1px solid;
+        }
+
+        .att-day-head .badge-status.present {
+            background: #ecfdf5;
+            color: #059669;
+            border-color: #a7f3d0;
+        }
+
+        .att-day-head .badge-status.absent {
+            background: #fee2e2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        .att-day-head .badge-status.checkedin {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+        }
+
+        .att-day-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr 160px 190px;
+            grid-template-rows: auto auto;
+            gap: 12px 16px;
+            padding: 14px 16px;
+        }
+
+        @media (max-width: 991px) {
+            .att-day-body {
+                grid-template-columns: 1fr 1fr 130px;
+            }
+        }
+
+        @media (max-width: 575px) {
+            .att-day-body {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .att-day-body .in-loc {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .att-day-body .out-loc {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        .att-day-body .in-photo {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .att-day-body .out-photo {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        .att-day-body .att-hours {
+            grid-column: 4;
+            grid-row: 1 / span 2;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .att-col .k {
+            font-size: 14px;
+            color: #8c8e91;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+
+        .att-col .v {
+            font-size: 14px;
+            color: #374151;
+            margin-top: 3px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .att-col .v.muted {
+            color: #9ca3af;
+        }
+
+        .att-col.in-loc,
+        .att-col.in-photo {
+            border-bottom: 1px solid #eef0f3;
+            padding-bottom: 12px;
+        }
+
+        .att-col.out-loc,
+        .att-col.out-photo {
+            padding-top: 12px;
+        }
+
+        .att-photo {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f1f5f9;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e5e7eb;
+        }
+
+        .att-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .att-photo i {
+            font-size: 20px;
+            color: #cbd5e1;
+        }
+
+        .att-hours .k {
+            font-size: 11px;
+            color: #9ca3af;
+            font-weight: 600;
+        }
+
+        .att-hours .val {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-top: 2px;
+        }
+
+        .att-hours .val small {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .att-hours .att-lbl {
+            font-size: 11px;
+            color: #9ca3af;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        .att-bar {
+            height: 6px;
+            border-radius: 6px;
+            background: #10b981;
+            margin-top: 6px;
+        }
+
+        .att-bar>span {
+            display: block;
+            height: 100%;
+            background: #10b981;
+            border-radius: 6px;
+        }
+
+        .att-times {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 6px;
+        }
+
+        .att-times .mid {
+            color: #9ca3af;
+            font-size: 13px;
+        }
+    </style>
+
+    <div class="page-wrapper bg-light-blue">
+        <div class="content">
+
+            {{-- Header --}}
+            <div class="page-header">
+                <div class="page-title">
+                    <div class="section-title mb-2">My Attendance</div>
+                </div>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <div class="input-group" id="monthGroup" style="width:170px;">
+                        <select class="form-select select 2" id="filterMonth">
+                            @for ($i = 0; $i < 12; $i++)
+                                @php $m = today()->copy()->subMonths($i); @endphp
+                                <option value="{{ $m->format('Y-m') }}" {{ $i === 0 ? 'selected' : '' }}>
+                                    {{ $m->format('M Y') }}
+                                </option>
+                            @endfor
+                        </select>
+                    </div>
+                    <button type="button" class="btn btn-success" id="btnSelfCheckIn">
+                        <i class="ti ti-login me-1"></i> Check In
+                    </button>
+                    <button type="button" class="btn btn-danger" id="btnSelfCheckOut" disabled>
+                        <i class="ti ti-logout me-1"></i> Check Out
+                    </button>
+                </div>
+            </div>
+            <div id="selfError" class="alert alert-danger py-2 d-none"></div>
+            <div class="att-wrap">
+
+                {{-- Summary report card --}}
+                <div class="att-report-card">
+                    <div class="att-report-head">
+                        <h5>My Attendance Report</h5>
+                        {{-- <span class="att-break-btn">Break Journey</span> --}}
+                    </div>
+                    <div class="att-ring-grid" id="ringGrid"></div>
+                </div>
+
+                {{-- Scrollable day records --}}
+                <div class="att-scroll">
+                    <div id="attDayList">
+                        <div class="text-center text-muted py-5">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="selfAttModal" data-bs-backdrop="static" data-bs-focus="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 id="selfAttTitle">Check In</h4>
+                    <button type="button" class="close bg-danger text-white fs-16" data-bs-dismiss="modal"
+                        aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="selfModalError" class="alert alert-danger py-2 d-none"></div>
+                    <div class="capture-box">
+                        <input type="file" id="selfPhoto" accept="image/*" capture="user" class="d-none">
+                        <video id="selfVideo" autoplay playsinline muted
+                            style="display:none; width:100%; max-height:300px; border-radius:8px; background:#000;"></video>
+                        <img id="selfPreview" style="display:none;">
+                        <p id="captureGeo"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary" id="selfRetake" style="display:none;"></button>
+                    <button type="button" class="btn btn-primary px-4" id="selfCapture"
+                        style="display:none;">Capture</button>
+                    <button type="button" class="btn btn-success px-4" id="selfSave" style="display:none;"
+                        disabled>Confirm &amp; Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="photoView">
+        <button type="button" aria-label="Close">&times;</button>
+        <img src="" alt="Photo">
+    </div>
+@endsection
+
+@push('scripts')
+    <script>
+        $(function() {
+            const dataUrl = "{{ route('employee.attendance.data') }}";
+            const storeUrl = "{{ route('employee.attendance.store') }}";
+            const esc = v => $('<div>').text(v ?? '').html().replace(/"/g, '&quot;');
+
+            let type = 'checkIn';
+
+            const RING_COLORS = {
+                present: '#10b981',
+                weekoff: '#ec4899',
+                absent: '#3b82f6',
+                paidleave: '#f59e0b',
+                early: '#8b5cf6',
+                latemark: '#ef4444',
+                halfday: '#22c55e',
+                holiday: '#0ea5e9',
+                paidday: '#f97316'
+            };
+
+            function renderRings(stats) {
+                const items = [
+                    ['Present', stats.present, 'present'],
+                    ['Week Off', stats.weekOff, 'weekoff'],
+                    ['Absent', stats.absent, 'absent'],
+                    ['Paid Leave', stats.paidLeave, 'paidleave'],
+                    ['Early', stats.early, 'early'],
+                    ['Late Mark', stats.lateMark, 'latemark'],
+                    ['Half Day', stats.halfDay, 'halfday'],
+                    ['Company Holiday', stats.holiday, 'holiday'],
+                    ['Paid Day', stats.paidDay, 'paidday'],
+                ];
+                const max = Math.max(1, ...items.map(i => i[1]));
+                const grid = $('#ringGrid').empty();
+
+                items.forEach(([label, val, key]) => {
+                    const pct = Math.min(1, val / max);
+                    const r = 30,
+                        c = 2 * Math.PI * r;
+                    const dash = c * pct;
+                    const color = RING_COLORS[key];
+                    grid.append(`
+                <div class="att-ring">
+                    <svg viewBox="0 0 74 74">
+                        <circle class="track" cx="37" cy="37" r="${r}"></circle>
+                        <circle class="bar" cx="37" cy="37" r="${r}"
+                                stroke="${color}"
+                                stroke-dasharray="${dash} ${c}"></circle>
+                    </svg>
+                    <div class="num" style="color:${color}">${val}</div>
+                    <div class="lbl">${label}</div>
+                </div>
+            `);
+                });
+            }
+
+            function loadAttendance() {
+                $.get(dataUrl, {
+                    month: $('#filterMonth').val()
+                }, function(res) {
+                    const rows = res.data || [];
+                    const list = $('#attDayList').empty();
+
+                    // ---- Compute summary stats from rows ----
+                    const stats = {
+                        present: 0,
+                        weekOff: 0,
+                        absent: 0,
+                        paidLeave: 0,
+                        early: 0,
+                        lateMark: 0,
+                        halfDay: 0,
+                        holiday: 0,
+                        paidDay: 0
+                    };
+                    let total = rows.length;
+
+                    rows.forEach(r => {
+                        const st = (r.status || '').toLowerCase();
+                        if (st.includes('checked out') || st.includes('present')) stats.present++;
+                        else if (st.includes('absent')) stats.absent++;
+                        else if (st.includes('half')) stats.halfDay++;
+                        else if (st.includes('leave')) stats.paidLeave++;
+                        else if (st.includes('holiday')) stats.holiday++;
+                        // else just counted in total; extend mapping as needed
+                    });
+
+                    renderRings(stats);
+
+                    if (!rows.length) {
+                        list.html(
+                            '<div class="text-center text-muted py-5">No attendance records yet.</div>');
+                        updateTodayStrip(null);
+                        return;
+                    }
+
+                    rows.forEach(r => {
+                        const badgeClass = (r.status || '').toLowerCase().includes('absent') ?
+                            'absent' :
+                            ((r.checkIn !== '-' && r.checkOut === '-') ? 'checkedin' : 'present');
+                        const inLoc = r.checkInLocation || '-';
+                        const outLoc = r.checkOutLocation || '-';
+                        const inPhoto = r.checkInPhoto ?
+                            `<span class="att-photo view-photo"><img src="${esc(r.checkInPhoto)}"></span>` :
+                            `<span class="att-photo"><i class="ti ti-user"></i></span>`;
+                        const outPhoto = r.checkOutPhoto ?
+                            `<span class="att-photo view-photo"><img src="${esc(r.checkOutPhoto)}"></span>` :
+                            `<span class="att-photo"><i class="ti ti-user"></i></span>`;
+
+                        const pct = r.runningSeconds !== null ? Math.min(100, (r.runningSeconds / (
+                            9 * 3600)) * 100) : 100;
+                        const workHrs = r.runningSeconds !== null ?
+                            fmtDuration(r.runningSeconds) :
+                            (r.duration && r.duration !== '-' ? r.duration.substring(0, 5) : '-');
+
+                        list.append(`
+                            <div class="att-day">
+                                <div class="att-day-head">
+                                    <span class="d"><i class="ti ti-calendar-event"></i> ${esc(r.date)}</span>
+                                    <span class="sep">|</span>
+                                    <span>Employee Code: <span class="emp-code">${esc(r.employeeCode || r.employeeId || '-')}</span></span>
+                                    <span class="sep">|</span>
+                                    <span>Sign In Login Type: <strong>${esc(r.loginTypeIn || '-')}</strong></span>
+                                    <span class="sep">|</span>
+                                    <span>Sign Out Login Type: <strong>${esc(r.loginTypeOut || '-')}</strong></span>
+                                    <span class="badge-status ${badgeClass}">${esc(r.status || '-')}</span>
+                                </div>
+                                <div class="att-day-body">
+                                    <div class="att-col in-loc">
+                                        <div class="k">Check In Location</div>
+                                        <div class="v ${r.checkInLocation ? '' : 'muted'}">${esc(inLoc)}</div>
+                                    </div>
+                                    <div class="att-col in-photo">
+                                        <div class="k">Check In Photo</div>
+                                        <div class="v">${inPhoto}</div>
+                                    </div>
+                                    <div class="att-col out-loc">
+                                        <div class="k">Check Out Location</div>
+                                        <div class="v ${r.checkOutLocation ? '' : 'muted'}">${esc(outLoc)}</div>
+                                    </div>
+                                    <div class="att-col out-photo">
+                                        <div class="k">Check Out Photo</div>
+                                        <div class="v">${outPhoto}</div>
+                                    </div>
+                                    <div class="att-col att-hours">
+                                        <div class="k">Work Hrs</div>
+                                        <div class="val">${workHrs} <small>hr</small></div>
+                                        <div class="att-lbl">Attendance</div>
+                                        <div class="att-bar"><span style="width:${pct}%"></span></div>
+                                        <div class="att-times">
+                                            <span>${esc(r.checkIn || '-')}</span>
+                                            <span class="mid"><i class="ti ti-clock"></i></span>
+                                            <span>${esc(r.checkOut || '-')}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `);
+                    });
+
+                    // Today's strip
+                    const today = "{{ today()->toDateString() }}";
+                    const todayRow = rows.find(r => r.dateRaw === today);
+                    updateTodayStrip(todayRow);
+                }).fail(() => {
+                    $('#attDayList').html(
+                        '<div class="text-center text-danger py-5">Failed to load attendance.</div>');
+                });
+            }
+
+            function fmtDuration(s) {
+                return [s / 3600, (s % 3600) / 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(
+                    ':');
+            }
+
+            function updateTodayStrip(row) {
+                const inDone = row && row.checkIn !== '-';
+                const outDone = row && row.checkOut !== '-';
+                $('#btnSelfCheckIn').prop('disabled', !!inDone);
+                $('#btnSelfCheckOut').prop('disabled', !inDone || !!outDone);
+            }
+
+            $(document).on('click', '.view-photo', function() {
+                $('#photoView img').attr('src', $(this).find('img').attr('src'));
+                $('#photoView').addClass('open');
+            });
+            $('#photoView').on('click', function(e) {
+                if (!$(e.target).is('img')) $(this).removeClass('open');
+            });
+
+            loadAttendance();
+            $('#filterMonth').on('change', loadAttendance);
+
+            // ---------- Check In / Check Out with camera ----------
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const MAX_BYTES = 2 * 1024 * 1024;
+            let stream = null,
+                shot = null,
+                geo = null,
+                token = 0,
+                modalOpen = false;
+
+            const modalError = msg => $('#selfModalError').text(msg || '').toggleClass('d-none', !msg);
+            const errorText = xhr => {
+                if ([401, 419].includes(xhr.status)) return 'Session expired. Refresh and log in again.';
+                const errs = xhr.responseJSON?.errors;
+                return (errs && Object.values(errs)[0][0]) || xhr.responseJSON?.message ||
+                    'Something went wrong. Try again.';
+            };
+
+            function stopStream() {
+                if (stream) stream.getTracks().forEach(t => t.stop());
+                stream = null;
+                $('#selfVideo').prop('srcObject', null);
+            }
+
+            function resetModal() {
+                stopStream();
+                shot = geo = null;
+                token++;
+                modalError('');
+                $('#selfVideo, #selfPreview, #selfCapture, #selfRetake, #selfSave').hide();
+                $('#captureGeo').text('');
+                $('#selfSave').prop('disabled', true).text('Confirm & Save');
+            }
+
+            function startCamera() {
+                const mine = ++token;
+                modalError('');
+                $('#selfPreview, #selfSave, #selfRetake, #selfCapture').hide();
+                if (!navigator.mediaDevices?.getUserMedia) {
+                    return modalError('Camera needs a secure (HTTPS) connection.');
+                }
+                navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: 'user'
+                        },
+                        audio: false
+                    })
+                    .then(s => {
+                        if (!modalOpen || mine !== token) return s.getTracks().forEach(t => t.stop());
+                        stream = s;
+                        $('#selfVideo').prop('srcObject', s).show();
+                        $('#selfCapture').show();
+                    })
+                    .catch(err => modalError(
+                        err.name === 'NotAllowedError' ?
+                        'Camera permission denied. Allow camera access and try again.' :
+                        err.name === 'NotFoundError' ? 'No camera found. Connect a camera and try again.' :
+                        'Camera is busy or unavailable.'));
+            }
+
+            function openCapture(t) {
+                type = t;
+                resetModal();
+                modalOpen = true;
+                $('#selfAttTitle').text(t === 'checkIn' ? 'Check In' : 'Check Out');
+                $('#selfAttModal').modal('show');
+                if (isMobile) {
+                    $('#selfRetake').text('Take Photo').show();
+                    $('#selfPhoto').val('')[0].click();
+                } else {
+                    startCamera();
+                }
+            }
+
+            function handleShot(blob) {
+                if (blob.size > MAX_BYTES) return modalError('Photo is too large. Try again.');
+                modalError('');
+                shot = blob;
+                geo = null;
+                $('#selfSave').prop('disabled', true).show();
+                $('#selfVideo, #selfCapture').hide();
+                $('#selfPreview').attr('src', URL.createObjectURL(blob)).show();
+                $('#selfRetake').text('Retake').show();
+                locate(blob);
+            }
+
+            $('#selfCapture').on('click', function() {
+                const video = document.getElementById('selfVideo');
+                if (!video.videoWidth) return modalError('Camera is not ready yet.');
+                const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth * scale;
+                canvas.height = video.videoHeight * scale;
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                stopStream();
+                canvas.toBlob(blob => blob ? handleShot(blob) : modalError('Could not capture photo.'),
+                    'image/jpeg', 0.8);
+            });
+
+            $('#selfPhoto').on('change', async function() {
+                const file = this.files[0];
+                if (!file) return;
+                if (!/^image\//.test(file.type)) return modalError('Please take a photo.');
+                try {
+                    const img = await createImageBitmap(file);
+                    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob(blob => blob ? handleShot(blob) : modalError('Could not read photo.'),
+                        'image/jpeg', 0.8);
+                } catch (e) {
+                    modalError('Could not read photo. Try again.');
+                }
+            });
+
+            $('#selfRetake').on('click', function() {
+                shot = geo = null;
+                token++;
+                $('#selfPreview, #selfSave').hide();
+                $('#captureGeo').text('');
+                if (isMobile) $('#selfPhoto').val('')[0].click();
+                else startCamera();
+            });
+
+            function locate(current) {
+                $('#captureGeo').text('Getting location...');
+                if (!navigator.geolocation) return modalError('Location is not supported on this device.');
+                let best = null,
+                    done = false,
+                    watch, timer;
+
+                const finish = failMsg => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    navigator.geolocation.clearWatch(watch);
+                    if (current !== shot) return;
+                    if (failMsg || !best) {
+                        $('#captureGeo').text('');
+                        return modalError(failMsg || 'Location not found. Turn on GPS and Retake.');
+                    }
+                    const lat = best.latitude.toFixed(6),
+                        lng = best.longitude.toFixed(6);
+                    const show = address => {
+                        if (current !== shot) return;
+                        geo = {
+                            lat,
+                            lng,
+                            address: address.slice(0, 500)
+                        };
+                        const low = best.accuracy > 100 ? ' (low accuracy: go to an open area and Retake)' :
+                            '';
+                        $('#captureGeo').text(`${address} (±${Math.round(best.accuracy)} m)${low}`);
+                        $('#selfSave').prop('disabled', false);
+                    };
+                    fetch(
+                            `https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=${lat}&lon=${lng}&accept-language=en`)
+                        .then(r => r.json())
+                        .then(d => show(d.display_name || '-'))
+                        .catch(() => show('Address not available'));
+                };
+
+                watch = navigator.geolocation.watchPosition(pos => {
+                    if (!best || pos.coords.accuracy < best.accuracy) best = pos.coords;
+                    if (best.accuracy <= 30) finish();
+                }, err => finish(err.code === 1 ? 'Location permission denied. Allow location and Retake.' :
+                    null), {
+                    enableHighAccuracy: true,
+                    maximumAge: 0
+                });
+                timer = setTimeout(() => finish(), 15000);
+            }
+
+            $('#selfSave').on('click', function() {
+                if (!shot || !geo) return modalError('Photo and location are required.');
+                modalError('');
+
+                const fd = new FormData();
+                fd.append('_token', "{{ csrf_token() }}");
+                fd.append('_type', type);
+                fd.append(type + 'Photo', shot, 'photo.jpg');
+                fd.append(type + 'Lat', geo.lat);
+                fd.append(type + 'Lng', geo.lng);
+                fd.append(type + 'Location', geo.address);
+
+                const $btn = $(this).prop('disabled', true).text('Saving...');
+                $.ajax({
+                        url: storeUrl,
+                        method: 'POST',
+                        data: fd,
+                        processData: false,
+                        contentType: false
+                    })
+                    .done(res => {
+                        window.toastr?.success(res.success || 'Saved');
+                        $('#selfAttModal').modal('hide');
+                        loadAttendance();
+                    })
+                    .fail(xhr => {
+                        $btn.prop('disabled', false).text('Confirm & Save');
+                        modalError(errorText(xhr));
+                        if (xhr.status === 422)
+                            loadAttendance(); // e.g. already captured: refresh button states
+                    });
+            });
+
+            $('#selfAttModal').on('hidden.bs.modal', () => {
+                modalOpen = false;
+                resetModal();
+            });
+
+            $('#btnSelfCheckIn').on('click', () => openCapture('checkIn'));
+            $('#btnSelfCheckOut').on('click', () => openCapture('checkOut'));
+        });
+    </script>
+@endpush
