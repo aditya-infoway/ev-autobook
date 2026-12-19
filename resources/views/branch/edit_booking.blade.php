@@ -488,42 +488,8 @@
         </form>
     </div>
 
-    <!-- Edit Payment Modal -->
-    <div class="modal fade" id="edit-payment" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <div class="page-title"><h4>Edit Payment</h4></div>
-                    <button type="button" class="close bg-danger text-white fs-16" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                </div>
-                <form id="editPaymentForm" autocomplete="off">
-                    @csrf
-                    <input type="hidden" name="paymentId" id="editPaymentId">
-                    <div class="modal-body">
-                        <div class="row">
-                            <div class="col-12 mb-3">
-                                <label class="form-label fw-bold">Date</label>
-                                <div class="input-group">
-                                    <input type="text" class="form-control datepicker" name="date" id="editPaymentDate" placeholder="Select Date">
-                                    <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
-                                </div>
-                                <div id="edit-date-error" class="invalid-feedback d-none"></div>
-                            </div>
-                            <div class="col-12 mb-3">
-                                <label class="form-label fw-bold">Amount</label>
-                                <input type="number" class="form-control" name="amount" id="editPaymentAmount" placeholder="Enter Amount" min="1" step="any">
-                                <div id="edit-amount-error" class="invalid-feedback d-none"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn me-2 btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary" id="editPaymentSubmitBtn">Update Payment</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+    @include('branch.partials.booking_payment_edit')
+
 @endsection
 
 @push('scripts')
@@ -950,10 +916,6 @@ $(function () {
                 const enc = row.encrypted_id;
                 const url = "{{ route('branch.voucher.preview', ':id') }}".replace(':id', enc);
 
-                const canEdit = row.verifyStatus === 'Pending' && !isFin;
-                const editBtn = canEdit
-                    ? `<a class="p-2 edit-payment-btn" href="javascript:void(0)" data-id="${enc}" title="Edit"><i class="ti ti-edit fs-20"></i></a>`
-                    : `<a class="p-2 disabled" href="javascript:void(0)" style="pointer-events:none;opacity:.4;cursor:not-allowed;" title="Cannot be edited"><i class="ti ti-edit fs-20"></i></a>`;
                 const finBadge = isFin ? ' <span class="badge bg-primary">FIN</span>' : '';
 
                 tbody.append(`<tr>
@@ -972,7 +934,7 @@ $(function () {
                     <td>${proofHtml}</td>
                     <td>${row.createdType ?? '-'}</td>
                     <td>${row.companyName ?? '-'}</td>
-                    <td><div class="edit-delete-action">${editBtn}
+                    <td><div class="edit-delete-action">${window.payActionButtons(row)}
                         <a class="p-2 print-btn" href="${url}" target="_blank"><i class="fa-solid fa-print fs-20"></i></a></div></td>
                 </tr>`);
             });
@@ -982,6 +944,13 @@ $(function () {
             tbody.html('<tr><td colspan="16" class="text-center text-danger">Failed to load payment history.</td></tr>');
         });
     }
+
+    $(document).on('payment:changed', function (e, res) {
+        if (res && typeof res.downReceived !== 'undefined') {
+            BK.downReceived = Number(res.downReceived);
+        }
+        initPaymentTable(BK.leadId);   // end me updateDownPaymentUi() -> lockFinanceFields() chalta hai
+    });
 
     // ---------- Cash save ----------
     $('#saveCashPaymentBtn').on('click', function () {
@@ -1139,64 +1108,6 @@ $(function () {
                     toastr.error('Update failed. Please try again.');
                 },
                 complete: () => $('#bookingUpdateBtn').prop('disabled', false)
-            });
-        }
-    });
-
-    // =====================================================
-    //  EDIT PAYMENT (modal)
-    // =====================================================
-    $(document).on('click', '.edit-payment-btn', function () {
-        const enc = $(this).data('id');
-        $.get("{{ url('/branch/booking/payment') }}/" + enc, function (res) {
-            if (res.verifyStatus !== 'Pending') return toastr.error('Only pending payments can be edited.');
-            $('#editPaymentId').val(res.encrypted_id);
-            $('#editPaymentDate').val(res.date);
-            $('#editPaymentAmount').val(res.amount);
-            $('#editPaymentForm .is-invalid, #editPaymentForm .is-valid').removeClass('is-invalid is-valid');
-            $('#edit-date-error, #edit-amount-error').addClass('d-none').text('');
-            $('#edit-payment').modal('show');
-        }).fail(() => toastr.error('Failed to load payment details.'));
-    });
-
-    $('#editPaymentForm').validate({
-        rules: { date: { required: true }, amount: { required: true, number: true, min: 1 } },
-        messages: {
-            date: { required: "Please select date" },
-            amount: { required: "Please enter amount", number: "Enter valid amount", min: "Amount must be greater than 0" }
-        },
-        errorClass: 'is-invalid', validClass: 'is-valid', errorElement: 'span',
-        errorPlacement: function (error, element) {
-            const target = $(`#edit-${element.attr('name')}-error`);
-            if (target.length) target.removeClass('d-none').html(error.text()); else error.insertAfter(element);
-        },
-        highlight: el => $(el).addClass('is-invalid').removeClass('is-valid'),
-        unhighlight: function (el) {
-            $(el).removeClass('is-invalid').addClass('is-valid');
-            $(`#edit-${el.name}-error`).addClass('d-none').text('');
-        },
-        submitHandler: function (form, event) {
-            event.preventDefault();
-            $('#editPaymentSubmitBtn').prop('disabled', true);
-            $.ajax({
-                url: "{{ route('branch.booking.payment.update') }}", method: 'POST', data: new FormData(form),
-                contentType: false, processData: false,
-                success: function (res) {
-                    $('#edit-payment').modal('hide');
-                    toastr.success(res.success || 'Payment updated successfully.');
-                    initPaymentTable($('#leadId').val());
-                },
-                error: function (xhr) {
-                    const j = xhr.responseJSON || {};
-                    if (xhr.status === 422) {
-                        if (j.message && !j.errors) return toastr.error(j.message);
-                        Object.keys(j.errors || {}).forEach(k => {
-                            $(`#editPaymentForm [name="${k}"]`).addClass('is-invalid');
-                            $(`#edit-${k}-error`).removeClass('d-none').text(j.errors[k][0]);
-                        });
-                    } else toastr.error('Update failed. Please try again.');
-                },
-                complete: () => $('#editPaymentSubmitBtn').prop('disabled', false)
             });
         }
     });

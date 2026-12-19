@@ -282,6 +282,7 @@ Route::middleware([
                 Route::get('/booking/payment/{id}', [SalesManagerBookingController::class, 'getPayment'])->name('booking.payment.get');
                 Route::post('/booking/payment/update', [SalesManagerBookingController::class, 'updatePayment'])->name('booking.payment.update');
                 Route::post('/booking/save-finance-payment', [SalesManagerBookingController::class, 'saveFinancePayment'])->name('booking.save-finance-payment');
+                Route::post('/booking/payment-delete', [SalesManagerBookingController::class, 'deletePayment'])->name('booking.payment.delete');
 
                 Route::get('/new-chassis-allot/{encryptedId}', [SalesManagerBookingController::class, 'newChassisAllot'])->name('new-chassis-allot');
                 Route::post('/new-chassis-allot/store', [SalesManagerBookingController::class, 'newChassisAllotStore'])->name('new-chassis-allot.store');
@@ -444,6 +445,7 @@ Route::middleware([
                 Route::get('/booking/payment/{id}', [SalesExecutiveBookingController::class, 'getPayment'])->name('booking.payment.get');
                 Route::post('/booking/payment/update', [SalesExecutiveBookingController::class, 'updatePayment'])->name('booking.payment.update');
                 Route::post('/booking/save-finance-payment', [SalesExecutiveBookingController::class, 'saveFinancePayment'])->name('booking.save-finance-payment');
+                Route::post('/booking/payment-delete', [SalesExecutiveBookingController::class, 'deletePayment'])->name('booking.payment.delete');
 
                 Route::get('/new-chassis-allot/{encryptedId}', [SalesExecutiveBookingController::class, 'newChassisAllot'])->name('new-chassis-allot');
                 Route::post('/new-chassis-allot/store', [SalesExecutiveBookingController::class, 'newChassisAllotStore'])->name('new-chassis-allot.store');

@@ -1402,6 +1402,8 @@
 
 </div>
 
+@include('mainbranch.partials.booking_payment_edit')
+
 @endsection
 
 @push('scripts')
@@ -1942,7 +1944,7 @@
                             <td>${proofHtml}</td>
                             <td>${row.createdType ?? '-'}</td>
                             <td>${row.companyName ?? '-'}</td>
-                            <td><div class="edit-delete-action">
+                            <td><div class="edit-delete-action">${window.payActionButtons(row)}
                                 <a class="p-2 print-btn" href="${url}" target="_blank"><i class="fa-solid fa-print fs-20"></i></a>
                             </div></td>
                         </tr>`);
@@ -1959,6 +1961,10 @@
                 }
             });
         }
+
+        $(document).on('payment:changed', function () {
+            initPaymentTable($('#leadId').val(), true);
+        });
 
         // ================================================================
         // Show EXISTING (already uploaded) image/pdf from server path

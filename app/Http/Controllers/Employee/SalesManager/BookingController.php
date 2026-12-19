@@ -186,6 +186,7 @@ class BookingController extends Controller
                 (
                     SELECT leadId, SUM(amount) AS paymentAmount
                     FROM payment
+                    WHERE `delete` = 0 AND verifyStatus IN ('Pending','Verified')
                     GROUP BY leadId
                 ) p
             "), 'p.leadId', '=', 'l.id')
@@ -788,6 +789,7 @@ class BookingController extends Controller
                 'p.narration',
                 'p.paymentProof',
                 'p.createdType',
+                'p.createdBy',
                 'p.verifyStatus',
                 DB::raw("DATE_FORMAT(p.chequeDate, '%d-%m-%Y') as chequeDate"),
                 DB::raw("DATE_FORMAT(p.chequeClearDate, '%d-%m-%Y') as chequeClearDate"),
@@ -850,6 +852,7 @@ class BookingController extends Controller
                 'partyName'                => $r->partyName ?? '-',
                 'byAccountName'            => $r->byAccountName ?? '-',
                 'companyName'              => $r->companyName ?? '-',
+                'canModify' => $r->verifyStatus === 'Pending',
             ];
         });
 
@@ -869,73 +872,214 @@ class BookingController extends Controller
             return response()->json(['error' => 'Invalid id'], 404);
         }
 
-        $companyId = Session::get('company_id');
+        $companyId  = Session::get('company_id');
+        $employeeId = Session::get('employeeId');
 
-        $payment = Payment::where('id', $id)
-            ->where('companyId', $companyId)
-            ->where('managePayment', 'Lead')
-            ->where('delete', 0)
+        $p = DB::table('payment as p')
+            ->leftJoin('useraccount as ua', 'p.useraccountId', '=', 'ua.id')
+            ->where('p.id', $id)
+            ->where('p.companyId', $companyId)
+            ->where('p.managePayment', 'Lead')
+            ->whereIn('p.voucherType', ['CASH RECEIPT', 'BANK RECEIPT'])
+            ->where('p.delete', 0)
+            ->select('p.*', 'ua.accountName as partyName')
             ->first();
 
-        if (!$payment) {
+        if (!$p) {
             return response()->json(['error' => 'Payment not found'], 404);
         }
 
+        $fmt = fn ($d) => $d ? Carbon::parse($d)->format('d-m-Y') : '';
+
         return response()->json([
-            'id'           => $payment->id,
-            'encrypted_id' => $encryptedId,
-            'date'         => $payment->date ? Carbon::parse($payment->date)->format('d-m-Y') : '',
-            'amount'       => $payment->amount,
-            'verifyStatus' => $payment->verifyStatus,
-            'leadId'       => $payment->leadId,
+            'id'              => $p->id,
+            'encrypted_id'    => $encryptedId,
+            'leadId'          => $p->leadId,
+            'verifyStatus'    => $p->verifyStatus,
+            'voucherType'     => $p->voucherType,
+            'isFin'           => $p->paymentCollectedByModules === 'FIN',
+            'unicode'         => $p->unicode,
+            'partyName'       => $p->partyName,
+            'date'            => $fmt($p->date),
+            'accountId'       => $p->accountId,
+            'amount'          => $p->amount,
+            'mode'            => $p->mode,
+            'chequeNo'        => $p->chequeNo,
+            'chequeDate'      => $fmt($p->chequeDate),
+            'chequeClearDate' => $fmt($p->chequeClearDate),
+            'narration'       => $p->narration,
+            'paymentProof'    => $p->paymentProof,
         ]);
     }
 
     public function updatePayment(Request $request)
     {
+        $companyId  = Session::get('company_id');
+        $employeeId = Session::get('employeeId');
+
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['message' => 'Company year is closed.'], 422);
+        }
+
         $request->validate([
-            'paymentId' => 'required',
-            'date'      => 'required|date_format:d-m-Y',
-            'amount'    => 'required|numeric|gt:0',
+            'paymentId'       => 'required',
+            'date'            => 'required|date_format:d-m-Y',
+            'accountId'       => 'required|integer',
+            'amount'          => 'required|numeric|gt:0',
+            'mode'            => 'nullable|in:NEFT,RTGS,IMPS,CHEQUE,UPI',
+            'chequeNo'        => 'nullable|string|max:50',
+            'chequeDate'      => 'nullable|date_format:d-m-Y',
+            'chequeClearDate' => 'nullable|date_format:d-m-Y',
+            'paymentProof'    => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:5120',
         ], [
-            'date.required'      => 'Please select date',
-            'date.date_format'   => 'Invalid date format',
-            'amount.required'    => 'Please enter amount',
-            'amount.numeric'     => 'Amount must be a number',
-            'amount.gt'          => 'Amount must be greater than 0',
+            'paymentProof.mimes' => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
+            'paymentProof.max'   => 'File size must not exceed 5MB',
         ]);
 
         try {
             $id = (int) Crypt::decryptString($request->paymentId);
         } catch (\Exception $e) {
-            return response()->json(['error' => 'Invalid id'], 404);
+            return response()->json(['message' => 'Invalid id'], 404);
         }
 
-        $companyId = Session::get('company_id');
+        $parseDate = fn ($d) => empty($d) ? null : Carbon::createFromFormat('d-m-Y', $d)->format('Y-m-d');
 
-        $payment = Payment::where('id', $id)
-            ->where('companyId', $companyId)
-            ->where('managePayment', 'Lead')
-            ->where('delete', 0)
-            ->first();
+        return DB::transaction(function () use ($request, $id, $companyId, $employeeId, $parseDate) {
 
-        if (!$payment) {
-            return response()->json(['error' => 'Payment not found'], 404);
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('managePayment', 'Lead')
+                ->whereIn('voucherType', ['CASH RECEIPT', 'BANK RECEIPT'])
+                ->where('delete', 0)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json(['message' => 'Payment not found'], 404);
+            }
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['message' => 'Only pending payments can be edited.'], 422);
+            }
+
+            $isBank = $payment->voucherType === 'BANK RECEIPT';
+            $isFin  = $payment->paymentCollectedByModules === 'FIN';
+
+            // Account valid hai? (Bank = group 1, Cash = group 4)
+            $accOk = Useraccount::where('id', $request->accountId)
+                ->where('companyId', $companyId)
+                ->where('groupId', $isBank ? 1 : 4)
+                ->where('delete', 0)
+                ->exists();
+            if (!$accOk) {
+                return response()->json(['message' => 'Invalid ' . ($isBank ? 'bank' : 'cash') . ' account.'], 422);
+            }
+
+            $mode = 'CASH';
+            $chequeNo = $chequeDate = $chequeClearDate = null;
+
+            if ($isBank) {
+                $mode = $request->mode;
+                if (!$mode) {
+                    return response()->json(['message' => 'Please select mode.'], 422);
+                }
+                if ($mode === 'CHEQUE') {
+                    if (!$request->chequeNo)        return response()->json(['message' => 'Please enter cheque no.'], 422);
+                    if (!$request->chequeDate)      return response()->json(['message' => 'Please enter cheque date.'], 422);
+                    if (!$request->chequeClearDate) return response()->json(['message' => 'Please enter cheque clear date.'], 422);
+                    $chequeNo        = $request->chequeNo;
+                    $chequeDate      = $parseDate($request->chequeDate);
+                    $chequeClearDate = $parseDate($request->chequeClearDate);
+                }
+            }
+
+            $data = [
+                'date'            => $parseDate($request->date),
+                'accountId'       => $request->accountId,
+                'amount'          => $isFin ? $payment->amount : $request->amount,   // FIN ka amount lock
+                'mode'            => $mode,
+                'chequeNo'        => $chequeNo,
+                'chequeDate'      => $chequeDate,
+                'chequeClearDate' => $chequeClearDate,
+                'narration'       => $request->narration,
+            ];
+
+            $oldProof = $payment->paymentProof;
+            if ($request->hasFile('paymentProof')) {
+                $data['paymentProof'] = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
+            }
+
+            $payment->update($data);
+
+            if ($request->hasFile('paymentProof') && $oldProof) {
+                ImageUploader::delete($oldProof);
+            }
+
+            $down = $this->syncDownPaymentFlag($companyId, $payment->leadId);
+
+            return response()->json(['success' => 'Payment updated successfully.', 'downReceived' => $down]);
+        });
+    }
+
+    public function deletePayment(Request $request)
+    {
+        $companyId  = Session::get('company_id');
+        $employeeId = Session::get('employeeId');
+
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['message' => 'Company year is closed.'], 422);
         }
 
-        // Sirf Pending hone par hi edit allowed (backend security)
-        if ($payment->verifyStatus !== 'Pending') {
-            return response()->json([
-                'message' => 'Only pending payments can be edited.'
-            ], 422);
+        try {
+            $id = (int) Crypt::decryptString($request->paymentId);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Invalid id'], 404);
         }
 
-        $payment->update([
-            'date'   => Carbon::createFromFormat('d-m-Y', $request->date)->format('Y-m-d'),
-            'amount' => $request->amount,
-        ]);
+        return DB::transaction(function () use ($id, $companyId, $employeeId) {
 
-        return response()->json(['success' => 'Payment updated successfully.']);
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('managePayment', 'Lead')
+                ->whereIn('voucherType', ['CASH RECEIPT', 'BANK RECEIPT'])
+                ->where('delete', 0)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json(['message' => 'Payment not found'], 404);
+            }
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['message' => 'Only pending payments can be deleted.'], 422);
+            }
+
+            Payment::where('id', $payment->id)->update([
+                'delete'      => true,
+                'deletedBy'   => $employeeId,
+                'deletedType' => 'Sales Manager',
+                'deleteTime'  => now(),
+            ]);
+
+            $down = $this->syncDownPaymentFlag($companyId, $payment->leadId);
+
+            return response()->json(['success' => 'Payment deleted successfully.', 'downReceived' => $down]);
+        });
+    }
+
+    /** Edit/delete ke baad financeDownPaymentReceived flag dobara set karta hai */
+    private function syncDownPaymentFlag($companyId, $leadId): int
+    {
+        $lead    = Lead::where('id', $leadId)->where('companyId', $companyId)->where('delete', 0)->first();
+        $booking = Booking::where('leadId', $leadId)->where('companyId', $companyId)->where('delete', 0)->first();
+        if (!$lead || !$booking) return 0;
+
+        $margin = (float) $lead->marginMoney;
+        $done = $lead->paymentType === 'FINANCE'
+            && $margin > 0
+            && $this->downPaymentPending($companyId, $leadId, $margin) <= 0;
+
+        $booking->update(['financeDownPaymentReceived' => $done ? 1 : 0]);
+
+        return $done ? 1 : 0;
     }
 
     public function edit($encryptedId)
@@ -1106,6 +1250,7 @@ class BookingController extends Controller
         ->where('companyId', $companyId)
         ->where('delete', 0)
         ->where('managePayment', 'Lead')
+        ->whereIn('verifyStatus', ['Pending', 'Verified'])
         ->where('leadId', $id)
         ->sum('amount');
 
@@ -1156,6 +1301,7 @@ class BookingController extends Controller
         ->where('companyId', $companyId)
         ->where('delete', 0)
         ->where('managePayment', 'Lead')
+        ->whereIn('verifyStatus', ['Pending', 'Verified'])
         ->where('leadId', $id)
         ->sum('amount');
 

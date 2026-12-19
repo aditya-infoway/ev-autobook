@@ -514,6 +514,7 @@ Route::middleware([
                 Route::get('/booking/payment/{id}', [BookingController::class, 'getPayment'])->name('booking.payment.get');
                 Route::post('/booking/payment/update', [BookingController::class, 'updatePayment'])->name('booking.payment.update');
                 Route::post('/booking/save-finance-payment', [BookingController::class, 'saveFinancePayment'])->name('booking.save-finance-payment');
+                Route::post('/booking/payment-delete', [BookingController::class, 'deletePayment'])->name('booking.payment.delete');
 
                 Route::get('/new-chassis-allot/{encryptedId}', [BookingController::class, 'newChassisAllot'])->name('new-chassis-allot');
                 Route::post('/new-chassis-allot/store', [BookingController::class, 'newChassisAllotStore'])->name('new-chassis-allot.store');
