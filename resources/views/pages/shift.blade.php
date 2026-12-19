@@ -67,12 +67,12 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Shift Code</label>
-                                <input type="text" name="shiftCode" class="form-control">
+                                <input type="text" name="shiftCode" class="form-control" placeholder="Enter Shift Code">
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Shift Name <span class="text-danger">*</span></label>
-                                <input type="text" name="shiftName" class="form-control" required>
+                                <input type="text" name="shiftName" class="form-control" placeholder="Enter Name" required>
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -113,7 +113,7 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Total Working Hours</label>
-                                <input type="number" step="0.01" name="totalWorkingHours" class="form-control" readonly>
+                                <input type="number" step="0.01" name="totalWorkingHours" class="form-control" placeholder="Total Working Hours" readonly>
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -268,8 +268,14 @@
                 enableTime: true,
                 noCalendar: true,
                 dateFormat: 'H:i',
-                time_24hr: true,
-                allowInput: true
+                altInput: true,
+                altFormat: 'h:i K',
+                time_24hr: false,
+                allowInput: true,
+
+                onChange: function() {
+                    calculateAddShiftHours();
+                }
             });
 
             $('.flatpickr-time').on('click', function() {
@@ -386,8 +392,14 @@
                 }
 
                 function toMinutes(time) {
-                    let parts = time.split(':');
-                    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+                    const [hm, ap] = time.trim().split(' ');
+                    let [h, m] = hm.split(':').map(Number);
+                    if (ap) {
+                        const p = ap.toUpperCase();
+                        if (p === 'PM' && h !== 12) h += 12;
+                        if (p === 'AM' && h === 12) h = 0;
+                    }
+                    return h * 60 + m;
                 }
 
                 let startMinutes = toMinutes(start);
@@ -495,13 +507,14 @@
                             $('#editShiftCode').val(data.shiftCode);
                             $('#editShiftName').val(data.shiftName);
 
-                            $('#editShiftStartTime').val(data.shiftStartTime.substring(0, 5));
-                            $('#editShiftEndTime').val(data.shiftEndTime.substring(0, 5));
-
-                            $('#editBreakStart').val(data.breakStart ? data.breakStart
-                                .substring(0, 5) : '');
-                            $('#editBreakEnd').val(data.breakEnd ? data.breakEnd.substring(0,
-                                5) : '');
+                            $('#editShiftStartTime').val(data.shiftStartTime ? moment(data
+                                .shiftStartTime, 'HH:mm:ss').format('hh:mm A') : '');
+                            $('#editShiftEndTime').val(data.shiftEndTime ? moment(data
+                                .shiftEndTime, 'HH:mm:ss').format('hh:mm A') : '');
+                            $('#editBreakStart').val(data.breakStart ? moment(data.breakStart,
+                                'HH:mm:ss').format('hh:mm A') : '');
+                            $('#editBreakEnd').val(data.breakEnd ? moment(data.breakEnd,
+                                'HH:mm:ss').format('hh:mm A') : '');
 
                             $('#editTotalWorkingHours').val(data.totalWorkingHours);
                             $('#editGraceTime').val(data.graceTime);
