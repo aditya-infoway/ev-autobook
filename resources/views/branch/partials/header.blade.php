@@ -623,10 +623,6 @@
                             <li><span class="submenu-line"></span><a href="{{ route('branch.comming-soon') }}">Credit Note</a></li>
                             <li><span class="submenu-line"></span><a href="{{ route('branch.payment.index') }}">Payment</a></li>
                             <li><span class="submenu-line"></span><a href="{{ route('branch.receipt.index') }}">Receipt</a></li>
-                            <!-- <li><span class="submenu-line"></span><a href="{{ route('branch.cash-payment.index') }}">Cash Payment</a></li>
-                            <li><span class="submenu-line"></span><a href="{{ route('branch.cash-receipt.index') }}">Cash Receipt</a></li>
-                            <li><span class="submenu-line"></span><a href="{{ route('branch.bank-payment.index') }}">Bank Payment</a></li>
-                            <li><span class="submenu-line"></span><a href="{{ route('branch.bank-receipt.index') }}">Bank Receipt</a></li> -->
                             <li><span class="submenu-line"></span><a href="{{ route('branch.contra.index') }}">Contra</a></li>
                             <li><span class="submenu-line"></span><a href="{{ route('branch.journal-entries') }}">Journal Entries</a></li>
                         </ul>

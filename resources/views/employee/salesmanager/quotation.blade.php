@@ -283,6 +283,7 @@ $encryptedGroupId = Crypt::encryptString(35);
     let isClosed = @json(session('companyYearStatus') == 1);
 
     let advancedLeadSetting = '{{ $usercompany->advancedLeadSetting }}';
+    let allowEditAfterBooking = @json($usercompany->allowQuotationEditAfterBooking === 'Yes');
 
     // Get today’s date
     const d = new Date();
@@ -461,8 +462,12 @@ $encryptedGroupId = Crypt::encryptString(35);
                     const allowTestDrive = !isClosed;
 
                     // Allowed statuses
-                    const editQuotationAllowed = ['Hot', 'Warm', 'Cold'];
-                    const canEditQuotation = editQuotationAllowed.includes(status);
+                    const editQuotationAllowed = allowEditAfterBooking
+                        ? ['Hot', 'Warm', 'Cold', 'Booked']
+                        : ['Hot', 'Warm', 'Cold'];
+
+                    const canEditQuotation = editQuotationAllowed.includes(status)
+                        && !(allowEditAfterBooking && Number(row.isDelivered) === 1);
 
                     // Brochure tabhi dikhega jab upload hua ho
                     const hasBrochure = row.brochure && String(row.brochure).trim() !== '';

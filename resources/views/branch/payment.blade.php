@@ -105,6 +105,8 @@
     <form id="addPaymentForm" enctype="multipart/form-data" autocomplete="off"
           class="d-flex flex-column flex-grow-1" style="min-height:0;">
         @csrf
+
+        <input type="hidden" id="editPaymentRealId">
         <div class="offcanvas-body">
             <div class="row">
                 <div class="col-md-12 mb-3">
@@ -269,6 +271,7 @@
                     <label class="form-label">Payment Proof</label>
                     <input type="file" class="form-control" name="paymentProof" id="paymentProof" accept="image/*,application/pdf">
                     <div id="add-paymentProof-error" class="invalid-feedback d-none"></div>
+                    <div id="currentProofLink" class="mt-1 d-none"></div>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Narration</label>
@@ -295,6 +298,7 @@
                     <label class="form-label">Invoice Upload</label>
                     <input type="file" class="form-control" name="invoiceFile" id="invoiceFile" accept="image/*,application/pdf">
                     <div id="add-invoiceFile-error" class="invalid-feedback d-none"></div>
+                    <div id="currentInvoiceLink" class="mt-1 d-none"></div>
                 </div>
                 <div class="col-md-6 mb-3 d-none" id="paymentGroupDiv">
                     <label class="form-label">Payment Group</label>
@@ -545,6 +549,7 @@ $(function () {
     const esc = (v) => $('<div>').text(v ?? '').html();
     const fileUrl = (p) => ASSET_BASE + String(p).replace(/^\/+/, '');
     const currentVoucher = () => $('input[name="paymentVoucher"]:checked').val();
+    let editId = null;   // null = Add mode, otherwise encrypted id
 
     /* ───────── Select2 ───────── */
     function initSelect2(selector, parent, extra) {
@@ -580,7 +585,8 @@ $(function () {
         const isBank = type === 'BANK';
         const label = isBank ? 'Bank' : 'Cash';
 
-        $('#addPaymentTitle, #addPaymentSubmit').text(`Add ${label} Payment`);
+        $('#addPaymentTitle').text(`${editId ? 'Edit' : 'Add'} ${label} Payment`);
+        $('#addPaymentSubmit').text(`${editId ? 'Update' : 'Add'} ${label} Payment`);
         $('#accountLabel').text(`${label} Account`);
         fillSelect('#accountId', ACCOUNTS[type], 'accountName', `Select ${label} Account`);
 
@@ -598,6 +604,7 @@ $(function () {
     }
 
     function loadUnicode() {
+        if (editId) return;
         const type = currentVoucher();
         $('#unicode').val('');
         const url = "{{ route('branch.cash-receipt.unicode', ':type') }}".replace(':type', encodeURIComponent(type + ' PAYMENT'));
@@ -613,7 +620,7 @@ $(function () {
 
     /* ───────── Accounts ───────── */
     function getAccount() {
-        $.getJSON("{{ route('branch.create-account.account-list') }}", { managePayment: $('input[name="managePayment"]:checked').val() })
+        return $.getJSON("{{ route('branch.create-account.account-list') }}", { managePayment: $('input[name="managePayment"]:checked').val() })
             .done(function (list) {
                 let html = '<option value="">Select</option>';
                 list.forEach(function (ac) {
@@ -658,14 +665,20 @@ $(function () {
         $('#amount').val('');
     }
 
-    function loadPurchaseBills() {
-        $.getJSON("{{ route('branch.payment.purchase-bills') }}")
-            .done(function (list) {
-                let html = '<option value="">Select Purchase Bill</option>';
-                (list || []).forEach((b) => html += `<option value="${b.id}" data-pending="${b.pending}">${esc(b.label)}</option>`);
-                $('#sparepartpurchaseId').html(html).trigger('change.select2');
-            })
-            .fail(() => toastr.error('Failed to load purchase bills'));
+    function loadPurchaseBills(selected, onDone) {
+        $.getJSON("{{ route('branch.payment.purchase-bills') }}", {
+            excludePaymentId: editId ? ($('#editPaymentRealId').val() || '') : ''
+        })
+        .done(function (list) {
+            if ($('input[name="managePayment"]:checked').val() !== 'Spare Part Purchase') return;
+            let html = '<option value="">Select Purchase Bill</option>';
+            (list || []).forEach((b) => html += `<option value="${b.id}" data-pending="${b.pending}">${esc(b.label)}</option>`);
+            $('#sparepartpurchaseId').html(html);
+            if (selected) $('#sparepartpurchaseId').val(String(selected));
+            $('#sparepartpurchaseId').trigger('change.select2');
+            if (onDone) onDone();
+        })
+        .fail(() => toastr.error('Failed to load purchase bills'));
     }
 
     $('input[name="managePayment"]').on('change', function () {
@@ -767,10 +780,17 @@ $(function () {
                 data: null, orderable: false, searchable: false, className: 'text-center action-table-data',
                 render: (data, type, row) => {
                     const url = "{{ route('branch.voucher.preview', ':id') }}".replace(':id', row.encrypted_id);
-                    const editBtn = (row.canEditInvoice && !IS_CLOSED)
-                        ? `<a class="p-2 edit-invoice-btn me-2" href="javascript:void(0);" data-id="${row.encrypted_id}" data-voucher="${row.voucherType}" title="Upload Invoice"><i data-feather="edit"></i></a>`
-                        : '';
-                    return `<div class="edit-delete-action">${editBtn}<a class="p-2 print-btn" href="${url}" target="_blank"><i data-feather="printer"></i></a></div>`;
+                    let btns = '';
+
+                    if (!IS_CLOSED && row.canModify) {
+                        btns += `<a class="p-2 edit-payment-btn me-1" href="javascript:void(0);" data-id="${row.encrypted_id}" title="Edit"><i data-feather="edit"></i></a>`;
+                        btns += `<a class="p-2 delete-payment-btn me-1 text-danger" href="javascript:void(0);" data-id="${row.encrypted_id}" title="Delete"><i data-feather="trash-2"></i></a>`;
+                    } else if (row.canEditInvoice && !IS_CLOSED) {
+                        // verified entry ke liye sirf invoice upload
+                        btns += `<a class="p-2 edit-invoice-btn me-2" href="javascript:void(0);" data-id="${row.encrypted_id}" data-voucher="${row.voucherType}" title="Upload Invoice"><i data-feather="edit"></i></a>`;
+                    }
+
+                    return `<div class="edit-delete-action">${btns}<a class="p-2 print-btn" href="${url}" target="_blank"><i data-feather="printer"></i></a></div>`;
                 }
             }
         ],
@@ -801,17 +821,26 @@ $(function () {
     });
 
     /* ───────── Save ───────── */
-    function resetAddForm(form) {
+    function resetAddForm(form, reload = true) {
         form.reset();                       // type wapas Cash (default)
+        editId = null;
+        $('#editPaymentRealId').val('');
+        $('input[name="paymentVoucher"]').prop('disabled', false);
+        $('#currentProofLink, #currentInvoiceLink').addClass('d-none').empty();
         $('#date').val(today);
         $('#invoiceFileDiv').addClass('d-none');
         toggleManageUI('Manual');
-        getAccount();
+        if (reload) getAccount();
         $(form).validate().resetForm();
         $(form).find('.is-valid, .is-invalid').removeClass('is-valid is-invalid');
         $(form).find('[id^="add-"][id$="-error"]').addClass('d-none').text('');
         setVoucherType();
     }
+
+    // "Add Payment" button dabane par edit mode se bahar aao
+    $('.page-btn a[data-bs-target="#add-payment"]').on('click', function () {
+        if (editId) resetAddForm($('#addPaymentForm')[0]);
+    });
 
     function showServerErrors(errs) {
         Object.keys(errs).forEach(function (k) {
@@ -871,8 +900,13 @@ $(function () {
         unhighlight: unhighlight,
         submitHandler: function (form, event) {
             event.preventDefault();
+
+            const url = editId
+                ? "{{ route('branch.payment.update', ':id') }}".replace(':id', encodeURIComponent(editId))
+                : "{{ route('branch.payment.store') }}";
+
             $.ajax({
-                url: "{{ route('branch.payment.store') }}",
+                url: url,
                 method: 'POST',
                 data: new FormData(form),
                 contentType: false,
@@ -971,6 +1005,102 @@ $(function () {
             },
             complete: () => $('#editPaymentSubmit').prop('disabled', false)
         });
+    });
+
+    /* ───────── Edit (Pending only) ───────── */
+    $(document).on('click', '.edit-payment-btn', function () {
+        const enc = $(this).data('id');
+        const url = "{{ route('branch.payment.edit-data', ':id') }}".replace(':id', encodeURIComponent(enc));
+
+        $.getJSON(url)
+            .done(function (res) {
+                if (!res.status) return toastr.error(res.message || 'Unable to load');
+                const r = res.data;
+                const form = $('#addPaymentForm')[0];
+
+                resetAddForm(form, false);                // clean start (accounts neeche load honge)
+                editId = enc;
+                $('#editPaymentRealId').val(r.id);
+
+                // Cash/Bank fix: select karke disable
+                $('input[name="paymentVoucher"]').prop('checked', false)
+                    .filter(`[value="${r.voucher}"]`).prop('checked', true);
+                $('input[name="paymentVoucher"]').prop('disabled', true);
+                setVoucherType();                         // accounts + groups + title fill
+
+                $('#unicode').val(r.unicode);
+                $('#date').val(r.date);
+                $('#accountId').val(String(r.accountId)).trigger('change.select2');
+                $('#paymentgroupId').val(r.paymentgroupId && r.paymentgroupId != 0 ? String(r.paymentgroupId) : '').trigger('change.select2');
+                $('#narration').val(r.narration || '');
+
+                // Bank fields
+                if (r.voucher === 'BANK') {
+                    $(`input[name="mode"][value="${r.mode}"]`).prop('checked', true);
+                    toggleCheque();
+                    $('#chequeNo').val(r.chequeNo || '');
+                    $('#chequeDate').val(r.chequeDate || '');
+                    $('#chequeClearDate').val(r.chequeClearDate || '');
+                }
+
+                // Existing files
+                if (r.paymentProof) {
+                    $('#currentProofLink').removeClass('d-none')
+                        .html(`<a href="${fileUrl(r.paymentProof)}" target="_blank" rel="noopener">View current proof</a> <small class="text-muted">(Selecting a new file will replace the current proof.)</small>`);
+                }
+                $(`input[name="invoiceAvailable"][value="${r.invoiceAvailable}"]`).prop('checked', true);
+                $('#invoiceFileDiv').toggleClass('d-none', r.invoiceAvailable !== 'Yes');
+                if (r.invoiceAvailable === 'Yes' && r.invoiceFile) {
+                    $('#currentInvoiceLink').removeClass('d-none')
+                        .html(`<a href="${fileUrl(r.invoiceFile)}" target="_blank" rel="noopener">View current invoice</a>`);
+                }
+
+                // Manual / Booking Cancel / Stock Transfer / Purchase
+                const mode = r.managePayment;
+                $(`input[name="managePayment"][value="${mode}"]`).prop('checked', true);
+                toggleManageUI(mode);
+
+                if (mode === 'Spare Part Purchase') {
+                    // opp. account company hi hota hai, bill list aane ke baad amount set karo
+                    loadPurchaseBills(r.sparepartpurchaseId, () => $('#amount').val(r.amount));
+                } else {
+                    if (mode === 'Lead')           $('#leadId').val(String(r.leadId)).trigger('change.select2');
+                    if (mode === 'Stock Transfer') $('#stocktransferId').val(String(r.stocktransferId)).trigger('change.select2');
+
+                    // Accounts load hone ke baad opp. account set karo
+                    getAccount().done(function () {
+                        removeSelect2ReadOnly('#useraccountId');
+                        $('#useraccountId').val(String(r.useraccountId)).trigger('change');
+                        if (mode !== 'Manual') makeSelect2ReadOnly('#useraccountId');
+                        $('#amount').val(r.amount);
+                    });
+                }
+
+                showOffcanvas('add-payment');
+            })
+            .fail((xhr) => toastr.error(xhr.responseJSON?.message || 'Unable to load details'));
+    });
+
+    /* ───────── Delete (Pending only) ───────── */
+    $(document).on('click', '.delete-payment-btn', function () {
+        const enc = $(this).data('id');
+        const url = "{{ route('branch.payment.delete', ':id') }}".replace(':id', encodeURIComponent(enc));
+
+        const doDelete = () => $.post(url)
+            .done((res) => { table.ajax.reload(null, false); toastr.success(res.success || 'Deleted'); })
+            .fail((xhr) => toastr.error(xhr.responseJSON?.message || 'Delete failed'));
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Delete this payment?',
+                text: 'Ye entry delete ho jayegi.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete'
+            }).then((r) => { if (r.isConfirmed) doDelete(); });
+        } else if (confirm('Delete this payment?')) {
+            doDelete();
+        }
     });
 
     /* ───────── Create Account ───────── */

@@ -409,27 +409,22 @@ Route::middleware([
                 Route::get('/payment/data', [PaymentController::class, 'paymentData'])->name('payment.data');
                 Route::post('/payment/store', [PaymentController::class, 'paymentSave'])->name('payment.store');
                 Route::get('/payment-purchase-bills', [PaymentController::class, 'purchaseBillList'])->name('payment.purchase-bills');
+                Route::get('/payment/edit-data/{id}', [PaymentController::class, 'paymentEditData'])->name('payment.edit-data');
+                Route::post('/payment/update/{id}',   [PaymentController::class, 'paymentUpdate'])->name('payment.update');
+                Route::post('/payment/delete/{id}',   [PaymentController::class, 'paymentDelete'])->name('payment.delete');
 
                 // receipt
                 Route::get('/receipt', [PaymentController::class, 'receiptView'])->name('receipt.index');
                 Route::get('/receipt/data', [PaymentController::class, 'receiptData'])->name('receipt.data');
                 Route::post('/receipt/store', [PaymentController::class, 'receiptSave'])->name('receipt.store');
+                Route::get('/receipt/edit-data/{id}', [PaymentController::class, 'receiptEditData'])->name('receipt.edit-data');
+                Route::post('/receipt/update/{id}',   [PaymentController::class, 'receiptUpdate'])->name('receipt.update');
+                Route::post('/receipt/delete/{id}',   [PaymentController::class, 'receiptDelete'])->name('receipt.delete');
 
-                Route::get('/cash-receipt', [PaymentController::class, 'cashReceiptView'])->name('cash-receipt.index');
-                Route::get('/cash-receipt/data', [PaymentController::class, 'cashReceiptData'])->name('cash-receipt.data');
-                Route::post('/cash-receipt/store', [PaymentController::class, 'cashReceiptSave'])->name('cash-receipt.store');
-                Route::get('/cash-payment', [PaymentController::class, 'cashPaymentView'])->name('cash-payment.index');
-                Route::get('/cash-payment/data', [PaymentController::class, 'cashPaymentData'])->name('cash-payment.data');
-                Route::post('/cash-payment/store', [PaymentController::class, 'cashPaymentSave'])->name('cash-payment.store');
-                Route::get('/bank-receipt', [PaymentController::class, 'bankReceiptView'])->name('bank-receipt.index');
-                Route::get('/bank-receipt/data', [PaymentController::class, 'bankReceiptData'])->name('bank-receipt.data');
-                Route::post('/bank-receipt/store', [PaymentController::class, 'bankReceiptSave'])->name('bank-receipt.store');
-                Route::get('/bank-payment', [PaymentController::class, 'bankPaymentView'])->name('bank-payment.index');
-                Route::get('/bank-payment/data', [PaymentController::class, 'bankPaymentData'])->name('bank-payment.data');
-                Route::post('/bank-payment/store', [PaymentController::class, 'bankPaymentSave'])->name('bank-payment.store');
                 Route::get('/contra', [PaymentController::class, 'contraView'])->name('contra.index');
                 Route::post('/contra/store', [PaymentController::class, 'contraSave'])->name('contra.store');
                 Route::get('/contra/data', [PaymentController::class, 'contraData'])->name('contra.data');
+
                 Route::get('/cash-receipt/unicode/{type}', [PaymentController::class, 'codeGenerate'])->name('cash-receipt.unicode');
                 Route::get('/lead-payment_history/{id}', [PaymentController::class, 'leadPaymentHistory'])->name('lead-payment-history.leadPaymentHistory');
                 Route::get('/cash-book', [PaymentController::class, 'cashBook'])->name('cash-book');

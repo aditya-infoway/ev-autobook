@@ -2919,6 +2919,124 @@ class PaymentController extends Controller
         ]);
     }
 
+    public function paymentDeletedView()
+    {
+        return view('employee.accountant.payment_deleted');
+    }
+
+    public function paymentDeletedData(Request $request)
+    {
+        $companyId     = Session::get('company_id');
+        $companyyearId = Session::get('companyyearId');
+        if (! $companyId) return response()->json(['error' => 'Unauthenticated'], 401);
+
+        $companyName = UserCompany::where('companyId', $companyId)->value('companyName') ?? '';
+
+        $draw   = (int) $request->input('draw', 1);
+        $start  = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+        $search = trim((string) $request->input('search.value', ''));
+
+        $adminTypes  = ['Super Admin'];
+        $branchTypes = ['Branch', 'Main Branch'];
+        $notEmployee = array_merge($adminTypes, $branchTypes);
+
+        $base = DB::table('payment as p')
+            ->leftJoin('useraccount as ua',  'p.useraccountId',   '=', 'ua.id')
+            ->leftJoin('useraccount as ua2', 'p.accountId',       '=', 'ua2.id')
+            ->leftJoin('useraccount as ua3', 'p.contraAccountId', '=', 'ua3.id')
+            ->leftJoin('branch as brn', 'p.branchId', '=', 'brn.id')
+
+            // Created By
+            ->leftJoin('company as com', function ($join) use ($adminTypes) {
+                $join->on('com.id', '=', 'p.createdBy')->whereIn('p.createdType', $adminTypes);
+            })
+            ->leftJoin('branch as br', function ($join) use ($branchTypes) {
+                $join->on('br.id', '=', 'p.createdBy')->whereIn('p.createdType', $branchTypes);
+            })
+            ->leftJoin('employee as emp', function ($join) use ($notEmployee) {
+                $join->on('emp.id', '=', 'p.createdBy')->whereNotIn('p.createdType', $notEmployee);
+            })
+
+            // Deleted By
+            ->leftJoin('company as dcom', function ($join) use ($adminTypes) {
+                $join->on('dcom.id', '=', 'p.deletedBy')->whereIn('p.deletedType', $adminTypes);
+            })
+            ->leftJoin('branch as dbr', function ($join) use ($branchTypes) {
+                $join->on('dbr.id', '=', 'p.deletedBy')->whereIn('p.deletedType', $branchTypes);
+            })
+            ->leftJoin('employee as demp', function ($join) use ($notEmployee) {
+                $join->on('demp.id', '=', 'p.deletedBy')->whereNotIn('p.deletedType', $notEmployee);
+            })
+
+            ->where('p.companyId', $companyId)
+            ->where('p.companyyearId', $companyyearId)
+            ->where('p.delete', true);      // sirf deleted entries
+
+        $total = (int) (clone $base)->count();
+
+        if ($search !== '') {
+            $base->where(function ($q) use ($search) {
+                foreach ([
+                    'ua.accountName', 'ua2.accountName', 'ua3.accountName',
+                    'p.unicode', 'p.voucherType', 'p.amount', 'p.narration',
+                    'com.companyName', 'br.branchName', 'emp.name',
+                    'dcom.companyName', 'dbr.branchName', 'demp.name',
+                ] as $col) {
+                    $q->orWhere($col, 'like', "%{$search}%");
+                }
+            });
+        }
+
+        $filtered = (int) (clone $base)->count();
+
+        // Latest deleted sabse upar
+        $rows = $base->select([
+                'p.id', 'p.voucherType', 'p.amount', 'p.unicode', 'p.narration',
+                'p.createdType', 'p.deletedType',
+                'ua.accountName',
+                'ua2.accountName as byAccountName',
+                'ua3.accountName as contraAccountName',
+                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
+                DB::raw("DATE_FORMAT(p.created, '%d-%m-%Y %h:%i %p') as createdOn"),
+                DB::raw("DATE_FORMAT(p.deleteTime, '%d-%m-%Y %h:%i %p') as deletedOn"),
+                DB::raw("COALESCE(NULLIF(brn.branchName, ''), " . DB::getPdo()->quote($companyName) . ") as branchName"),
+                DB::raw('COALESCE(com.companyName, br.branchName, emp.name) as createdByName'),
+                DB::raw('COALESCE(dcom.companyName, dbr.branchName, demp.name) as deletedByName'),
+            ])
+            ->orderBy('p.deleteTime', 'desc')
+            ->orderBy('p.id', 'desc')
+            ->offset($start)->limit($length)
+            ->get();
+
+        $data = $rows->map(function ($r) {
+            return [
+                'id'            => $r->id,
+                'date'          => $r->date ?? '',
+                'voucherType'   => $r->voucherType,
+                'unicode'       => $r->unicode ?? '',
+                'branchName'    => $r->branchName ?? '',
+                'byAccountName' => $r->byAccountName ?? '',
+                'accountName'   => $r->accountName ?? $r->contraAccountName ?? '',
+                'amount'        => $r->amount,
+                'narration'     => $r->narration ?? '',
+                'createdType'   => $r->createdType ?? '',
+                'createdByName' => $r->createdByName ?? '',
+                'createdOn'     => $r->createdOn ?? '',
+                'deletedType'   => $r->deletedType ?? '',
+                'deletedByName' => $r->deletedByName ?? '',
+                'deletedOn'     => $r->deletedOn ?? '',
+            ];
+        });
+
+        return response()->json([
+            'draw'            => $draw,
+            'recordsTotal'    => $total,
+            'recordsFiltered' => $filtered,
+            'data'            => $data,
+        ]);
+    }
+
     public function cashBankPaymentEdit($encryptedId)
     {
         $companyId = Session::get('company_id');

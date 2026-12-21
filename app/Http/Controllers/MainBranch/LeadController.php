@@ -659,7 +659,8 @@ class LeadController extends Controller
                 DB::raw("DATE_FORMAT(l.expectedPurchaseDate, '%d-%m-%Y') as expectedPurchaseDate"),
                 DB::raw("DATE_FORMAT(l.expectedDeliveryTime, '%h:%i %p') as expectedDeliveryTime"),
                 DB::raw("COALESCE(NULLIF(brn.branchName, ''), " . DB::getPdo()->quote($companyName) . ") as branchName"),
-                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName")
+                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName"),
+                DB::raw("EXISTS(SELECT 1 FROM booking bk WHERE bk.leadId = l.id AND bk.`delete` = 0 AND bk.isBooking = 1) as isDelivered"),
             ])
             ->where('l.companyId', $companyId)
             ->where('l.branchId', 0)
@@ -802,6 +803,7 @@ class LeadController extends Controller
                 'branchName' => $r->branchName ?? '',
                 'quotationCreatedType' => $r->quotationCreatedType ?? '',
                 'createdByName' => $r->createdByName ?? '',
+                'isDelivered' => (int) $r->isDelivered,
             ];
         });
 

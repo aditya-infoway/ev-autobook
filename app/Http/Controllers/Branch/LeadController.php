@@ -442,7 +442,8 @@ class LeadController extends Controller
                 DB::raw("DATE_FORMAT(l.quotationData, '%d-%m-%Y') as quotationData"),
                 DB::raw("DATE_FORMAT(l.dmsEnquiryDate, '%d-%m-%Y') as dmsEnquiryDate"),
                 DB::raw("DATE_FORMAT(l.expectedPurchaseDate, '%d-%m-%Y') as expectedPurchaseDate"),
-                DB::raw("DATE_FORMAT(l.expectedDeliveryTime, '%h:%i %p') as expectedDeliveryTime")
+                DB::raw("DATE_FORMAT(l.expectedDeliveryTime, '%h:%i %p') as expectedDeliveryTime"),
+                DB::raw("EXISTS(SELECT 1 FROM booking bk WHERE bk.leadId = l.id AND bk.`delete` = 0 AND bk.isBooking = 1) as isDelivered"),
             ])
             ->where('l.companyId', $companyId)
             ->where('l.branchId', $branchId)
@@ -569,6 +570,7 @@ class LeadController extends Controller
                 'expectedPurchaseDate' => $r->expectedPurchaseDate ?? '',
                 'expectedDeliveryTime' => $r->expectedDeliveryTime ?? '',
                 'salesexecutiveName' => $r->salesexecutiveName ?? '',
+                'isDelivered' => (int) $r->isDelivered,
             ];
         });
 

@@ -464,10 +464,6 @@
                         <li><span class="submenu-line"></span><a href="{{ route('comming-soon') }}">Credit Note</a></li>
                         <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.payment.index') }}">Payment</a></li>
                         <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.receipt.index') }}">Receipt</a></li>
-                        <!-- <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.cash-payment.index') }}">Cash Payment</a></li>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.cash-receipt.index') }}">Cash Receipt</a></li>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.bank-payment.index') }}">Bank Payment</a></li>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.bank-receipt.index') }}">Bank Receipt</a></li> -->
                         <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.contra.index') }}">Contra</a></li>
                         <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.journal-entries') }}">Journal Entries</a></li>
                     </ul>
@@ -495,6 +491,7 @@
                         <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.payment-pending') }}">Pending</a></li>
                         <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.payment-approval') }}">Approval</a></li>
                         <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.payment-rejected') }}">Rejected</a></li>
+                        <li><span class="submenu-line"></span><a href="{{ route('employee.accountant.payment-deleted') }}">Deleted</a></li>
                     </ul>
                 </li>
 

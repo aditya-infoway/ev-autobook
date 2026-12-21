@@ -672,15 +672,25 @@ Route::middleware([
                 Route::get('/payment', [PaymentController::class, 'paymentView'])->name('payment.index');
                 Route::get('/payment/data', [PaymentController::class, 'paymentData'])->name('payment.data');
                 Route::post('/payment/store', [PaymentController::class, 'paymentSave'])->name('payment.store');
+                Route::get('/payment/edit-data/{id}',  [PaymentController::class, 'paymentEditData'])->name('payment.edit-data');
+                Route::post('/payment/update/{id}',    [PaymentController::class, 'paymentUpdate'])->name('payment.update');
+                Route::post('/payment/delete/{id}',    [PaymentController::class, 'paymentDelete'])->name('payment.delete');
 
                 // receipt
                 Route::get('/receipt', [PaymentController::class, 'receiptView'])->name('receipt.index');
                 Route::get('/receipt/data', [PaymentController::class, 'receiptData'])->name('receipt.data');
                 Route::post('/receipt/store', [PaymentController::class, 'receiptSave'])->name('receipt.store');
+                Route::get('/receipt/edit-data/{id}', [PaymentController::class, 'receiptEditData'])->name('receipt.edit-data');
+                Route::post('/receipt/update/{id}',   [PaymentController::class, 'receiptUpdate'])->name('receipt.update');
+                Route::post('/receipt/delete/{id}',   [PaymentController::class, 'receiptDelete'])->name('receipt.delete');
 
                 Route::get('/contra', [PaymentController::class, 'contraView'])->name('contra.index');
                 Route::post('/contra/store', [PaymentController::class, 'contraSave'])->name('contra.store');
                 Route::get('/contra/data', [PaymentController::class, 'contraData'])->name('contra.data');
+                Route::get('/contra/edit-data/{id}', [PaymentController::class, 'contraEditData'])->name('contra.edit-data');
+                Route::post('/contra/update/{id}',   [PaymentController::class, 'contraUpdate'])->name('contra.update');
+                Route::post('/contra/delete/{id}',   [PaymentController::class, 'contraDelete'])->name('contra.delete');
+
                 Route::get('/cash-receipt/unicode/{type}', [PaymentController::class, 'codeGenerate'])->name('cash-receipt.unicode');
                 Route::get('/lead-payment_history/{id}', [PaymentController::class, 'leadPaymentHistory'])->name('lead-payment-history.leadPaymentHistory');
                 Route::get('/cash-book', [PaymentController::class, 'cashBook'])->name('cash-book');
@@ -704,6 +714,9 @@ Route::middleware([
                 Route::post('payment-approval/reject/{id}', [PaymentController::class, 'paymentReject'])->name('payment-approval.reject');
                 Route::get('payment-rejected', [PaymentController::class, 'paymentRejectedView'])->name('payment-rejected');
                 Route::get('payment-rejected/data', [PaymentController::class, 'paymentRejectedData'])->name('payment-rejected.data');
+
+                Route::get('payment-deleted', [PaymentController::class, 'paymentDeletedView'])->name('payment-deleted');
+                Route::get('payment-deleted/data', [PaymentController::class, 'paymentDeletedData'])->name('payment-deleted.data');
 
                 // booking balance
                 Route::get('/booking-balance', [PaymentController::class, 'bookingBalaceReport'])->name('booking-balance.index');

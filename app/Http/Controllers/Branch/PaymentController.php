@@ -93,206 +93,6 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function cashReceiptView(){
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-
-        $useraccountCaseList = Useraccount::where('groupId', '4')
-            ->where('companyId', $companyId)
-            ->where('createdType', 'Branch')
-            ->where('createdBy', $branchId)
-            ->orderBy('accountName')
-            ->where('delete', false)
-            ->get(['id', 'accountName']);
-
-        $leadList = Lead::leftJoin('booking as b', 'lead.id', '=', 'b.leadId')
-            ->where('lead.companyId', $companyId)
-            ->where('b.branchId', $branchId)
-            ->orderBy('lead.quotationNo')
-            ->where('lead.delete', false)
-            ->where('b.delete', 0)
-            ->where(function ($q) {                       // NEW: invoice bani hui booking hide
-                $q->whereNull('b.invoiceNo')->orWhere('b.invoiceNo', '');
-            })
-            ->get(['lead.id', 'b.bookingNo']);
-
-        $jobcardList = Jobcard::where('companyId', $companyId)
-            ->where('branchId', $branchId)
-            ->orderBy('jobCardNo')
-            ->where('delete', false)
-            ->get(['id', 'jobCardNo']);
-
-        $paymentGroupList = Paymentgroup::where('type', 'Cash Receipt')
-            ->where('companyId', $companyId)
-            ->orderBy('groupName')
-            ->where('delete', false)
-            ->get(['id', 'groupName']);
-
-        $countries = Country::orderByRaw("name = 'India' DESC")
-            ->orderBy('name', 'ASC')
-            ->get();
-
-        $usercompany = UserCompany::where('companyId', $companyId)
-            ->first();
-
-        $branchData = Branch::where('id', $branchId)
-            ->first();
-
-        $salesSerialType = $this->getPurchaseBillSerialType($companyId);
-
-        return view('branch.cash_receipt', compact('useraccountCaseList','leadList','jobcardList','paymentGroupList','countries','usercompany','branchData','salesSerialType')); // keep your blade name
-    }
-
-    public function cashPaymentView(){
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-
-        $useraccountCaseList = Useraccount::where('groupId', '4')
-            ->where('companyId', $companyId)
-            ->where('createdType', 'Branch')
-            ->where('createdBy', $branchId)
-            ->orderBy('accountName')
-            ->where('delete', false)
-            ->get(['id', 'accountName']);
-
-        $leadList = Lead::leftJoin('booking as b', 'lead.id', '=', 'b.leadId')
-            ->where('lead.companyId', $companyId)
-            ->where('lead.branchId', $branchId)
-            ->orderBy('lead.quotationNo')
-            ->where('lead.delete', false)
-            ->where('lead.leadStatus', 'Lost')
-            ->where('b.delete', 0)
-            ->get(['lead.id', 'b.bookingNo']);
-
-        $stocktransferList = Stocktransfer::where('companyId', $companyId)
-            ->where('toBranchId', $branchId)
-            ->where('delete', false)
-            ->where('terms', 'Credit')
-            ->get(['id', 'stockTransferCode']);
-
-        $sparepartpurchaseList = Sparepartpurchase::where('companyId', $companyId)
-            ->where('branchId', $branchId)          // session wali branch
-            ->where('terms', 'Credit')              // sirf Credit
-            ->where('delete', false)
-            ->orderByDesc('id')
-            ->get(['id', 'billNo', 'purchaseBillNo', 'groundTotal']);
-
-        $paymentGroupList = Paymentgroup::where('type', 'Cash Payment')
-            ->where('companyId', $companyId)
-            ->orderBy('groupName')
-            ->where('delete', false)
-            ->get(['id', 'groupName']);
-
-        $countries = Country::orderByRaw("name = 'India' DESC")
-            ->orderBy('name', 'ASC')
-            ->get();
-
-        $usercompany = UserCompany::where('companyId', $companyId)
-            ->first();
-
-        return view('branch.cash_payment', compact('useraccountCaseList','leadList','stocktransferList','sparepartpurchaseList','paymentGroupList','countries','usercompany')); // keep your blade name
-    }
-
-    public function bankReceiptView(){
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-
-        $useraccountBankList = Useraccount::where('groupId', '1')
-            ->where('companyId', $companyId)
-            ->where('createdType', 'Branch')
-            ->where('createdBy', $branchId)
-            ->orderBy('accountName')
-            ->where('delete', false)
-            ->get(['id', 'accountName']);
-
-        $leadList = Lead::leftJoin('booking as b', 'lead.id', '=', 'b.leadId')
-            ->where('lead.companyId', $companyId)
-            ->where('b.branchId', $branchId)
-            ->orderBy('lead.quotationNo')
-            ->where('lead.delete', false)
-            ->where('b.delete', 0)
-            ->where(function ($q) {                       // NEW: invoice bani hui booking hide
-                $q->whereNull('b.invoiceNo')->orWhere('b.invoiceNo', '');
-            })
-            ->get(['lead.id', 'b.bookingNo']);
-
-        $jobcardList = Jobcard::where('companyId', $companyId)
-            ->where('branchId', $branchId)
-            ->orderBy('jobCardNo')
-            ->where('delete', false)
-            ->get(['id', 'jobCardNo']);
-
-        $paymentGroupList = Paymentgroup::where('type', 'Bank Receipt')
-            ->where('companyId', $companyId)
-            ->orderBy('groupName')
-            ->where('delete', false)
-            ->get(['id', 'groupName']);
-
-        $countries = Country::orderByRaw("name = 'India' DESC")
-            ->orderBy('name', 'ASC')
-            ->get();
-
-        $usercompany = UserCompany::where('companyId', $companyId)
-            ->first();
-
-        $branchData = Branch::where('id', $branchId)
-            ->first();
-
-        $salesSerialType = $this->getPurchaseBillSerialType($companyId);
-
-        return view('branch.bank_receipt', compact('useraccountBankList','leadList','jobcardList','paymentGroupList','countries','usercompany','branchData','salesSerialType')); // keep your blade name
-    }
-    
-    public function bankPaymentView(){
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-
-        $useraccountBankList = Useraccount::where('groupId', '1')
-            ->where('companyId', $companyId)
-            ->where('createdType', 'Branch')
-            ->where('createdBy', $branchId)
-            ->orderBy('accountName')
-            ->where('delete', false)
-            ->get(['id', 'accountName']);
-
-        $leadList = Lead::leftJoin('booking as b', 'lead.id', '=', 'b.leadId')
-            ->where('lead.companyId', $companyId)
-            ->where('lead.branchId', $branchId)
-            ->orderBy('lead.quotationNo')
-            ->where('lead.delete', false)
-            ->where('lead.leadStatus', 'Lost')
-            ->where('b.delete', 0)
-            ->get(['lead.id', 'b.bookingNo']);
-
-        $stocktransferList = Stocktransfer::where('companyId', $companyId)
-            ->where('toBranchId', $branchId)
-            ->where('delete', false)
-            ->where('terms', 'Credit')
-            ->get(['id', 'stockTransferCode']);
-
-        $paymentGroupList = Paymentgroup::where('type', 'Bank Payment')
-            ->where('companyId', $companyId)
-            ->orderBy('groupName')
-            ->where('delete', false)
-            ->get(['id', 'groupName']);
-
-        $sparepartpurchaseList = Sparepartpurchase::where('companyId', $companyId)
-            ->where('branchId', $branchId)          // session wali branch
-            ->where('terms', 'Credit')              // sirf Credit
-            ->where('delete', false)
-            ->orderByDesc('id')
-            ->get(['id', 'billNo', 'purchaseBillNo', 'groundTotal']);
-
-        $countries = Country::orderByRaw("name = 'India' DESC")
-            ->orderBy('name', 'ASC')
-            ->get();
-
-        $usercompany = UserCompany::where('companyId', $companyId)
-            ->first();
-
-        return view('branch.bank_payment', compact('useraccountBankList','leadList','stocktransferList','sparepartpurchaseList','paymentGroupList','countries','usercompany')); // keep your blade name
-    }
-
     public function contraView(){
         $companyId = Session::get('company_id');
         $branchId = Session::get('branchId');
@@ -446,6 +246,7 @@ class PaymentController extends Controller
                 'verifyStatus'              => $r->verifyStatus,
                 'createdType'               => $r->createdType ?? '',
                 'createdByName'             => $r->createdByName ?? '',
+                'canModify'                 => $r->verifyStatus === 'Pending',
             ];
         });
 
@@ -454,485 +255,6 @@ class PaymentController extends Controller
             'recordsTotal'    => $total,
             'recordsFiltered' => $filtered,
             'data'            => $data,
-        ]);
-    }
-
-    public function cashReceiptData(Request $request)
-    {
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-        $companyyearId = Session::get('companyyearId');
-        if (! $companyId) return response()->json(['error'=>'Unauthenticated'], 401);
-
-        $draw   = (int) $request->input('draw', 1);
-        $start  = max(0, (int) $request->input('start', 0));
-        $length = max(1, (int) $request->input('length', 10));
-        $search = trim($request->input('search.value', ''));
-        $moduleType = $request->input('moduleType', 'all');
-
-
-        // base query: join with category to get categoryName
-        $base = DB::table('payment as p')
-            ->leftJoin('useraccount as ua', 'p.useraccountId', '=', 'ua.id')
-            ->leftJoin('useraccount as ua2', 'p.accountId', '=', 'ua2.id')
-            ->leftJoin("company as com", function ($join) {
-                $join->on('com.id', '=', 'p.createdBy')
-                    ->where('p.createdType', 'Super Admin');
-            })
-            ->leftJoin("branch as br", function($join) {
-                    $join->on('br.id', '=', 'p.createdBy')
-                        ->whereIn('p.createdType', ['Branch', 'Main Branch']);
-                })
-            ->leftJoin("employee as emp", function ($join) {
-                $join->on('emp.id', '=', 'p.createdBy')
-                    ->whereNotIn('p.createdType', ['Super Admin', 'Branch', 'Main Branch']);
-            })
-            ->select([
-                'p.id',
-                'ua.accountName',
-                'ua2.accountName as byAccountName',
-                'p.amount',
-                'p.unicode',
-                'p.paymentCollectedByModules',
-                'p.narration',
-                'p.paymentProof',
-                'p.createdType',
-                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
-                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName")
-            ])
-            ->where('p.companyId', $companyId)
-            ->where('p.companyyearId', $companyyearId)
-            ->where('p.branchId', $branchId)
-            ->whereIn('p.verifyStatus', ['Pending', 'Verified'])
-            ->where('p.voucherType', 'CASH RECEIPT')
-            ->where('p.delete', false);
-
-            if ($moduleType !== 'all') {
-                $base->where('p.addType', $moduleType);
-            }
-
-        $total = (int) $base->count();
-
-        if ($search !== '') {
-            $base->where(function($q) use ($search){
-                $q->where('ua.accountName', 'like', "%{$search}%")
-                ->orWhere('p.unicode', 'like', "%{$search}%")
-                ->orWhere('p.paymentCollectedByModules', 'like', "%{$search}%")
-                ->orWhere('p.createdType', 'like', "%{$search}%")
-                ->orWhere('p.amount', 'like', "%{$search}%");
-
-            });
-        }
-
-        $filtered = (int) $base->count();
-
-        // ordering (simple)
-        $orderIndex = $request->input('order.0.column', null);
-        $orderDir = $request->input('order.0.dir', 'desc') === 'asc' ? 'asc' : 'desc';
-        $columnsMap = [0=>'p.id', 1=>'ua.accountName', 2=>'p.amount', 3=>'p.date',4=>'p.unicode',5=>'p.paymentCollectedByModules'];
-        $orderBy = $columnsMap[$orderIndex] ?? 'p.id';
-
-        $rows = $base->orderBy($orderBy, $orderDir)
-                    ->offset($start)->limit($length)->get();
-
-        $data = $rows->map(function($r){
-            try {
-                $enc = Crypt::encryptString((string)$r->id);
-            } catch (\Exception $e) {
-                $enc = (string)$r->id;
-            }
-            return [
-                'id' => $r->id,
-                'encrypted_id' => $enc,
-                'createdByName' => $r->createdByName,
-                'accountName' => $r->accountName,
-                'byAccountName' => $r->byAccountName,
-                'amount' => $r->amount ?? '',
-                'unicode' => $r->unicode ?? '',
-                'paymentCollectedByModules' => $r->paymentCollectedByModules ?? '',
-                'narration' => $r->narration ?? '',
-                'paymentProof' => $r->paymentProof ?? '',
-                'createdType' => $r->createdType ?? '',
-                'date' => $r->date ?? '',
-            ];
-        });
-
-        return response()->json([
-            'draw' => $draw,
-            'recordsTotal' => $total,
-            'recordsFiltered' => $filtered,
-            'data' => $data,
-        ]);
-    }
-
-    public function cashPaymentData(Request $request)
-    {
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-        $companyyearId = Session::get('companyyearId');
-        if (! $companyId) return response()->json(['error'=>'Unauthenticated'], 401);
-
-        $companyName = UserCompany::where('companyId', $companyId)->value('companyName');
-
-        $draw   = (int) $request->input('draw', 1);
-        $start  = max(0, (int) $request->input('start', 0));
-        $length = max(1, (int) $request->input('length', 10));
-        $search = trim($request->input('search.value', ''));
-        $moduleType = $request->input('moduleType', 'all');
-
-        // base query: join with category to get categoryName
-        $base = DB::table('payment as p')
-            ->leftJoin('useraccount as ua', 'p.useraccountId', '=', 'ua.id')
-            ->leftJoin('useraccount as ua2', 'p.accountId', '=', 'ua2.id')
-            ->leftJoin("company as com", function ($join) {
-                $join->on('com.id', '=', 'p.createdBy')
-                    ->where('p.createdType', 'Super Admin');
-            })
-            ->leftJoin("branch as br", function($join) {
-                    $join->on('br.id', '=', 'p.createdBy')
-                        ->whereIn('p.createdType', ['Branch', 'Main Branch']);
-                })
-            ->leftJoin("employee as emp", function ($join) {
-                $join->on('emp.id', '=', 'p.createdBy')
-                    ->whereNotIn('p.createdType', ['Super Admin', 'Branch', 'Main Branch']);
-            })
-            ->select([
-                'p.id',
-                'ua.accountName',
-                'ua2.accountName as byAccountName',
-                'p.amount',
-                'p.unicode',
-                'p.paymentCollectedByModules',
-                'p.narration',
-                'p.paymentProof',
-                'p.invoiceAvailable',
-                'p.invoiceFile',
-                'p.createdType',
-                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
-                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName")
-            ])
-            ->where('p.companyId', $companyId)
-            ->where('p.companyyearId', $companyyearId)
-            ->where('p.branchId', $branchId)
-            ->whereIn('p.verifyStatus', ['Pending', 'Verified'])
-            ->where('p.voucherType', 'CASH PAYMENT')
-            ->where('p.delete', false);
-
-            if ($moduleType !== 'all') {
-                $base->where('p.addType', $moduleType);
-            }
-
-        $total = (int) $base->count();
-
-        if ($search !== '') {
-            $base->where(function($q) use ($search){
-                $q->where('ua.accountName', 'like', "%{$search}%")
-                ->orWhere('p.unicode', 'like', "%{$search}%")
-                ->orWhere('p.paymentCollectedByModules', 'like', "%{$search}%")
-                ->orWhere('p.createdType', 'like', "%{$search}%")
-                ->orWhere('p.amount', 'like', "%{$search}%");
-
-            });
-        }
-
-        $filtered = (int) $base->count();
-
-        // ordering (simple)
-        $orderIndex = $request->input('order.0.column', null);
-        $orderDir = $request->input('order.0.dir', 'desc') === 'asc' ? 'asc' : 'desc';
-        $columnsMap = [0=>'p.id', 1=>'ua.accountName', 2=>'p.amount', 3=>'p.date',4=>'p.unicode',5=>'p.paymentCollectedByModules'];
-        $orderBy = $columnsMap[$orderIndex] ?? 'p.id';
-
-        $rows = $base->orderBy($orderBy, $orderDir)
-                    ->offset($start)->limit($length)->get();
-
-        $data = $rows->map(function($r) use ($companyName){
-            try {
-                $enc = Crypt::encryptString((string)$r->id);
-            } catch (\Exception $e) {
-                $enc = (string)$r->id;
-            }
-
-            $invoiceStatus = '';
-            if ($r->invoiceAvailable === 'Yes') {
-                $invoiceStatus = !empty($r->invoiceFile) ? 'Verified' : 'Pending';
-            }
-            $canEditInvoice = ($r->invoiceAvailable === 'Yes' && empty($r->invoiceFile));
-
-            return [
-                'id' => $r->id,
-                'encrypted_id' => $enc,
-                'createdByName' => $r->createdByName,
-                'accountName' => $r->accountName ?: (in_array($r->paymentCollectedByModules, ['SPCP', 'PCP']) ? $companyName : ''),
-                'byAccountName' => $r->byAccountName,
-                'amount' => $r->amount ?? '',
-                'unicode' => $r->unicode ?? '',
-                'paymentCollectedByModules' => $r->paymentCollectedByModules ?? '',
-                'narration' => $r->narration ?? '',
-                'paymentProof' => $r->paymentProof ?? '',
-                'invoiceAvailable' => $r->invoiceAvailable ?? 'No',
-                'invoiceFile' => $r->invoiceFile ?? '',
-                'invoiceStatus' => $invoiceStatus,
-                'canEditInvoice' => $canEditInvoice,
-                'createdType' => $r->createdType ?? '',
-                'date' => $r->date ?? '',
-            ];
-        });
-
-        return response()->json([
-            'draw' => $draw,
-            'recordsTotal' => $total,
-            'recordsFiltered' => $filtered,
-            'data' => $data,
-        ]);
-    }
-
-    public function bankReceiptData(Request $request)
-    {
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-        $companyyearId = Session::get('companyyearId');
-        if (! $companyId) return response()->json(['error'=>'Unauthenticated'], 401);
-
-        $draw   = (int) $request->input('draw', 1);
-        $start  = max(0, (int) $request->input('start', 0));
-        $length = max(1, (int) $request->input('length', 10));
-        $search = trim($request->input('search.value', ''));
-        $moduleType = $request->input('moduleType', 'all');
-
-        // base query: join with category to get categoryName
-        $base = DB::table('payment as p')
-            ->leftJoin('useraccount as ua', 'p.useraccountId', '=', 'ua.id')
-            ->leftJoin('useraccount as ua2', 'p.accountId', '=', 'ua2.id')
-            ->leftJoin("company as com", function ($join) {
-                $join->on('com.id', '=', 'p.createdBy')
-                    ->where('p.createdType', 'Super Admin');
-            })
-            ->leftJoin("branch as br", function($join) {
-                    $join->on('br.id', '=', 'p.createdBy')
-                        ->whereIn('p.createdType', ['Branch', 'Main Branch']);
-                })
-            ->leftJoin("employee as emp", function ($join) {
-                $join->on('emp.id', '=', 'p.createdBy')
-                    ->whereNotIn('p.createdType', ['Super Admin', 'Branch', 'Main Branch']);
-            })
-            ->select([
-                'p.id',
-                'ua.accountName',
-                'ua2.accountName as byAccountName',
-                'p.amount',
-                'p.unicode',
-                'p.paymentCollectedByModules',
-                'p.narration',
-                'p.paymentProof',
-                'p.mode',
-                'p.chequeNo',
-                'p.createdType',
-                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
-                DB::raw("DATE_FORMAT(p.chequeDate, '%d-%m-%Y') as chequeDate"),
-                DB::raw("DATE_FORMAT(p.chequeClearDate, '%d-%m-%Y') as chequeClearDate"),
-                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName")
-            ])
-            ->where('p.companyId', $companyId)
-            ->where('p.companyyearId', $companyyearId)
-            ->where('p.branchId', $branchId)
-            ->whereIn('p.verifyStatus', ['Pending', 'Verified'])
-            ->where('p.voucherType', 'BANK RECEIPT')
-            ->where('p.delete', false);
-
-            if ($moduleType !== 'all') {
-                $base->where('p.addType', $moduleType);
-            }
-
-        $total = (int) $base->count();
-
-        if ($search !== '') {
-            $base->where(function($q) use ($search){
-                $q->where('ua.accountName', 'like', "%{$search}%")
-                ->orWhere('p.unicode', 'like', "%{$search}%")
-                ->orWhere('p.paymentCollectedByModules', 'like', "%{$search}%")
-                ->orWhere('p.createdType', 'like', "%{$search}%")
-                ->orWhere('p.mode', 'like', "%{$search}%")
-                ->orWhere('p.chequeNo', 'like', "%{$search}%")
-                ->orWhere('p.amount', 'like', "%{$search}%");
-
-            });
-        }
-
-        $filtered = (int) $base->count();
-
-        // ordering (simple)
-        $orderIndex = $request->input('order.0.column', null);
-        $orderDir = $request->input('order.0.dir', 'desc') === 'asc' ? 'asc' : 'desc';
-        $columnsMap = [0=>'p.id', 1=>'ua.accountName', 2=>'p.amount', 3=>'p.date',4=>'p.unicode',5=>'p.paymentCollectedByModules'];
-        $orderBy = $columnsMap[$orderIndex] ?? 'p.id';
-
-        $rows = $base->orderBy($orderBy, $orderDir)
-                    ->offset($start)->limit($length)->get();
-
-        $data = $rows->map(function($r){
-            try {
-                $enc = Crypt::encryptString((string)$r->id);
-            } catch (\Exception $e) {
-                $enc = (string)$r->id;
-            }
-            return [
-                'id' => $r->id,
-                'encrypted_id' => $enc,
-                'createdByName' => $r->createdByName,
-                'accountName' => $r->accountName,
-                'byAccountName' => $r->byAccountName,
-                'amount' => $r->amount ?? '',
-                'unicode' => $r->unicode ?? '',
-                'paymentCollectedByModules' => $r->paymentCollectedByModules ?? '',
-                'narration' => $r->narration ?? '',
-                'paymentProof' => $r->paymentProof ?? '',
-                'createdType' => $r->createdType ?? '',
-                'mode' => $r->mode ?? '',
-                'chequeNo' => $r->chequeNo ?? '',
-                'chequeDate' => $r->chequeDate ?? '',
-                'chequeClearDate' => $r->chequeClearDate ?? '',
-                'date' => $r->date ?? '',
-            ];
-        });
-
-        return response()->json([
-            'draw' => $draw,
-            'recordsTotal' => $total,
-            'recordsFiltered' => $filtered,
-            'data' => $data,
-        ]);
-    }
-
-    public function bankPaymentData(Request $request)
-    {
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-        $companyyearId = Session::get('companyyearId');
-        if (! $companyId) return response()->json(['error'=>'Unauthenticated'], 401);
-
-        $companyName = UserCompany::where('companyId', $companyId)->value('companyName');
-
-        $draw   = (int) $request->input('draw', 1);
-        $start  = max(0, (int) $request->input('start', 0));
-        $length = max(1, (int) $request->input('length', 10));
-        $search = trim($request->input('search.value', ''));
-        $moduleType = $request->input('moduleType', 'all');
-
-        // base query: join with category to get categoryName
-        $base = DB::table('payment as p')
-            ->leftJoin('useraccount as ua', 'p.useraccountId', '=', 'ua.id')
-            ->leftJoin('useraccount as ua2', 'p.accountId', '=', 'ua2.id')
-            ->leftJoin("company as com", function ($join) {
-                $join->on('com.id', '=', 'p.createdBy')
-                    ->where('p.createdType', 'Super Admin');
-            })
-            ->leftJoin("branch as br", function($join) {
-                    $join->on('br.id', '=', 'p.createdBy')
-                        ->whereIn('p.createdType', ['Branch', 'Main Branch']);
-                })
-            ->leftJoin("employee as emp", function ($join) {
-                $join->on('emp.id', '=', 'p.createdBy')
-                    ->whereNotIn('p.createdType', ['Super Admin', 'Branch', 'Main Branch']);
-            })
-            ->select([
-                'p.id',
-                'ua.accountName',
-                'ua2.accountName as byAccountName',
-                'p.amount',
-                'p.unicode',
-                'p.paymentCollectedByModules',
-                'p.narration',
-                'p.paymentProof',
-                'p.invoiceAvailable',
-                'p.invoiceFile',
-                'p.mode',
-                'p.chequeNo',
-                'p.createdType',
-                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
-                DB::raw("DATE_FORMAT(p.chequeDate, '%d-%m-%Y') as chequeDate"),
-                DB::raw("DATE_FORMAT(p.chequeClearDate, '%d-%m-%Y') as chequeClearDate"),
-                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName")
-            ])
-            ->where('p.companyId', $companyId)
-            ->where('p.companyyearId', $companyyearId)
-            ->where('p.branchId', $branchId)
-            ->whereIn('p.verifyStatus', ['Pending', 'Verified'])
-            ->where('p.voucherType', 'BANK PAYMENT')
-            ->where('p.delete', false);
-
-            if ($moduleType !== 'all') {
-                $base->where('p.addType', $moduleType);
-            }
-
-        $total = (int) $base->count();
-
-        if ($search !== '') {
-            $base->where(function($q) use ($search){
-                $q->where('ua.accountName', 'like', "%{$search}%")
-                ->orWhere('p.unicode', 'like', "%{$search}%")
-                ->orWhere('p.paymentCollectedByModules', 'like', "%{$search}%")
-                ->orWhere('p.createdType', 'like', "%{$search}%")
-                ->orWhere('p.mode', 'like', "%{$search}%")
-                ->orWhere('p.chequeNo', 'like', "%{$search}%")
-                ->orWhere('p.amount', 'like', "%{$search}%");
-
-            });
-        }
-
-        $filtered = (int) $base->count();
-
-        // ordering (simple)
-        $orderIndex = $request->input('order.0.column', null);
-        $orderDir = $request->input('order.0.dir', 'desc') === 'asc' ? 'asc' : 'desc';
-        $columnsMap = [0=>'p.id', 1=>'ua.accountName', 2=>'p.amount', 3=>'p.date',4=>'p.unicode',5=>'p.paymentCollectedByModules'];
-        $orderBy = $columnsMap[$orderIndex] ?? 'p.id';
-
-        $rows = $base->orderBy($orderBy, $orderDir)
-                    ->offset($start)->limit($length)->get();
-
-        $data = $rows->map(function($r) use ($companyName){
-            try {
-                $enc = Crypt::encryptString((string)$r->id);
-            } catch (\Exception $e) {
-                $enc = (string)$r->id;
-            }
-
-            $invoiceStatus = '';
-            if ($r->invoiceAvailable === 'Yes') {
-                $invoiceStatus = !empty($r->invoiceFile) ? 'Verified' : 'Pending';
-            }
-            $canEditInvoice = ($r->invoiceAvailable === 'Yes' && empty($r->invoiceFile));
-
-            return [
-                'id' => $r->id,
-                'encrypted_id' => $enc,
-                'createdByName' => $r->createdByName,
-                'accountName' => $r->accountName ?: (in_array($r->paymentCollectedByModules, ['SPBP', 'PBP']) ? $companyName : ''),
-                'byAccountName' => $r->byAccountName,
-                'amount' => $r->amount ?? '',
-                'unicode' => $r->unicode ?? '',
-                'paymentCollectedByModules' => $r->paymentCollectedByModules ?? '',
-                'narration' => $r->narration ?? '',
-                'paymentProof' => $r->paymentProof ?? '',
-                'createdType' => $r->createdType ?? '',
-                'mode' => $r->mode ?? '',
-                'chequeNo' => $r->chequeNo ?? '',
-                'chequeDate' => $r->chequeDate ?? '',
-                'chequeClearDate' => $r->chequeClearDate ?? '',
-                'date' => $r->date ?? '',
-                'invoiceAvailable' => $r->invoiceAvailable ?? 'No',
-                'invoiceFile' => $r->invoiceFile ?? '',
-                'invoiceStatus' => $invoiceStatus,
-                'canEditInvoice' => $canEditInvoice,
-            ];
-        });
-
-        return response()->json([
-            'draw' => $draw,
-            'recordsTotal' => $total,
-            'recordsFiltered' => $filtered,
-            'data' => $data,
         ]);
     }
 
@@ -1163,7 +485,7 @@ class PaymentController extends Controller
         ]);
     }
 
-     private function branchPurchasePaidMap($companyId)
+    private function branchPurchasePaidMap($companyId, ?int $excludeId = null)
     {
         return DB::table('payment')
             ->where('companyId', $companyId)
@@ -1171,15 +493,17 @@ class PaymentController extends Controller
             ->whereIn('voucherType', ['CASH PAYMENT', 'BANK PAYMENT'])
             ->whereIn('verifyStatus', ['Pending', 'Verified'])
             ->where('sparepartpurchaseId', '>', 0)
+            ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
             ->groupBy('sparepartpurchaseId')
             ->selectRaw('sparepartpurchaseId as refId, SUM(amount) as paid')
             ->pluck('paid', 'refId');
     }
 
-    public function purchaseBillList()
+    public function purchaseBillList(Request $request)
     {
         $companyId = Session::get('company_id');
-        $paid      = $this->branchPurchasePaidMap($companyId);
+        $excludeId = (int) $request->input('excludePaymentId', 0) ?: null;
+        $paid      = $this->branchPurchasePaidMap($companyId, $excludeId);
 
         $list = Sparepartpurchase::where('companyId', $companyId)
             ->where('branchId', Session::get('branchId'))
@@ -1249,15 +573,36 @@ class PaymentController extends Controller
         ];
     }
 
-    public function paymentSave(Request $request)
+    /**
+     * Update ke liye base data: jo fields change nahi hone chahiye wo hata deta hai
+     */
+    private function voucherUpdateData(Request $request, bool $isBank): array
+    {
+        $data = $this->voucherBaseData($request, $isBank);
+
+        unset(
+            $data['companyId'], $data['companyyearId'], $data['branchId'], $data['addType'],
+            $data['unicode'], $data['paymentType'], $data['createdBy'], $data['createdType']
+        );
+
+        // nayi file nahi aayi to purana proof rahe
+        if (!$request->hasFile('paymentProof')) {
+            unset($data['paymentProof']);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Add + Update dono ka common validation aur payment columns
+     */
+    private function buildPaymentData(Request $request, bool $isBank, ?int $excludeId = null): array
     {
         $companyId  = Session::get('company_id');
-        $isBank     = $request->paymentVoucher === 'BANK';
         $manage     = $request->managePayment;
         $isPurchase = $manage === 'Spare Part Purchase';
 
         $request->validate($this->voucherRules($request, $isBank) + [
-            'paymentVoucher'      => 'required|in:CASH,BANK',
             'managePayment'       => 'required|in:Manual,Lead,Stock Transfer,Spare Part Purchase',
             'useraccountId'       => $isPurchase ? 'nullable' : 'required|integer',
             'leadId'              => $manage === 'Lead' ? 'required|integer' : 'nullable',
@@ -1274,14 +619,14 @@ class PaymentController extends Controller
                 ->first();
 
             if (!$bill) {
-                return response()->json(['status' => false, 'message' => 'Purchase bill not found.'], 422);
+                return ['error' => 'Purchase bill not found.'];
             }
 
-            $paid    = (float) ($this->branchPurchasePaidMap($companyId)[$bill->id] ?? 0);
+            $paid    = (float) ($this->branchPurchasePaidMap($companyId, $excludeId)[$bill->id] ?? 0);
             $pending = round((float) $bill->groundTotal - $paid, 2);
 
             if ((float) $request->amount > $pending + 0.005) {
-                return response()->json(['status' => false, 'message' => "Amount cannot be more than pending amount ({$pending})."], 422);
+                return ['error' => "Amount cannot be more than pending amount ({$pending})."];
             }
         }
 
@@ -1293,41 +638,223 @@ class PaymentController extends Controller
             default               => $suffix,
         };
 
-        $invoiceAvailable = $request->invoiceAvailable === 'Yes' ? 'Yes' : 'No';
-
-        Payment::create(array_merge($this->voucherBaseData($request, $isBank), [
-            'voucherType'               => $isBank ? 'BANK PAYMENT' : 'CASH PAYMENT',
+        return ['data' => [
             'paymentCollectedByModules' => $module,
             'managePayment'             => $manage,
             'useraccountId'             => $isPurchase ? 0 : $request->useraccountId,
             'leadId'                    => $manage === 'Lead' ? $request->leadId : 0,
             'stocktransferId'           => $manage === 'Stock Transfer' ? $request->stocktransferId : 0,
             'sparepartpurchaseId'       => $isPurchase ? $request->sparepartpurchaseId : 0,
-            'invoiceAvailable'          => $invoiceAvailable,
-            'invoiceFile'               => $invoiceAvailable === 'Yes' && $request->hasFile('invoiceFile')
+        ]];
+    }
+
+    public function paymentSave(Request $request)
+    {
+        $request->validate(['paymentVoucher' => 'required|in:CASH,BANK']);
+
+        $isBank = $request->paymentVoucher === 'BANK';
+
+        $built = $this->buildPaymentData($request, $isBank);
+        if (isset($built['error'])) {
+            return response()->json(['status' => false, 'message' => $built['error']], 422);
+        }
+
+        $invoiceAvailable = $request->invoiceAvailable === 'Yes' ? 'Yes' : 'No';
+
+        Payment::create(array_merge($this->voucherBaseData($request, $isBank), $built['data'], [
+            'voucherType'      => $isBank ? 'BANK PAYMENT' : 'CASH PAYMENT',
+            'invoiceAvailable' => $invoiceAvailable,
+            'invoiceFile'      => $invoiceAvailable === 'Yes' && $request->hasFile('invoiceFile')
                 ? ImageUploader::store($request->file('invoiceFile'), 'upload/payments', 'invoice')
                 : null,
-            'verifyStatus'              => 'Pending',
+            'verifyStatus'     => 'Pending',
         ]));
 
         return response()->json(['success' => ($isBank ? 'Bank' : 'Cash') . ' payment added successfully.']);
     }
 
-    public function receiptSave(Request $request)
+    public function paymentEditData($encryptedId)
     {
         $companyId = Session::get('company_id');
         $branchId  = Session::get('branchId');
-        $isBank    = $request->receiptVoucher === 'BANK';
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        $p = Payment::where('id', $id)
+            ->where('companyId', $companyId)
+            ->where('branchId', $branchId)
+            ->whereIn('voucherType', ['CASH PAYMENT', 'BANK PAYMENT'])
+            ->where('delete', false)
+            ->first();
+
+        if (!$p) {
+            return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+        }
+        if ($p->verifyStatus !== 'Pending') {
+            return response()->json(['status' => false, 'message' => 'Only pending entry can be edited'], 422);
+        }
+
+        $fmt = fn ($d) => $d ? Carbon::parse($d)->format('d-m-Y') : '';
+
+        return response()->json([
+            'status' => true,
+            'data'   => [
+                'id'                  => $p->id,
+                'voucher'             => $p->voucherType === 'BANK PAYMENT' ? 'BANK' : 'CASH',
+                'managePayment'       => $p->managePayment ?: 'Manual',
+                'leadId'              => (int) $p->leadId,
+                'stocktransferId'     => (int) $p->stocktransferId,
+                'sparepartpurchaseId' => (int) $p->sparepartpurchaseId,
+                'accountId'           => $p->accountId,
+                'useraccountId'       => $p->useraccountId,
+                'unicode'             => $p->unicode,
+                'date'                => $fmt($p->date),
+                'amount'              => $p->amount,
+                'mode'                => $p->mode,
+                'chequeNo'            => $p->chequeNo,
+                'chequeDate'          => $fmt($p->chequeDate),
+                'chequeClearDate'     => $fmt($p->chequeClearDate),
+                'narration'           => $p->narration,
+                'paymentgroupId'      => $p->paymentgroupId,
+                'paymentProof'        => $p->paymentProof,
+                'invoiceAvailable'    => $p->invoiceAvailable ?: 'No',
+                'invoiceFile'         => $p->invoiceFile,
+            ],
+        ]);
+    }
+
+    public function paymentUpdate(Request $request, $encryptedId)
+    {
+        $companyId = Session::get('company_id');
+        $branchId  = Session::get('branchId');
+
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['status' => false, 'message' => 'Company year is closed'], 422);
+        }
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        return DB::transaction(function () use ($request, $id, $companyId, $branchId) {
+
+            // lockForUpdate: verify ke saath race na ho
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('branchId', $branchId)
+                ->whereIn('voucherType', ['CASH PAYMENT', 'BANK PAYMENT'])
+                ->where('delete', false)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+            }
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['status' => false, 'message' => 'Only pending entry can be edited'], 422);
+            }
+
+            // Cash/Bank type change nahi hota -> DB wali value use hogi (request ki nahi)
+            $isBank = $payment->voucherType === 'BANK PAYMENT';
+
+            $built = $this->buildPaymentData($request, $isBank, (int) $payment->id);
+            if (isset($built['error'])) {
+                return response()->json(['status' => false, 'message' => $built['error']], 422);
+            }
+
+            $data = array_merge($this->voucherUpdateData($request, $isBank), $built['data']);
+
+            // Invoice: nayi file aaye to replace, warna purani rahe
+            $invoiceAvailable = $request->invoiceAvailable === 'Yes' ? 'Yes' : 'No';
+            $data['invoiceAvailable'] = $invoiceAvailable;
+            if ($invoiceAvailable === 'Yes') {
+                $data['invoiceFile'] = $request->hasFile('invoiceFile')
+                    ? ImageUploader::store($request->file('invoiceFile'), 'upload/payments', 'invoice')
+                    : $payment->invoiceFile;
+            } else {
+                $data['invoiceFile'] = null;
+            }
+
+            // unicode, voucherType, paymentType, createdBy etc. same rahenge
+            $payment->update($data);
+
+            return response()->json(['success' => ($isBank ? 'Bank' : 'Cash') . ' payment updated successfully.']);
+        });
+    }
+
+    public function paymentDelete($encryptedId)
+    {
+        $companyId = Session::get('company_id');
+        $branchId  = Session::get('branchId');
+
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['status' => false, 'message' => 'Company year is closed'], 422);
+        }
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        return DB::transaction(function () use ($id, $companyId, $branchId) {
+
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('branchId', $branchId)
+                ->whereIn('voucherType', ['CASH PAYMENT', 'BANK PAYMENT'])
+                ->where('delete', false)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+            }
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['status' => false, 'message' => 'Only pending entry can be deleted'], 422);
+            }
+
+            // Pending me ledger update hua hi nahi, isliye sirf soft delete
+            $this->softDeletePayment($payment->id);
+
+            return response()->json(['success' => 'Payment deleted successfully.']);
+        });
+    }
+
+    /**
+     * Soft delete + kisne aur kab delete kiya wo store karta hai
+     */
+    private function softDeletePayment(int $paymentId): void
+    {
+        Payment::where('id', $paymentId)->update([
+            'delete'      => true,
+            'deletedBy'   => Session::get('branchId'),
+            'deletedType' => 'Branch',
+            'deleteTime'  => now(),
+        ]);
+    }
+
+    /**
+     * Add + Update dono ka common validation aur receipt columns
+     */
+    private function buildReceiptData(Request $request, bool $isBank, ?int $excludeId = null): array
+    {
+        $companyId = Session::get('company_id');
+        $branchId  = Session::get('branchId');
         $manage    = $request->managePayment;
         $isSales   = in_array($manage, ['Sales', 'Vehicle Sales', 'Spare Part Sales']);
 
         $request->validate($this->voucherRules($request, $isBank) + [
-            'receiptVoucher' => 'required|in:CASH,BANK',
-            'branchType'     => 'required|in:Main Branch,Branch',
-            'managePayment'  => 'required|in:Manual,Lead,Job Card,Sales,Vehicle Sales,Spare Part Sales',
-            'useraccountId'  => $isSales ? 'nullable' : 'required|integer',
-            'leadId'         => $manage === 'Lead' ? 'required|integer' : 'nullable',
-            'jobcardId'      => $manage === 'Job Card' ? 'required|integer' : 'nullable',
+            'managePayment' => 'required|in:Manual,Lead,Job Card,Sales,Vehicle Sales,Spare Part Sales',
+            'useraccountId' => $isSales ? 'nullable' : 'required|integer',
+            'leadId'        => $manage === 'Lead' ? 'required|integer' : 'nullable',
+            'jobcardId'     => $manage === 'Job Card' ? 'required|integer' : 'nullable',
         ]);
 
         $suffix = $isBank ? 'BR' : 'CR';
@@ -1336,34 +863,58 @@ class PaymentController extends Controller
             'Job Card' => 'J' . $suffix,
             default    => $suffix,
         };
+
         $useraccountId = $request->useraccountId;
         $dbManage      = $manage;
-        $salesCols     = [];
+
+        // sales link reset (type change hone par purani link hat jaye)
+        $salesCols = ['sparepartsalesId' => 0];
 
         if ($isSales) {
-            $link = $this->resolveSalesLink($request, $companyId, $branchId, $manage, $isBank ? 'bank' : 'cash');
+            $link = $this->resolveSalesLink($request, $companyId, $branchId, $manage, $isBank ? 'bank' : 'cash', $excludeId);
             if (isset($link['error'])) {
-                return response()->json(['status' => false, 'message' => $link['error']], 422);
+                return ['error' => $link['error']];
             }
-            $salesCols     = $link['cols'];
+            $salesCols     = array_merge($salesCols, $link['cols']);
             $useraccountId = $link['useraccountId'];
             $module        = $link['module'];
             $dbManage      = $link['managePayment'];
         }
 
-        // Main Branch = Pending (Super Admin verify karega), Branch = turant Verified + ledger update
-        $isOwn = $request->branchType === 'Branch';
-
-        $data = array_merge($this->voucherBaseData($request, $isBank), [
-            'branchType'                => $request->branchType,
-            'voucherType'               => $isBank ? 'BANK RECEIPT' : 'CASH RECEIPT',
+        // salesCols baad me merge (vehicle sales ka leadId yahi se aata hai)
+        return ['data' => array_merge([
             'paymentCollectedByModules' => $module,
             'managePayment'             => $dbManage,
             'useraccountId'             => $useraccountId,
             'leadId'                    => $manage === 'Lead' ? $request->leadId : 0,
             'jobcardId'                 => $manage === 'Job Card' ? $request->jobcardId : 0,
-            'verifyStatus'              => $isOwn ? 'Verified' : 'Pending',
-        ], $salesCols);
+        ], $salesCols)];
+    }
+
+    public function receiptSave(Request $request)
+    {
+        $companyId = Session::get('company_id');
+
+        $request->validate([
+            'receiptVoucher' => 'required|in:CASH,BANK',
+            'branchType'     => 'required|in:Main Branch,Branch',
+        ]);
+
+        $isBank = $request->receiptVoucher === 'BANK';
+
+        $built = $this->buildReceiptData($request, $isBank);
+        if (isset($built['error'])) {
+            return response()->json(['status' => false, 'message' => $built['error']], 422);
+        }
+
+        // Main Branch = Pending (Super Admin verify karega), Branch = turant Verified + ledger update
+        $isOwn = $request->branchType === 'Branch';
+
+        $data = array_merge($this->voucherBaseData($request, $isBank), $built['data'], [
+            'branchType'   => $request->branchType,
+            'voucherType'  => $isBank ? 'BANK RECEIPT' : 'CASH RECEIPT',
+            'verifyStatus' => $isOwn ? 'Verified' : 'Pending',
+        ]);
 
         DB::transaction(function () use ($data, $isOwn, $companyId) {
             Payment::create($data);
@@ -1379,350 +930,177 @@ class PaymentController extends Controller
         return response()->json(['success' => ($isBank ? 'Bank' : 'Cash') . ' receipt added successfully.']);
     }
 
-    public function cashReceiptSave(Request $request)
+    public function receiptEditData($encryptedId)
     {
         $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-        $companyyearId = Session::get('companyyearId');
-        $addType = Session::get('app_mode');
+        $branchId  = Session::get('branchId');
 
-        $voucherType = 'CASH RECEIPT';
-        $paymentCollectedByModules = 'CR';
-
-        // SAFE DATE PARSER
-        $parseDate = function($date) {
-            if (empty($date)) return null;
-            return \Carbon\Carbon::createFromFormat('d-m-Y', $date)->format('Y-m-d');
-        };
-
-        $request->validate([
-            'paymentProof' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
-        ], [
-            'paymentProof.mimes' => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
-            'paymentProof.max'   => 'File size must not exceed 10MB',
-        ]);
-
-        $managePayment = $request->managePayment;
-        if($managePayment == 'Lead'){
-            $paymentCollectedByModules = 'LCR';
-        }else if($managePayment == 'Job Card'){
-            $paymentCollectedByModules = 'JCR';
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
         }
 
-        $salesCols = [];
-        if (in_array($managePayment, ['Sales', 'Vehicle Sales', 'Spare Part Sales'])) {
-            $link = $this->resolveSalesLink($request, $companyId, $branchId, $managePayment, 'cash');
-            if (isset($link['error'])) {
-                return response()->json(['status' => false, 'message' => $link['error']], 422);
+        $p = Payment::where('id', $id)
+            ->where('companyId', $companyId)
+            ->where('branchId', $branchId)
+            ->whereIn('voucherType', ['CASH RECEIPT', 'BANK RECEIPT'])
+            ->where('delete', false)
+            ->first();
+
+        if (!$p) {
+            return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+        }
+        if ($p->verifyStatus !== 'Pending') {
+            return response()->json(['status' => false, 'message' => 'Only pending entry can be edited'], 422);
+        }
+
+        $fmt     = fn ($d) => $d ? Carbon::parse($d)->format('d-m-Y') : '';
+        $isMerge = $this->getPurchaseBillSerialType($companyId) === 'Common Series';
+
+        // Form ka radio + sales bill pehchano
+        $uiMode   = 'Manual';
+        $salesKey = null;
+        $salesRef = '';
+
+        if ($p->managePayment === 'Job Card') {
+            $uiMode = 'Job Card';
+        } elseif ((int) $p->sparepartsalesId > 0) {
+            $salesKey = 'sparepart';
+            $salesRef = 'sparepart:' . $p->sparepartsalesId;
+        } elseif ($p->managePayment === 'Lead' && (int) $p->leadId > 0) {
+            // Booking aur Vehicle Sales dono 'Lead' save hote hain -> invoice ho to Vehicle Sales
+            $hasInvoice = DB::table('booking')
+                ->where('leadId', $p->leadId)
+                ->where('delete', 0)
+                ->whereNotNull('invoiceNo')
+                ->where('invoiceNo', '!=', '')
+                ->exists();
+
+            if ($hasInvoice) {
+                $salesKey = 'vehicle';
+                $salesRef = 'vehicle:' . $p->leadId;
+            } else {
+                $uiMode = 'Lead';
             }
-            $salesCols = $link['cols'];
-            $request->merge(['useraccountId' => $link['useraccountId']]);
-            $paymentCollectedByModules = $link['module'];
-            $managePayment = $link['managePayment'];
         }
 
-        // Payment proof upload (image OR pdf — works as-is)
-        $proofPath = null;
-        if ($request->hasFile('paymentProof')) {
-            $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
+        if ($salesKey) {
+            $uiMode = $isMerge
+                ? 'Sales'
+                : ['vehicle' => 'Vehicle Sales', 'sparepart' => 'Spare Part Sales'][$salesKey];
         }
 
-        $branchType = $request->branchType;
-        if($branchType == 'Main Branch'){
-            $verifyStatus = 'Pending';
-        }else{
-            $verifyStatus = 'Verified';
-
-            $mainAccount = Useraccount::where('id', $request->accountId)->where('companyId', $companyId)->first();
-            $oppAccount  = Useraccount::where('id', $request->useraccountId)->where('companyId', $companyId)->first();
-            if ($mainAccount) $mainAccount->updateBalance($request->amount, 'DR');
-            if ($oppAccount)  $oppAccount->updateBalance($request->amount, 'CR');
-        }
-
-        payment::create(array_merge([
-            'companyId' => $companyId,
-            'companyyearId' => $companyyearId,
-            'branchId' => $branchId,
-            'branchType' => $branchType,
-            'addType' => $addType,
-            'date' => $parseDate($request->date),
-            'useraccountId' => $request->useraccountId,
-            'unicode' => $request->unicode,
-            'voucherType' => $voucherType,
-            'paymentCollectedByModules' => $paymentCollectedByModules,
-            'managePayment' => $managePayment,
-            'leadId' => $request->leadId ?: 0,
-            'jobcardId' => $request->jobcardId ?: 0,
-            'paymentType' => 'CASH',
-            'mode' => 'CASH',
-            'amount' => $request->amount,
-            'accountId' => $request->accountId,
-            'narration' => $request->narration,
-            'paymentgroupId' => $request->paymentgroupId ?: 0,
-            'paymentProof' => $proofPath,
-
-            'createdBy' => $branchId,
-            'createdType' => 'Branch',
-            'verifyStatus' => $verifyStatus,
-        ], $salesCols)); 
-
-        return response()->json(['success' => 'Cash receipt added successfully.']);
+        return response()->json([
+            'status' => true,
+            'data'   => [
+                'id'              => $p->id,
+                'voucher'         => $p->voucherType === 'BANK RECEIPT' ? 'BANK' : 'CASH',
+                'managePayment'   => $uiMode,
+                'leadId'          => (int) $p->leadId,
+                'jobcardId'       => (int) $p->jobcardId,
+                'salesRef'        => $salesRef,
+                'accountId'       => $p->accountId,
+                'useraccountId'   => $p->useraccountId,
+                'unicode'         => $p->unicode,
+                'date'            => $fmt($p->date),
+                'amount'          => $p->amount,
+                'mode'            => $p->mode,
+                'chequeNo'        => $p->chequeNo,
+                'chequeDate'      => $fmt($p->chequeDate),
+                'chequeClearDate' => $fmt($p->chequeClearDate),
+                'narration'       => $p->narration,
+                'paymentgroupId'  => $p->paymentgroupId,
+                'paymentProof'    => $p->paymentProof,
+            ],
+        ]);
     }
 
-    public function cashPaymentSave(Request $request)
+    public function receiptUpdate(Request $request, $encryptedId)
     {
         $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-        $companyyearId = Session::get('companyyearId');
-        $addType = Session::get('app_mode');
+        $branchId  = Session::get('branchId');
 
-        $voucherType = 'CASH PAYMENT';
-        $paymentCollectedByModules = 'CP';
-
-        // SAFE DATE PARSER
-        $parseDate = function($date) {
-            if (empty($date)) return null;
-            return \Carbon\Carbon::createFromFormat('d-m-Y', $date)->format('Y-m-d');
-        };
-
-        $request->validate([
-            'paymentProof' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
-            'invoiceFile'  => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
-        ], [
-            'paymentProof.mimes' => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
-            'paymentProof.max'   => 'File size must not exceed 10MB',
-            'invoiceFile.mimes'  => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
-            'invoiceFile.max'    => 'File size must not exceed 10MB',
-        ]);
-
-        $managePayment = $request->managePayment;
-        if($managePayment == 'Lead'){
-            $paymentCollectedByModules = 'LCP';
-        }else if($managePayment == 'Stock Transfer'){
-            $paymentCollectedByModules = 'STCP';
-        }else if($managePayment == 'Spare Part Purchase'){
-            $paymentCollectedByModules = 'SPCP';
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['status' => false, 'message' => 'Company year is closed'], 422);
         }
 
-        // Payment proof upload (image OR pdf — works as-is)
-        $proofPath = null;
-        if ($request->hasFile('paymentProof')) {
-            $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
         }
 
-        // Invoice
-        $invoiceAvailable = $request->invoiceAvailable === 'Yes' ? 'Yes' : 'No';
-        $invoicePath = null;
-        if ($invoiceAvailable === 'Yes' && $request->hasFile('invoiceFile')) {
-            $invoicePath = ImageUploader::store($request->file('invoiceFile'), 'upload/payments', 'invoice');
-        }
+        return DB::transaction(function () use ($request, $id, $companyId, $branchId) {
 
-        payment::create([
-            'companyId' => $companyId,
-            'companyyearId' => $companyyearId,
-            'branchId' => $branchId,
-            'addType' => $addType,
-            'date' => $parseDate($request->date),
-            'useraccountId' => $managePayment == 'Spare Part Purchase' ? 0 : $request->useraccountId,
-            'unicode' => $request->unicode,
-            'voucherType' => $voucherType,
-            'paymentCollectedByModules' => $paymentCollectedByModules,
-            'managePayment' => $managePayment,
-            'leadId' => $request->leadId ?: 0,
-            'stocktransferId' => $request->stocktransferId ?: 0,
-            'sparepartpurchaseId' => $request->sparepartpurchaseId ?: 0,
-            'paymentType' => 'CASH',
-            'mode' => 'CASH',
-            'amount' => $request->amount,
-            'accountId' => $request->accountId,
-            'narration' => $request->narration,
-            'paymentgroupId' => $request->paymentgroupId ?: 0,
-            'paymentProof' => $proofPath,
-            'invoiceAvailable' => $invoiceAvailable,
-            'invoiceFile' => $invoicePath,
+            // lockForUpdate: verify ke saath race na ho
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('branchId', $branchId)
+                ->whereIn('voucherType', ['CASH RECEIPT', 'BANK RECEIPT'])
+                ->where('delete', false)
+                ->lockForUpdate()
+                ->first();
 
-            'createdBy' => $branchId,
-            'createdType' => 'Branch',
-            'verifyStatus' => 'Pending',
-        ]);
-
-        return response()->json(['success' => 'Cash payment added successfully.']);
-    }
-
-    public function bankReceiptSave(Request $request)
-    {
-        $companyId = Session::get('company_id');
-        $branchId = Session::get('branchId');
-        $companyyearId = Session::get('companyyearId');
-        $addType = Session::get('app_mode');
-
-        $voucherType = 'BANK RECEIPT';
-        $paymentCollectedByModules = 'BR';
-
-        // SAFE DATE PARSER
-        $parseDate = function($date) {
-            if (empty($date)) return null;
-            return \Carbon\Carbon::createFromFormat('d-m-Y', $date)->format('Y-m-d');
-        };
-
-        $request->validate([
-            'paymentProof' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:5120',
-        ], [
-            'paymentProof.mimes' => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
-            'paymentProof.max'   => 'File size must not exceed 5MB',
-        ]);
-
-        $managePayment = $request->managePayment;
-        if($managePayment == 'Lead'){
-            $paymentCollectedByModules = 'LBR';
-        }else if($managePayment == 'Job Card'){
-            $paymentCollectedByModules = 'JBR';
-        }
-
-        $salesCols = [];
-        if (in_array($managePayment, ['Sales', 'Vehicle Sales', 'Spare Part Sales'])) {
-            $link = $this->resolveSalesLink($request, $companyId, $branchId, $managePayment, 'bank');
-            if (isset($link['error'])) {
-                return response()->json(['status' => false, 'message' => $link['error']], 422);
+            if (!$payment) {
+                return response()->json(['status' => false, 'message' => 'Record not found'], 404);
             }
-            $salesCols = $link['cols'];
-            $request->merge(['useraccountId' => $link['useraccountId']]);
-            $paymentCollectedByModules = $link['module'];
-            $managePayment = $link['managePayment'];
-        }
-                
-        $branchType = $request->branchType;
-        if($branchType == 'Main Branch'){
-            $verifyStatus = 'Pending';
-        }else{
-            $verifyStatus = 'Verified';
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['status' => false, 'message' => 'Only pending entry can be edited'], 422);
+            }
 
-            $mainAccount = Useraccount::where('id', $request->accountId)->where('companyId', $companyId)->first();
-            $oppAccount  = Useraccount::where('id', $request->useraccountId)->where('companyId', $companyId)->first();
-            if ($mainAccount) $mainAccount->updateBalance($request->amount, 'DR');
-            if ($oppAccount)  $oppAccount->updateBalance($request->amount, 'CR');
-        }
+            // Cash/Bank type change nahi hota -> DB wali value use hogi
+            $isBank = $payment->voucherType === 'BANK RECEIPT';
 
-        // Payment proof upload (image OR pdf — works as-is)
-        $proofPath = null;
-        if ($request->hasFile('paymentProof')) {
-            $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
-        }
+            $built = $this->buildReceiptData($request, $isBank, (int) $payment->id);
+            if (isset($built['error'])) {
+                return response()->json(['status' => false, 'message' => $built['error']], 422);
+            }
 
-        payment::create(array_merge([
-            'companyId' => $companyId,
-            'companyyearId' => $companyyearId,
-            'branchId' => $branchId,
-            'branchType' => $branchType,
-            'addType' => $addType,
-            'date' => $parseDate($request->date),
-            'useraccountId' => $request->useraccountId,
-            'unicode' => $request->unicode,
-            'voucherType' => $voucherType,
-            'paymentCollectedByModules' => $paymentCollectedByModules,
-            'managePayment' => $managePayment,
-            'leadId' => $request->leadId ?: 0,
-            'jobcardId' => $request->jobcardId ?: 0,
-            'paymentType' => 'BANK',
-            'amount' => $request->amount,
-            'accountId' => $request->accountId,
-            'narration' => $request->narration,
-            'mode' => $request->mode,
-            'chequeNo' => $request->chequeNo,
-            'chequeDate' => $parseDate($request->chequeDate),
-            'chequeClearDate' => $parseDate($request->chequeClearDate),
-            'paymentgroupId' => $request->paymentgroupId ?: 0,
-            'paymentProof' => $proofPath,
+            // unicode, voucherType, paymentType, branchType, createdBy etc. same rahenge
+            $payment->update(array_merge($this->voucherUpdateData($request, $isBank), $built['data']));
 
-            'createdBy' => $branchId,
-            'createdType' => 'Branch',
-            'verifyStatus' => $verifyStatus,
-        ], $salesCols)); 
-
-        return response()->json(['success' => 'Bank receipt added successfully.']);
+            return response()->json(['success' => ($isBank ? 'Bank' : 'Cash') . ' receipt updated successfully.']);
+        });
     }
 
-    public function bankPaymentSave(Request $request)
+    public function receiptDelete($encryptedId)
     {
         $companyId = Session::get('company_id');
-        $companyyearId = Session::get('companyyearId');
-        $branchId = Session::get('branchId');
-        $addType = Session::get('app_mode');
+        $branchId  = Session::get('branchId');
 
-        $voucherType = 'BANK PAYMENT';
-        $paymentCollectedByModules = 'BP';
-
-        // SAFE DATE PARSER
-        $parseDate = function($date) {
-            if (empty($date)) return null;
-            return \Carbon\Carbon::createFromFormat('d-m-Y', $date)->format('Y-m-d');
-        };
-
-        $request->validate([
-            'paymentProof' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
-            'invoiceFile'  => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
-        ], [
-            'paymentProof.mimes' => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
-            'paymentProof.max'   => 'File size must not exceed 10MB',
-            'invoiceFile.mimes'  => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
-            'invoiceFile.max'    => 'File size must not exceed 10MB',
-        ]);
-
-        $managePayment = $request->managePayment;
-        if($managePayment == 'Lead'){
-            $paymentCollectedByModules = 'LBP';
-        }else if($managePayment == 'Stock Transfer'){
-            $paymentCollectedByModules = 'STBP';
-        }else if($managePayment == 'Spare Part Purchase'){
-            $paymentCollectedByModules = 'SPBP';
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['status' => false, 'message' => 'Company year is closed'], 422);
         }
 
-        // Payment proof upload (image OR pdf — works as-is)
-        $proofPath = null;
-        if ($request->hasFile('paymentProof')) {
-            $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
         }
 
-        // Invoice
-        $invoiceAvailable = $request->invoiceAvailable === 'Yes' ? 'Yes' : 'No';
-        $invoicePath = null;
-        if ($invoiceAvailable === 'Yes' && $request->hasFile('invoiceFile')) {
-            $invoicePath = ImageUploader::store($request->file('invoiceFile'), 'upload/payments', 'invoice');
-        }
+        return DB::transaction(function () use ($id, $companyId, $branchId) {
 
-        payment::create([
-            'companyId' => $companyId,
-            'companyyearId' => $companyyearId,
-            'branchId' => $branchId,
-            'addType' => $addType,
-            'date' => $parseDate($request->date),
-            'useraccountId' => $managePayment == 'Spare Part Purchase' ? 0 : $request->useraccountId,
-            'unicode' => $request->unicode,
-            'voucherType' => $voucherType,
-            'paymentCollectedByModules' => $paymentCollectedByModules,
-            'managePayment' => $managePayment,
-            'leadId' => $request->leadId ?: 0,
-            'stocktransferId' => $request->stocktransferId ?: 0,
-            'sparepartpurchaseId' => $request->sparepartpurchaseId ?: 0,
-            'paymentType' => 'BANK',
-            'amount' => $request->amount,
-            'accountId' => $request->accountId,
-            'narration' => $request->narration,
-            'mode' => $request->mode,
-            'chequeNo' => $request->chequeNo,
-            'chequeDate' => $parseDate($request->chequeDate),
-            'chequeClearDate' => $parseDate($request->chequeClearDate),
-            'paymentgroupId' => $request->paymentgroupId ?: 0,
-            'paymentProof' => $proofPath,
-            'invoiceAvailable' => $invoiceAvailable,
-            'invoiceFile' => $invoicePath,
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('branchId', $branchId)
+                ->whereIn('voucherType', ['CASH RECEIPT', 'BANK RECEIPT'])
+                ->where('delete', false)
+                ->lockForUpdate()
+                ->first();
 
-            'createdBy' => $branchId,
-            'createdType' => 'Branch',
-            'verifyStatus' => 'Pending',
-        ]);
+            if (!$payment) {
+                return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+            }
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['status' => false, 'message' => 'Only pending entry can be deleted'], 422);
+            }
 
-        return response()->json(['success' => 'Bank payment added successfully.']);
+            // Pending me ledger update hua hi nahi, isliye sirf soft delete
+            $this->softDeletePayment($payment->id);
+
+            return response()->json(['success' => 'Receipt deleted successfully.']);
+        });
     }
 
     public function contraSave(Request $request)
@@ -2990,7 +2368,7 @@ class PaymentController extends Controller
     }
 
     // [billId => receivedAmount] (Cash/Bank Receipt, rejected chhod ke)
-    private function salesPaidMap($companyId, $payCol)
+    private function salesPaidMap($companyId, $payCol, ?int $excludeId = null)
     {
         return DB::table('payment')
             ->where('companyId', $companyId)
@@ -2998,6 +2376,7 @@ class PaymentController extends Controller
             ->whereIn('voucherType', ['CASH RECEIPT', 'BANK RECEIPT'])
             ->whereIn('verifyStatus', ['Pending', 'Verified'])
             ->where($payCol, '>', 0)
+            ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
             ->groupBy($payCol)
             ->selectRaw("{$payCol} as refId, SUM(amount) as paid")
             ->pluck('paid', 'refId');
@@ -3048,8 +2427,10 @@ class PaymentController extends Controller
         $typeLabel = ['vehicle' => 'Vehicle', 'sparepart' => 'Spare Part'];
         $list = [];
 
+        $excludeId = (int) $request->input('excludePaymentId', 0) ?: null;   // NEW
+
         foreach ($keys as $key) {
-            $paid  = $this->salesPaidMap($companyId, $sources[$key]['payCol']);
+            $paid  = $this->salesPaidMap($companyId, $sources[$key]['payCol'], $excludeId);   // CHANGED
             $bills = $this->salesBillQuery($companyId, $branchId, $key)->orderBy('id', 'desc')->get();
 
             foreach ($bills as $b) {
@@ -3071,7 +2452,7 @@ class PaymentController extends Controller
         return response()->json($list);
     }
 
-    private function resolveSalesLink(Request $request, $companyId, $branchId, $managePayment, $mode): array
+    private function resolveSalesLink(Request $request, $companyId, $branchId, $managePayment, $mode, ?int $excludeId = null): array
     {
         $sources = $this->salesSources();
         $isMerge = $this->getPurchaseBillSerialType($companyId) === 'Common Series';
@@ -3096,7 +2477,7 @@ class PaymentController extends Controller
             ->first();
         if (!$bill) return ['error' => 'Sales bill not found.'];
 
-        $paid    = (float) ($this->salesPaidMap($companyId, $cfg['payCol'])[$billId] ?? 0);
+        $paid    = (float) ($this->salesPaidMap($companyId, $cfg['payCol'], $excludeId)[$billId] ?? 0);
         $pending = round((float) $bill->total - $paid, 2);
 
         if ((float) $request->amount > $pending + 0.005) {

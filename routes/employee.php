@@ -704,6 +704,9 @@ Route::middleware([
                 Route::get('payment-rejected', [AccountantPaymentController::class, 'paymentRejectedView'])->name('payment-rejected');
                 Route::get('payment-rejected/data', [AccountantPaymentController::class, 'paymentRejectedData'])->name('payment-rejected.data');
 
+                Route::get('payment-deleted', [AccountantPaymentController::class, 'paymentDeletedView'])->name('payment-deleted');
+                Route::get('payment-deleted/data', [AccountantPaymentController::class, 'paymentDeletedData'])->name('payment-deleted.data');
+
                 // ladger report
                 Route::get('/ladger-report', [AccountantLadgerController::class, 'index'])->name('ladger.index');
                 Route::get('/ladger-report-data', [AccountantLadgerController::class, 'getData'])->name('ladger.data');

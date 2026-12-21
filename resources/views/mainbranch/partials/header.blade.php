@@ -834,6 +834,7 @@
                             <li><span class="submenu-line"></span><a href="{{ route('main-branch.payment-pending') }}">Pending</a></li>
                             <li><span class="submenu-line"></span><a href="{{ route('main-branch.payment-approval') }}">Approval</a></li>
                             <li><span class="submenu-line"></span><a href="{{ route('main-branch.payment-rejected') }}">Rejected</a></li>
+                            <li><span class="submenu-line"></span><a href="{{ route('main-branch.payment-deleted') }}">Deleted</a></li>
                         </ul>
                     </li>
 

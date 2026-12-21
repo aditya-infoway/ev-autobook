@@ -103,6 +103,8 @@
     <form id="addReceiptForm" enctype="multipart/form-data" autocomplete="off"
           class="d-flex flex-column flex-grow-1" style="min-height:0;">
         @csrf
+
+        <input type="hidden" id="editReceiptRealId">
         <div class="offcanvas-body">
             <div class="row">
                 <div class="col-md-12 mb-3">
@@ -279,6 +281,7 @@
                     <label class="form-label">Payment Proof</label>
                     <input type="file" class="form-control" name="paymentProof" id="paymentProof" accept="image/*,application/pdf">
                     <div id="add-paymentProof-error" class="invalid-feedback d-none"></div>
+                    <div id="currentProofLink" class="mt-1 d-none"></div>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Narration</label>
@@ -425,6 +428,8 @@ $(function () {
     const esc = (v) => $('<div>').text(v ?? '').html();
     const fileUrl = (p) => ASSET_BASE + String(p).replace(/^\/+/, '');
     const currentVoucher = () => $('input[name="receiptVoucher"]:checked').val();
+    let editId = null;   // null = Add mode, otherwise encrypted id
+    const IS_CLOSED = @json($isClosed);
 
     /* ───────── Select2 ───────── */
     function initSelect2(selector, parent, extra) {
@@ -460,7 +465,8 @@ $(function () {
         const isBank = type === 'BANK';
         const label = isBank ? 'Bank' : 'Cash';
 
-        $('#addReceiptTitle, #addReceiptSubmit').text(`Add ${label} Receipt`);
+        $('#addReceiptTitle').text(`${editId ? 'Edit' : 'Add'} ${label} Receipt`);
+        $('#addReceiptSubmit').text(`${editId ? 'Update' : 'Add'} ${label} Receipt`);
         $('#accountLabel').text(`${label} Account`);
         fillSelect('#accountId', ACCOUNTS[type], 'accountName', `Select ${label} Account`);
 
@@ -478,6 +484,7 @@ $(function () {
     }
 
     function loadUnicode() {
+        if (editId) return;
         const type = currentVoucher();
         $('#unicode').val('');
         const url = "{{ route('main-branch.cash-receipt.unicode', ':type') }}".replace(':type', encodeURIComponent(type + ' RECEIPT'));
@@ -527,32 +534,42 @@ $(function () {
 
     /* ───────── Manual / Booking / Job Card / Sales ───────── */
     const SALES_TYPE_MAP = { 'Sales': 'all', 'Vehicle Sales': 'vehicle', 'Direct Sales': 'direct', 'Spare Part Sales': 'sparepart' };
+    const isSalesMode = (mode) => Object.prototype.hasOwnProperty.call(SALES_TYPE_MAP, mode);
 
-    $('input[name="managePayment"]').on('change', function () {
-        const mode = $(this).val();
-        const isSales = Object.prototype.hasOwnProperty.call(SALES_TYPE_MAP, mode);
-
+    function applyManageMode(mode) {
         $('#leadIdDiv').toggleClass('d-none', mode !== 'Lead');
         $('#jobcardIdDiv').toggleClass('d-none', mode !== 'Job Card');
-        $('#salesIdDiv').toggleClass('d-none', !isSales);
+        $('#salesIdDiv').toggleClass('d-none', !isSalesMode(mode));
         $('#leadId, #jobcardId').val('').trigger('change');
         $('#salesRef').html('<option value="">Select Sales Bill</option>').trigger('change.select2');
         removeSelect2ReadOnly('#useraccountId');
         $('#useraccountId').val('').trigger('change');
         $('#amount').val('');
+    }
 
-        if (!isSales) return;
+    function loadSalesBills(mode, selected, onDone) {
+        $.getJSON("{{ route('main-branch.payment.sales-bills') }}", {
+            type: SALES_TYPE_MAP[mode],
+            excludePaymentId: editId ? ($('#editReceiptRealId').val() || '') : ''
+        })
+        .done(function (list) {
+            if ($('input[name="managePayment"]:checked').val() !== mode) return;
+            let html = '<option value="">Select Sales Bill</option>';
+            (list || []).forEach((b) => {
+                html += `<option value="${b.value}" data-useraccount="${b.useraccountId}" data-pending="${b.pending}">${esc(b.label)}</option>`;
+            });
+            $('#salesRef').html(html);
+            if (selected) $('#salesRef').val(selected);
+            $('#salesRef').trigger('change.select2');
+            if (onDone) onDone();
+        })
+        .fail(() => toastr.error('Failed to load sales bills'));
+    }
 
-        $.getJSON("{{ route('main-branch.payment.sales-bills') }}", { type: SALES_TYPE_MAP[mode] })
-            .done(function (list) {
-                if ($('input[name="managePayment"]:checked').val() !== mode) return;
-                let html = '<option value="">Select Sales Bill</option>';
-                (list || []).forEach((b) => {
-                    html += `<option value="${b.value}" data-useraccount="${b.useraccountId}" data-pending="${b.pending}">${esc(b.label)}</option>`;
-                });
-                $('#salesRef').html(html).trigger('change.select2');
-            })
-            .fail(() => toastr.error('Failed to load sales bills'));
+    $('input[name="managePayment"]').on('change', function () {
+        const mode = $(this).val();
+        applyManageMode(mode);
+        if (isSalesMode(mode)) loadSalesBills(mode);
     });
 
     $('#salesRef').on('change', function () {
@@ -635,7 +652,14 @@ $(function () {
                 data: null, orderable: false, searchable: false, className: 'text-center action-table-data',
                 render: (data, type, row) => {
                     const url = "{{ route('main-branch.voucher.preview', ':id') }}".replace(':id', row.encrypted_id);
-                    return `<div class="edit-delete-action"><a class="p-2 print-btn" href="${url}" target="_blank"><i data-feather="printer"></i></a></div>`;
+                    let btns = '';
+
+                    if (!IS_CLOSED && row.canModify) {
+                        btns += `<a class="p-2 edit-receipt-btn me-1" href="javascript:void(0);" data-id="${row.encrypted_id}" title="Edit"><i data-feather="edit"></i></a>`;
+                        btns += `<a class="p-2 delete-receipt-btn me-1 text-danger" href="javascript:void(0);" data-id="${row.encrypted_id}" title="Delete"><i data-feather="trash-2"></i></a>`;
+                    }
+
+                    return `<div class="edit-delete-action">${btns}<a class="p-2 print-btn" href="${url}" target="_blank"><i data-feather="printer"></i></a></div>`;
                 }
             }
         ],
@@ -667,7 +691,11 @@ $(function () {
 
     /* ───────── Save ───────── */
     function resetAddForm(form) {
-        form.reset();                       // type wapas Cash (default)
+        form.reset();
+        editId = null;
+        $('#editReceiptRealId').val('');
+        $('input[name="receiptVoucher"]').prop('disabled', false);
+        $('#currentProofLink').addClass('d-none').empty();
         $('#date').val(today);
         $('#leadIdDiv, #jobcardIdDiv, #salesIdDiv').addClass('d-none');
         $('#salesRef').html('<option value="">Select Sales Bill</option>').trigger('change.select2');
@@ -678,6 +706,11 @@ $(function () {
         $(form).find('[id^="add-"][id$="-error"]').addClass('d-none').text('');
         setVoucherType();
     }
+
+    // "Add Receipt" button dabane par edit mode se bahar aao
+    $('.page-btn a[data-bs-target="#add-receipt"]').on('click', function () {
+        if (editId) resetAddForm($('#addReceiptForm')[0]);
+    });
 
     function showServerErrors(errs) {
         Object.keys(errs).forEach(function (k) {
@@ -735,8 +768,13 @@ $(function () {
         unhighlight: unhighlight,
         submitHandler: function (form, event) {
             event.preventDefault();
+
+            const url = editId
+                ? "{{ route('main-branch.receipt.update', ':id') }}".replace(':id', encodeURIComponent(editId))
+                : "{{ route('main-branch.receipt.store') }}";
+
             $.ajax({
-                url: "{{ route('main-branch.receipt.store') }}",
+                url: url,
                 method: 'POST',
                 data: new FormData(form),
                 contentType: false,
@@ -754,6 +792,95 @@ $(function () {
                 },
                 complete: () => $('#addReceiptSubmit').prop('disabled', false)
             });
+        }
+    });
+
+    /* ───────── Edit (Pending only) ───────── */
+    $(document).on('click', '.edit-receipt-btn', function () {
+        const enc = $(this).data('id');
+        const url = "{{ route('main-branch.receipt.edit-data', ':id') }}".replace(':id', encodeURIComponent(enc));
+
+        $.getJSON(url)
+            .done(function (res) {
+                if (!res.status) return toastr.error(res.message || 'Unable to load');
+                const r = res.data;
+                const form = $('#addReceiptForm')[0];
+
+                resetAddForm(form);
+                editId = enc;
+                $('#editReceiptRealId').val(r.id);
+
+                // Cash/Bank fix: select karke disable
+                $('input[name="receiptVoucher"]').prop('checked', false)
+                    .filter(`[value="${r.voucher}"]`).prop('checked', true);
+                $('input[name="receiptVoucher"]').prop('disabled', true);
+                setVoucherType();
+
+                $('#unicode').val(r.unicode);
+                $('#date').val(r.date);
+                $('#accountId').val(String(r.accountId)).trigger('change.select2');
+                $('#paymentgroupId').val(r.paymentgroupId && r.paymentgroupId != 0 ? String(r.paymentgroupId) : '').trigger('change.select2');
+                $('#narration').val(r.narration || '');
+
+                // Bank fields
+                if (r.voucher === 'BANK') {
+                    $(`input[name="mode"][value="${r.mode}"]`).prop('checked', true);
+                    toggleCheque();
+                    $('#chequeNo').val(r.chequeNo || '');
+                    $('#chequeDate').val(r.chequeDate || '');
+                    $('#chequeClearDate').val(r.chequeClearDate || '');
+                }
+
+                // Existing proof
+                if (r.paymentProof) {
+                    $('#currentProofLink').removeClass('d-none')
+                        .html(`<a href="${fileUrl(r.paymentProof)}" target="_blank" rel="noopener">View current proof</a> <small class="text-muted">(Selecting a new file will replace the current proof.)</small>`);
+                }
+
+                // Manual / Booking / Job Card / Sales
+                const mode = r.managePayment;
+                $(`input[name="managePayment"][value="${mode}"]`).prop('checked', true);
+                applyManageMode(mode);
+
+                const fillParty = () => {
+                    removeSelect2ReadOnly('#useraccountId');
+                    $('#useraccountId').val(String(r.useraccountId)).trigger('change');
+                    if (mode !== 'Manual') makeSelect2ReadOnly('#useraccountId');
+                    $('#amount').val(r.amount);   // pending se override hone se bachao
+                };
+
+                if (isSalesMode(mode)) {
+                    loadSalesBills(mode, r.salesRef, fillParty);
+                } else {
+                    if (mode === 'Lead')     $('#leadId').val(String(r.leadId)).trigger('change.select2');
+                    if (mode === 'Job Card') $('#jobcardId').val(String(r.jobcardId)).trigger('change.select2');
+                    fillParty();
+                }
+
+                showOffcanvas('add-receipt');
+            })
+            .fail((xhr) => toastr.error(xhr.responseJSON?.message || 'Unable to load details'));
+    });
+
+    /* ───────── Delete (Pending only) ───────── */
+    $(document).on('click', '.delete-receipt-btn', function () {
+        const enc = $(this).data('id');
+        const url = "{{ route('main-branch.receipt.delete', ':id') }}".replace(':id', encodeURIComponent(enc));
+
+        const doDelete = () => $.post(url)
+            .done((res) => { table.ajax.reload(null, false); toastr.success(res.success || 'Deleted'); })
+            .fail((xhr) => toastr.error(xhr.responseJSON?.message || 'Delete failed'));
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Delete this receipt?',
+                text: 'Ye entry delete ho jayegi.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete'
+            }).then((r) => { if (r.isConfirmed) doDelete(); });
+        } else if (confirm('Delete this receipt?')) {
+            doDelete();
         }
     });
 

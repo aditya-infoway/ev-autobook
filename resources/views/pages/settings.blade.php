@@ -243,6 +243,19 @@
                                                         </div>
                                                     </div>
                                                 </div>
+                                                <div class="col-md-12 mt-3">
+                                                    <label class="form-label">Allow Quotation Edit After Booking?</label>
+                                                    <div class="d-flex flex-wrap gap-3">
+                                                        <div class="form-check me-3">
+                                                            <input class="form-check-input" type="radio" id="quotationEditYes" name="allowQuotationEditAfterBooking" value="Yes" {{ ($usercompany->allowQuotationEditAfterBooking ?? 'No') === 'Yes' ? 'checked' : '' }}>
+                                                            <label class="form-check-label fw-semibold" for="quotationEditYes">Yes</label>
+                                                        </div>
+                                                        <div class="form-check me-3">
+                                                            <input class="form-check-input" type="radio" id="quotationEditNo" name="allowQuotationEditAfterBooking" value="No" {{ ($usercompany->allowQuotationEditAfterBooking ?? 'No') === 'No' ? 'checked' : '' }}>
+                                                            <label class="form-check-label fw-semibold" for="quotationEditNo">No</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -503,6 +516,24 @@ $(document).ready(function () {
             },
             error: function () {
                 alert('Something went wrong!');
+            }
+        });
+    });
+
+    $(document).on('change', 'input[name="allowQuotationEditAfterBooking"]', function () {
+
+        $.ajax({
+            url: "{{ route('settings-quotation-edit-after-booking') }}",
+            type: "POST",
+            data: {
+                _token: "{{ csrf_token() }}",
+                allowQuotationEditAfterBooking: $(this).val()
+            },
+            success: function () {
+                toastr.success('Quotation edit setting changed successfully');
+            },
+            error: function () {
+                toastr.error('Something went wrong!');
             }
         });
     });

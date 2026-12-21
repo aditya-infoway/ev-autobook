@@ -151,4 +151,19 @@ class SettingsController extends Controller
         return response()->json(['success' => true]);
     }
 
+    public function updateQuotationEditAfterBooking(Request $request)
+    {
+        $request->validate([
+            'allowQuotationEditAfterBooking' => 'required|in:Yes,No',
+        ]);
+
+        $companyId = Session::get('companyId');
+
+        UserCompany::where('companyId', $companyId)->update([
+            'allowQuotationEditAfterBooking' => $request->allowQuotationEditAfterBooking
+        ]);
+
+        return response()->json(['success' => true]);
+    }
+
 }

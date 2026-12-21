@@ -828,6 +828,7 @@
                             <li><span class="submenu-line"></span><a href="{{ route('payment-pending') }}">Pending</a></li>
                             <li><span class="submenu-line"></span><a href="{{ route('payment-approval') }}">Approval</a></li>
                             <li><span class="submenu-line"></span><a href="{{ route('payment-rejected') }}">Rejected</a></li>
+                            <li><span class="submenu-line"></span><a href="{{ route('payment-deleted') }}">Deleted</a></li>
                         </ul>
                     </li>
 

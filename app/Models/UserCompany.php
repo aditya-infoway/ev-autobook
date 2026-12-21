@@ -15,8 +15,8 @@ class UserCompany extends Model
         'website','dateFormat','GSTNo','VATNo','panNoOrPin','TANNo','cin','DLNo1','DLNo2',
         'dealsIn','accountNumber','accountHolderName','bankName','ifscCode','termsCondition',
         'quotationMessage','docketMessage','dealerCode','dealerLocation','exChangeMarketPrice',
-        'grnStatus','quotationSetting','chassisApprovalSetting','documentInfoSetting',
-        'grnApprovalSetting','advancedLeadSetting','vehicleImages','emailMessageSetting',
+        'grnStatus','quotationSetting','allowQuotationEditAfterBooking','chassisApprovalSetting',
+        'documentInfoSetting','grnApprovalSetting','advancedLeadSetting','vehicleImages','emailMessageSetting',
         'quotationTerms','deliveryChallanTerms','directSalesTerms','salesTerms','stockTransferTerms',
         'serviceReminderDays','created','updated','delete'
     ];

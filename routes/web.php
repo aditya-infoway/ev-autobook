@@ -369,6 +369,9 @@ Route::middleware([
             Route::get('payment-rejected', [PaymentController::class, 'paymentRejectedView'])->name('payment-rejected');
             Route::get('payment-rejected/data', [PaymentController::class, 'paymentRejectedData'])->name('payment-rejected.data');
 
+            Route::get('payment-deleted', [PaymentController::class, 'paymentDeletedView'])->name('payment-deleted');
+            Route::get('payment-deleted/data', [PaymentController::class, 'paymentDeletedData'])->name('payment-deleted.data');
+
             Route::view('/comming-soon', 'pages.comming_soon')->name('comming-soon');
 
             // sales
@@ -418,6 +421,7 @@ Route::middleware([
                 Route::post('/settings/email-message', [SettingsController::class, 'updateEmailMessageSetting'])->name('settings-email-message');
                 Route::post('/settings/service-reminder-days', [SettingsController::class, 'updateServiceReminderDays'])->name('settings-service-reminder-days');
                 Route::post('/settings/terms-condition', [SettingsController::class, 'updateTermsCondition'])->name('settings-terms-condition');
+                Route::post('/settings/quotation-edit-after-booking', [SettingsController::class, 'updateQuotationEditAfterBooking'])->name('settings-quotation-edit-after-booking');
 
                 // scheme tpye
                 Route::get('/scheme-type', [SchemetypeController::class, 'index'])->name('scheme-type.index');
