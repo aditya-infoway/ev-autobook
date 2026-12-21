@@ -125,93 +125,93 @@ class ShiftController extends Controller
     }
 
     public function edit($id)
-{
-    $companyId = Session::get('companyId');
+    {
+        $companyId = Session::get('companyId');
 
-    if (!$companyId) {
+        if (!$companyId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unauthenticated'
+            ], 401);
+        }
+
+        $shift = Shift::where('id', $id)
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->first();
+
+        if (!$shift) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Shift not found.'
+            ], 404);
+        }
+
         return response()->json([
-            'status' => false,
-            'message' => 'Unauthenticated'
-        ], 401);
+            'status' => true,
+            'data' => $shift
+        ]);
     }
 
-    $shift = Shift::where('id', $id)
-        ->where('companyId', $companyId)
-        ->where('delete', 0)
-        ->first();
+    public function update(Request $request, $id)
+    {
+        $companyId = Session::get('companyId');
 
-    if (!$shift) {
+        if (!$companyId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unauthenticated'
+            ], 401);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'shiftCode' => 'nullable|string|max:50',
+            'shiftName' => 'required|string|max:150',
+            'shiftStartTime' => 'required|date_format:H:i',
+            'shiftEndTime' => 'required|date_format:H:i',
+            'breakStart' => 'nullable|date_format:H:i',
+            'breakEnd' => 'nullable|date_format:H:i',
+            'totalWorkingHours' => 'required|numeric|min:0',
+            'graceTime' => 'required|integer|min:0',
+            'shiftType' => 'required|in:Fixed,Flexible',
+            'status' => 'required|in:0,1',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $shift = Shift::where('id', $id)
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->first();
+
+        if (!$shift) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Shift not found.'
+            ], 404);
+        }
+
+        $shift->shiftCode = $request->shiftCode;
+        $shift->shiftName = $request->shiftName;
+        $shift->shiftStartTime = $request->shiftStartTime;
+        $shift->shiftEndTime = $request->shiftEndTime;
+        $shift->breakStart = $request->breakStart;
+        $shift->breakEnd = $request->breakEnd;
+        $shift->totalWorkingHours = $request->totalWorkingHours;
+        $shift->graceTime = $request->graceTime;
+        $shift->shiftType = $request->shiftType;
+        $shift->status = $request->status;
+
+        $shift->save();
+
         return response()->json([
-            'status' => false,
-            'message' => 'Shift not found.'
-        ], 404);
+            'status' => true,
+            'message' => 'Shift updated successfully.'
+        ]);
     }
-
-    return response()->json([
-        'status' => true,
-        'data' => $shift
-    ]);
-}
-
-public function update(Request $request, $id)
-{
-    $companyId = Session::get('companyId');
-
-    if (!$companyId) {
-        return response()->json([
-            'status' => false,
-            'message' => 'Unauthenticated'
-        ], 401);
-    }
-
-    $validator = Validator::make($request->all(), [
-        'shiftCode' => 'nullable|string|max:50',
-        'shiftName' => 'required|string|max:150',
-        'shiftStartTime' => 'required|date_format:H:i',
-        'shiftEndTime' => 'required|date_format:H:i',
-        'breakStart' => 'nullable|date_format:H:i',
-        'breakEnd' => 'nullable|date_format:H:i',
-        'totalWorkingHours' => 'required|numeric|min:0',
-        'graceTime' => 'required|integer|min:0',
-        'shiftType' => 'required|in:Fixed,Flexible',
-        'status' => 'required|in:0,1',
-    ]);
-
-    if ($validator->fails()) {
-        return response()->json([
-            'status' => false,
-            'errors' => $validator->errors()
-        ], 422);
-    }
-
-    $shift = Shift::where('id', $id)
-        ->where('companyId', $companyId)
-        ->where('delete', 0)
-        ->first();
-
-    if (!$shift) {
-        return response()->json([
-            'status' => false,
-            'message' => 'Shift not found.'
-        ], 404);
-    }
-
-    $shift->shiftCode = $request->shiftCode;
-    $shift->shiftName = $request->shiftName;
-    $shift->shiftStartTime = $request->shiftStartTime;
-    $shift->shiftEndTime = $request->shiftEndTime;
-    $shift->breakStart = $request->breakStart;
-    $shift->breakEnd = $request->breakEnd;
-    $shift->totalWorkingHours = $request->totalWorkingHours;
-    $shift->graceTime = $request->graceTime;
-    $shift->shiftType = $request->shiftType;
-    $shift->status = $request->status;
-
-    $shift->save();
-
-    return response()->json([
-        'status' => true,
-        'message' => 'Shift updated successfully.'
-    ]);
-}
 }

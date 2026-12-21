@@ -4,9 +4,9 @@
 @section('content')
     <style>
         /* ==========================================
-               ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
-               CSS ONLY - Existing functionality unchanged
-            ========================================== */
+                                               ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
+                                               CSS ONLY - Existing functionality unchanged
+                                            ========================================== */
 
         .att-wrap {
             display: flex;
@@ -233,6 +233,24 @@
             border-color: #c5d8ff;
         }
 
+        .att-day-head .badge-status.weekoff {
+            color: #7c3aed;
+            background: #f3e8ff;
+            border: 1px solid #ddd6fe;
+        }
+
+        .att-day-head .badge-status.upcoming {
+            color: #64748b;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+        }
+
+        .att-day-head .badge-status.notcheckedin {
+            color: #b45309;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+        }
+
 
         /* Attendance card body */
         .att-day-body {
@@ -381,14 +399,26 @@
             border-radius: 10px;
         }
 
-        .att-times {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 5px;
-            font-size: 12px;
-            color: #64748b;
-            margin-top: 9px;
+        /* Check In / Check Out Time Colors */
+        .att-times span:first-child {
+            color: #059669;
+            background: #ecfdf5;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        .att-times span:last-child {
+            color: #eb2525;
+            background: #eff6ff;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        .att-times span {
+            white-space: nowrap;
+            font-size: 11px;
         }
 
         .att-times .mid {
@@ -714,6 +744,307 @@
                 font-weight: 600;
             }
         }
+
+
+
+
+        /* =========================================
+                               ATTENDANCE MODAL - PROFESSIONAL DESIGN
+                            ========================================= */
+
+        #selfAttModal .modal-dialog {
+            max-width: 900px;
+            width: calc(100% - 30px);
+        }
+
+        #selfAttModal .modal-content {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 18px 50px rgba(15, 23, 42, .18);
+        }
+
+        #selfAttModal .modal-header {
+            background: #fff;
+            color: #1e293b;
+            padding: 16px 20px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        #selfAttModal .modal-header h4 {
+            color: #1e293b;
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0 0 5px;
+        }
+
+        #selfAttModal .modal-header-meta {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        #selfAttModal .modal-header .close {
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 50%;
+            font-size: 21px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #selfAttModal .modal-body {
+            padding: 20px;
+            background: #fff;
+        }
+
+        #selfAttModal .modal-footer {
+            padding: 13px 20px;
+            border-top: 1px solid #e5e7eb;
+            background: #fff;
+        }
+
+        #selfAttModal .modal-footer .btn {
+            border-radius: 6px;
+            font-size: 13px;
+            padding: 8px 20px;
+        }
+
+        .att-capture-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .att-capture-panel {
+            min-width: 0;
+            padding: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, .035);
+        }
+
+        .att-capture-panel.in-panel {
+            border-top: 3px solid #2563eb;
+        }
+
+        .att-capture-panel.out-panel {
+            border-top: 3px solid #2563eb;
+        }
+
+        .att-capture-panel h5 {
+            color: #334155;
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0 0 7px;
+        }
+
+        .att-capture-panel .capture-description {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .att-capture-panel .capture-stage {
+            min-height: 190px;
+        }
+
+        .att-capture-placeholder,
+        .capture-placeholder {
+            min-height: 190px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+            color: #94a3b8;
+            font-size: 12px;
+            background: #f8fafc;
+        }
+
+        /* Completed attendance preview */
+
+        .att-completed-action:disabled {
+            opacity: 1;
+            cursor: default;
+        }
+
+        .att-completed-time {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 11px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .att-completed-time .time-label {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .att-completed-time strong {
+            font-size: 17px;
+            color: #0f766e;
+            font-weight: 750;
+        }
+
+        .att-completed-photo {
+            height: 155px;
+            margin: 12px;
+            border: 2px solid #2563eb;
+            border-radius: 7px;
+            overflow: hidden;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .att-completed-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .att-completed-photo .no-photo {
+            color: #94a3b8;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .att-completed-photo .no-photo i {
+            display: block;
+            font-size: 35px;
+            margin-bottom: 7px;
+        }
+
+        .att-completed-details {
+            padding: 0 12px 13px;
+        }
+
+        .att-completed-details .detail-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            margin-top: 7px;
+            font-size: 11px;
+            color: #475569;
+            line-height: 1.5;
+        }
+
+        .att-completed-details .detail-row i {
+            color: #2563eb;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .att-completed-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #15803d;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .att-completed-status.out {
+            color: #1d4ed8;
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .att-completed-content {
+            border: 0;
+            padding: 0;
+            margin: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        @media (max-width: 767px) {
+            #selfAttModal .modal-dialog {
+                width: calc(100% - 20px);
+                margin: 10px auto;
+            }
+
+            #selfAttModal .modal-body {
+                padding: 12px;
+            }
+
+            .att-capture-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+
+            .att-completed-card {
+                min-height: auto;
+            }
+
+            .att-completed-photo {
+                height: 190px;
+            }
+        }
+
+        /* Attendance Preview Button */
+        .btn-preview-record {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+
+            padding: 6px 13px;
+            border: 1px solid #ef4444;
+            border-radius: 7px;
+
+            background: #fff;
+            color: #dc2626;
+
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.1px;
+
+            cursor: pointer;
+            white-space: nowrap;
+
+            transition: all 0.2s ease;
+        }
+
+        .btn-preview-record i {
+            font-size: 15px;
+        }
+
+        .btn-preview-record:hover {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #fff;
+            box-shadow: 0 3px 9px rgba(220, 38, 38, 0.18);
+            transform: translateY(-1px);
+        }
+
+        .btn-preview-record:active {
+            transform: scale(0.97);
+        }
+
+        .btn-preview-record:focus-visible {
+            outline: 2px solid rgba(220, 38, 38, 0.3);
+            outline-offset: 2px;
+        }
     </style>
 
     <div class="page-wrapper bg-light-blue">
@@ -766,37 +1097,126 @@
             </div>
         </div>
     </div>
+
     <div class="modal fade" id="selfAttModal" data-bs-backdrop="static" data-bs-focus="false">
-        <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
+
                 <div class="modal-header">
-                    <h4 id="selfAttTitle">Check In</h4>
-                    <button type="button" class="close bg-danger text-white fs-16" data-bs-dismiss="modal"
-                        aria-label="Close">
+                    <div class="modal-header-info">
+                        <h4 id="selfAttTitle">Attendance Capture</h4>
+
+                        <div class="modal-header-meta">
+                            {{-- <span>
+                                <i class="ti ti-user me-1"></i>
+                                Employee Code: {{ Session::get('employeeId') }}
+                            </span> --}}
+
+                            <span id="modalAttendanceDate">
+                                <i class="ti ti-calendar me-1"></i>
+                                {{ today()->format('d-m-Y') }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="close bg-danger text-white" data-bs-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
+
                 <div class="modal-body">
+
                     <div id="selfModalError" class="alert alert-danger py-2 d-none"></div>
-                    <div class="capture-box">
-                        <input type="file" id="selfPhoto" accept="image/*" capture="user" class="d-none">
-                        <video id="selfVideo" autoplay playsinline muted
-                            style="display:none; width:100%; max-height:300px; border-radius:8px; background:#000;"></video>
-                        <img id="selfPreview" style="display:none;">
-                        <p id="captureGeo"></p>
+
+                    <div class="att-capture-grid">
+
+                        <!-- CHECK IN PANEL -->
+                        <div class="att-capture-panel in-panel">
+
+                            <h5>
+                                <i class="ti ti-login text-success me-1"></i>
+                                Check In
+                            </h5>
+
+                            <div class="capture-description">
+                                Check in with your photo and location.
+                            </div>
+
+                            <div class="capture-stage" id="selfCaptureStageIn">
+
+                                <div class="capture-placeholder">
+                                    Select Check In to start camera capture.
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- CHECK OUT PANEL -->
+                        <div class="att-capture-panel out-panel">
+
+                            <h5>
+                                <i class="ti ti-logout text-danger me-1"></i>
+                                Check Out
+                            </h5>
+
+                            <div class="capture-description">
+                                Check out with your photo and location.
+                            </div>
+
+                            <div class="capture-stage" id="selfCaptureStageOut">
+
+                                <div class="capture-placeholder">
+                                    Select Check Out to start camera capture.
+                                </div>
+
+                            </div>
+
+                        </div>
+
                     </div>
+
+                    <!-- EXISTING CAMERA ELEMENTS - DO NOT DUPLICATE -->
+                    <div class="capture-box" id="selfCaptureBox" style="display:none;">
+
+                        <input type="file" id="selfPhoto" accept="image/*" capture="user" class="d-none">
+
+                        <video id="selfVideo" autoplay playsinline muted
+                            style="display:none; width:100%; max-height:300px; border-radius:8px; background:#000;">
+                        </video>
+
+                        <img id="selfPreview" style="display:none;">
+
+                        <p id="captureGeo"></p>
+
+                    </div>
+
                 </div>
+
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-outline-secondary" id="selfRetake" style="display:none;"></button>
-                    <button type="button" class="btn btn-primary px-4" id="selfCapture"
-                        style="display:none;">Capture</button>
-                    <button type="button" class="btn btn-success px-4" id="selfSave" style="display:none;"
-                        disabled>Confirm &amp; Save</button>
+
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="button" class="btn btn-outline-secondary" id="selfRetake" style="display:none;">
+                    </button>
+
+                    <button type="button" class="btn btn-primary px-4" id="selfCapture" style="display:none;">
+                        Capture
+                    </button>
+
+                    <button type="button" class="btn btn-success px-4" id="selfSave" style="display:none;" disabled>
+                        Confirm &amp; Save
+                    </button>
+
                 </div>
+
             </div>
         </div>
     </div>
+
     <div id="photoView">
         <button type="button" aria-label="Close">&times;</button>
         <img src="" alt="Photo">
@@ -811,6 +1231,8 @@
             const esc = v => $('<div>').text(v ?? '').html().replace(/"/g, '&quot;');
 
             let type = 'checkIn';
+            let todayAttendanceRow = null;
+            let attendanceRows = [];
 
             const RING_COLORS = {
                 present: '#10b981',
@@ -865,6 +1287,9 @@
                     month: $('#filterMonth').val()
                 }, function(res) {
                     const rows = res.data || [];
+                    attendanceRows = rows;
+                    updateTodayStrip(todayAttendanceRow);
+
                     const list = $('#attDayList').empty();
 
                     // ---- Compute summary stats from rows ----
@@ -881,7 +1306,7 @@
                     };
                     let total = rows.length;
 
-                    rows.forEach(r => {
+                    rows.forEach((r, index) => {
                         const st = (r.status || '').toLowerCase();
                         if (st.includes('checked out') || st.includes('present')) stats.present++;
                         else if (st.includes('absent')) stats.absent++;
@@ -894,16 +1319,24 @@
                     renderRings(stats);
 
                     if (!rows.length) {
+                        todayAttendanceRow = null;
+
                         list.html(
-                            '<div class="text-center text-muted py-5">No attendance records yet.</div>');
+                            '<div class="text-center text-muted py-5">No attendance records yet.</div>'
+                        );
+
                         updateTodayStrip(null);
                         return;
                     }
 
-                    rows.forEach(r => {
-                        const badgeClass = (r.status || '').toLowerCase().includes('absent') ?
-                            'absent' :
-                            ((r.checkIn !== '-' && r.checkOut === '-') ? 'checkedin' : 'present');
+                    rows.forEach((r, index) => {
+                        const status = (r.status || '').toLowerCase();
+
+                        const badgeClass = status.includes('absent') ? 'absent' :
+                            status.includes('week off') ? 'weekoff' :
+                            status.includes('not checked in') ? 'notcheckedin' :
+                            status.includes('checked in') ? 'checkedin' :
+                            'present';
                         const inLoc = r.checkInLocation || '-';
                         const outLoc = r.checkOutLocation || '-';
                         const inPhoto = r.checkInPhoto ?
@@ -926,13 +1359,18 @@
                                     <span class="sep">|</span>
                                     <span>Employee Code: <span class="emp-code">${esc(r.employeeCode || r.employeeId || '-')}</span></span>
                                     <span class="sep">|</span>
-                                    <span>Sign In Login Type: <strong>${esc(r.loginTypeIn || '-')}</strong></span>
+                                    <span>Check In Type: <strong>${esc(r.loginTypeIn || '-')}</strong></span>
                                     <span class="sep">|</span>
-                                    <span>Sign Out Login Type: <strong>${esc(r.loginTypeOut || '-')}</strong></span>
+                                    <span>Check Out Type: <strong>${esc(r.loginTypeOut || '-')}</strong></span>
                                     <span class="att-status-group">
                                         <span class="status-label">Status : </span>
                                         <span class="badge-status ${badgeClass}">${esc(r.status || '-')}</span>
+                                        <button type="button" class="btn-preview-record" data-index="${index}" title="Preview Attendance">
+                                                <i class="ti ti-eye"></i>
+                                                    <span>Preview</span>
+                                        </button>
                                     </span>
+
                                 </div>
                                 <div class="att-day-body">
                                     <div class="att-col in-loc">
@@ -953,7 +1391,10 @@
                                     </div>
                                     <div class="att-col att-hours">
                                         <div class="k">Work Hrs</div>
-                                        <div class="val">${workHrs} <small>hr</small></div>
+                                        <div class="val"
+                                            data-running-seconds="${r.runningSeconds !== null ? r.runningSeconds : ''}">
+                                            ${workHrs} <small>hr</small>
+                                        </div>
                                         <div class="att-lbl">Attendance</div>
                                         <div class="att-bar"><span style="width:${pct}%"></span></div>
                                         <div class="att-times">
@@ -969,8 +1410,8 @@
 
                     // Today's strip
                     const today = "{{ today()->toDateString() }}";
-                    const todayRow = rows.find(r => r.dateRaw === today);
-                    updateTodayStrip(todayRow);
+                    todayAttendanceRow = rows.find(r => r.dateRaw === today) || null;
+                    updateTodayStrip(todayAttendanceRow);
                 }).fail(() => {
                     $('#attDayList').html(
                         '<div class="text-center text-danger py-5">Failed to load attendance.</div>');
@@ -981,8 +1422,29 @@
                 return [s / 3600, (s % 3600) / 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(
                     ':');
             }
+            // Live Work Hours Counter
+            setInterval(function() {
+
+                $('.att-hours .val[data-running-seconds]:not([data-running-seconds=""])').each(function() {
+
+                    let seconds = Number($(this).attr('data-running-seconds'));
+
+                    if (!Number.isFinite(seconds) || seconds < 0) return;
+
+                    seconds++;
+
+                    $(this).attr('data-running-seconds', seconds);
+
+                    $(this).html(
+                        fmtDuration(seconds) + ' <small>hr</small>'
+                    );
+
+                });
+
+            }, 1000);
 
             function updateTodayStrip(row) {
+
                 const inDone = row && row.checkIn !== '-';
                 const outDone = row && row.checkOut !== '-';
                 $('#btnSelfCheckIn').prop('disabled', !!inDone);
@@ -1055,16 +1517,297 @@
                     .catch(err => modalError(
                         err.name === 'NotAllowedError' ?
                         'Camera permission denied. Allow camera access and try again.' :
-                        err.name === 'NotFoundError' ? 'No camera found. Connect a camera and try again.' :
-                        'Camera is busy or unavailable.'));
+                        err.name === 'NotFoundError' ?
+                        'No camera found. Connect a camera and try again.' :
+                        'Camera is busy or unavailable.'
+                    ));
             }
+
+
+            // Read-only Attendance Preview
+            $(document).on('click', '.btn-preview-record', function() {
+
+                const index = Number($(this).attr('data-index'));
+                const row = attendanceRows[index];
+
+                if (!row) return;
+
+                resetModal();
+                modalOpen = true;
+
+                $('#selfAttTitle').text('Attendance Preview');
+
+                // Show both panels
+                $('.in-panel, .out-panel').show();
+
+                // Clear previous content
+                $('#selfCaptureStageIn').empty();
+                $('#selfCaptureStageOut').empty();
+
+                // Keep camera available for future capture
+                $('#selfCaptureBox')
+                    .appendTo('#selfAttModal .modal-body')
+                    .hide();
+
+                // Hide capture controls
+                $('#selfCapture, #selfRetake, #selfSave').hide();
+
+                modalError('');
+
+                // Show selected record date in modal header
+                $('#modalAttendanceDate').html(`
+        <i class="ti ti-calendar me-1"></i>
+        ${esc(row.date || 'Not Available')}
+    `);
+
+                const status = (row.status || '').toLowerCase();
+                const isAbsent = status.includes('absent');
+                const isCheckInDone = row.checkIn && row.checkIn !== '-';
+                const isCheckOutDone = row.checkOut && row.checkOut !== '-';
+
+                function previewMapLink(lat, lng) {
+                    if (lat == null || lng == null || lat === '' || lng === '') {
+                        return `<span style="font-size:12px;color:#94a3b8;">Not Available</span>`;
+                    }
+
+                    return `
+            <a href="https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}"
+               target="_blank"
+               rel="noopener noreferrer"
+               style="font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
+                <i class="ti ti-map-pin me-1"></i>
+                View on Google Maps
+            </a>
+        `;
+                }
+
+                function previewPhoto(photo, title) {
+                    if (!photo) {
+                        return `
+                <div class="text-muted" style="font-size:12px;">
+                    Not Available
+                </div>
+            `;
+                    }
+
+                    return `
+            <img src="${esc(photo)}"
+                 alt="${title} Photo"
+                 style="width:100%;max-width:180px;height:120px;
+                        object-fit:cover;border-radius:7px;">
+        `;
+                }
+
+                // Reusable identical layout for Check In and Check Out
+                function previewDetails(title, time, loginType, location, lat, lng, photo, completed) {
+
+                    const headingColor = title === 'Check In' ? '#15803d' : '#2563eb';
+
+                    let recordStatus = isAbsent ?
+                        'Absent' :
+                        completed ?
+                        'Completed' :
+                        'Not Completed';
+
+                    let statusColor = isAbsent ? '#dc2626' : completed ? '#15803d' : '#64748b';
+
+                    return `
+            <div style="padding:12px;background:#f8fafc;
+                        border:1px solid #e2e8f0;border-radius:7px;">
+
+                <div style="color:${headingColor};
+                            font-weight:600;margin-bottom:12px;">
+                    <i class="ti ti-circle-check me-1"></i>
+                    ${title} Details
+                </div>
+
+                <div style="font-size:12px;color:#64748b;margin-bottom:5px;">
+                    Attendance Date
+                </div>
+                <div style="font-weight:600;margin-bottom:12px;">
+                    ${esc(row.date || 'Not Available')}
+                </div>
+
+                <div style="font-size:12px;color:#64748b;margin-bottom:5px;">
+                    ${title} Time
+                </div>
+                <div style="font-weight:600;margin-bottom:12px;">
+                    ${esc(completed ? time : 'Not Available')}
+                </div>
+
+                <div style="font-size:12px;color:#64748b;margin-bottom:5px;">
+                    ${title} Type
+                </div>
+                <div style="font-weight:600;margin-bottom:12px;">
+                    ${esc(completed ? (loginType || 'Not Available') : 'Not Available')}
+                </div>
+
+                <div style="font-size:12px;color:#64748b;margin-bottom:5px;">
+                    ${title} Location
+                </div>
+                <div style="font-size:12px;margin-bottom:8px;">
+                    ${esc(completed ? (location || 'Not Available') : 'Not Available')}
+                </div>
+
+                <div class="mb-3">
+                    ${completed
+                        ? previewMapLink(lat, lng)
+                        : '<span style="font-size:12px;color:#94a3b8;">Not Available</span>'
+                    }
+                </div>
+
+                <div style="font-size:12px;color:#64748b;margin-bottom:7px;">
+                    ${title} Photo
+                </div>
+
+                ${previewPhoto(completed ? photo : null, title)}
+
+                <div style="margin-top:12px;">
+                    <span style="display:inline-block;padding:5px 9px;
+                                 border-radius:5px;font-size:11px;
+                                 font-weight:700;color:${statusColor};
+                                 background:${isAbsent ? '#fef2f2' : completed ? '#f0fdf4' : '#f1f5f9'};">
+                        ${recordStatus}
+                    </span>
+                </div>
+
+            </div>
+        `;
+                }
+
+                // Left panel: Check In
+                $('#selfCaptureStageIn').html(
+                    previewDetails(
+                        'Check In',
+                        row.checkIn,
+                        row.loginTypeIn,
+                        row.checkInLocation,
+                        row.checkInLat,
+                        row.checkInLng,
+                        row.checkInPhoto,
+                        !!isCheckInDone
+                    )
+                );
+
+                // Right panel: Check Out - same exact layout
+                $('#selfCaptureStageOut').html(
+                    previewDetails(
+                        'Check Out',
+                        row.checkOut,
+                        row.loginTypeOut,
+                        row.checkOutLocation,
+                        row.checkOutLat,
+                        row.checkOutLng,
+                        row.checkOutPhoto,
+                        !!isCheckOutDone
+                    )
+                );
+
+                $('#selfModalError').addClass('d-none');
+
+                $('#selfAttModal').modal('show');
+            });
+
 
             function openCapture(t) {
                 type = t;
+
                 resetModal();
                 modalOpen = true;
+                $('.in-panel, .out-panel').show();
+
                 $('#selfAttTitle').text(t === 'checkIn' ? 'Check In' : 'Check Out');
+
+                $('#modalAttendanceDate').html(`
+    <i class="ti ti-calendar me-1"></i>
+    {{ today()->format('d-m-Y') }}
+`);
+
+                // Reset both stages
+                $('#selfCaptureStageIn').empty();
+                $('#selfCaptureStageOut').empty();
+
+                if (t === 'checkIn') {
+
+                    // Check In: Camera on left side
+                    $('#selfCaptureBox')
+                        .appendTo('#selfCaptureStageIn')
+                        .show();
+
+                    $('.out-panel').hide();
+
+                } else {
+
+                    // Check Out: Show saved Check In details on left
+                    const row = todayAttendanceRow;
+
+                    if (row) {
+                        const photo = row.checkInPhoto ?
+                            `<img src="${esc(row.checkInPhoto)}"
+                        style="width:100%;max-width:180px;height:120px;object-fit:cover;border-radius:7px;">` :
+                            '<div class="text-muted">No Check In photo available</div>';
+
+                        $('#selfCaptureStageIn').html(`
+                <div style="padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;">
+
+                    <div style="color:#15803d;font-weight:600;margin-bottom:12px;">
+                        <i class="ti ti-circle-check me-1"></i>
+                        Check In Completed
+                    </div>
+
+                    <div style="font-size:12px;color:#64748b;margin-bottom:5px;">
+                        Check In Time
+                    </div>
+                    <div style="font-weight:600;margin-bottom:12px;">
+                        ${esc(row.checkIn || '-')}
+                    </div>
+
+                    <div style="font-size:12px;color:#64748b;margin-bottom:5px;">
+                        Check In Location
+                    </div>
+                    <div style="font-size:12px;margin-bottom:8px;">
+    ${esc(row.checkInLocation || '-')}
+</div>
+
+${
+    row.checkInLat != null && row.checkInLng != null
+        ? `
+                                <a href="https://www.google.com/maps?q=${encodeURIComponent(
+                                    row.checkInLat + ',' + row.checkInLng
+                                )}"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   style="display:inline-block;font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
+                                    <i class="ti ti-map-pin me-1"></i>
+                                    View on Google Maps
+                                </a>
+                            `
+        : '<span style="font-size:12px;color:#94a3b8;">Map location unavailable</span>'
+}
+
+                    <div style="font-size:12px;color:#64748b;margin-bottom:7px;">
+                        Check In Photo
+                    </div>
+                    ${photo}
+
+                </div>
+            `);
+                    } else {
+                        $('#selfCaptureStageIn').html(`
+                <div class="att-capture-placeholder">
+                    Check In details not found.
+                </div>
+            `);
+                    }
+
+                    // Check Out: Camera on right side
+                    $('#selfCaptureBox')
+                        .appendTo('#selfCaptureStageOut')
+                        .show();
+                }
+
                 $('#selfAttModal').modal('show');
+
                 if (isMobile) {
                     $('#selfRetake').text('Take Photo').show();
                     $('#selfPhoto').val('')[0].click();
@@ -1119,10 +1862,15 @@
             $('#selfRetake').on('click', function() {
                 shot = geo = null;
                 token++;
+
                 $('#selfPreview, #selfSave').hide();
                 $('#captureGeo').text('');
-                if (isMobile) $('#selfPhoto').val('')[0].click();
-                else startCamera();
+
+                if (isMobile) {
+                    $('#selfPhoto').val('')[0].click();
+                } else {
+                    startCamera();
+                }
             });
 
             function locate(current) {

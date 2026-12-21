@@ -201,7 +201,9 @@ Route::middleware([
         Route::get('/employee/attendance/data', [\App\Http\Controllers\Employee\EmployeeAttendanceController::class, 'data'])
             ->name('employee.attendance.data');
         Route::post('/employee/attendance/store', [\App\Http\Controllers\Employee\EmployeeAttendanceController::class, 'store'])
-            ->name('employee.attendance.store'); 
+            ->name('employee.attendance.store');
+        // Route::get('/employee/attendance/address', [\App\Http\Controllers\Employee\EmployeeAttendanceController::class, 'address'])
+        //     ->name('employee.attendance.address');
 
         Route::middleware('employee.role:sales_manager')
             ->prefix('employee/sales-manager')

@@ -7,8 +7,10 @@ use Illuminate\Http\Request;
 use App\Models\Country;
 use App\Models\Employee;
 use App\Models\EmployeeRegister;
+use App\Models\Shift;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\DB; // <-- Important import
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class EmployeeRegisterController extends Controller
@@ -16,37 +18,65 @@ class EmployeeRegisterController extends Controller
     public function index(Request $request)
     {
         $companyId = Session::get('company_id');
-        $countries = Country::orderByRaw("name = 'India' DESC")->orderBy('name', 'ASC')->get();
-        $employees = \App\Models\Employee::where('companyId', $companyId)->where('delete', 0)->where('status', 1)->orderBy('name')->get();
-        $interviewees = \App\Models\EmployeeInterview::where('companyId', $companyId)->where('delete', 0)->where('status', 'Selected')->orderBy('name')->get();
+
+        $countries = Country::orderByRaw("name = 'India' DESC")
+            ->orderBy('name', 'ASC')
+            ->get();
+
+        $employees = Employee::where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 1)
+            ->orderBy('name')
+            ->get();
+
+        $interviewees = \App\Models\EmployeeInterview::where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 'Selected')
+            ->orderBy('name')
+            ->get();
+
+        // Active shifts belonging to the logged-in company
+        $shifts = Shift::where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 1)
+            ->orderBy('shiftName')
+            ->get();
 
         $editData = null;
+
         if ($request->filled('edit')) {
             $editData = EmployeeRegister::where('id', $request->edit)
-                ->where('companyId', $companyId)->where('delete', 0)->first();
+                ->where('companyId', $companyId)
+                ->where('delete', 0)
+                ->first();
         }
 
-        return view('employee.hr.employee_register', compact('countries', 'employees', 'interviewees', 'editData'));
+        return view(
+            'employee.hr.employee_register',
+            compact('countries', 'employees', 'interviewees', 'shifts', 'editData')
+        );
     }
 
-    // API to generate the Employee ID when selected in the dropdown
+    // Generate Employee ID
     public function generateId(Request $request)
     {
         $companyId = Session::get('company_id');
         $companyyearId = Session::get('companyyearId');
 
-        // 1. Get Financial Year
-        $year = DB::table('companyyear')->where('id', $companyyearId)->first();
+        $year = DB::table('companyyear')
+            ->where('id', $companyyearId)
+            ->first();
 
         if (!$year) {
-            return response()->json(['generatedId' => 'Error: Year not set']);
+            return response()->json([
+                'generatedId' => 'Error: Year not set'
+            ]);
         }
 
         $startYear = date('y', strtotime($year->startDate));
-        $endYear   = date('y', strtotime($year->endDate));
+        $endYear = date('y', strtotime($year->endDate));
         $yearString = $startYear . '-' . $endYear;
 
-        // 2. Count employees registered in THIS financial year (between startDate and endDate)
         $count = EmployeeRegister::where('companyId', $companyId)
             ->whereBetween('created', [$year->startDate, $year->endDate])
             ->count() + 1;
@@ -94,23 +124,39 @@ class EmployeeRegisterController extends Controller
             'bankBranchName'     => 'required|string',
             'workingDays'        => 'required|array|min:1',
             'weeklyOff'          => 'required|string',
-            'workingHoursFrom'   => 'required|string',
-            'workingHoursTo'     => 'required|string',
-            'workingShift'       => 'required|string',
+            'shiftId'            => 'required|integer',
         ]);
 
-        $data = $request->all();
-        $data['companyId']  = $companyId;
-        $data['workingDays'] = implode(',', $request->workingDays);
-        $data['dob']         = \Carbon\Carbon::createFromFormat('d-m-Y', $request->dob)->format('Y-m-d');
-        $data['joiningDate'] = \Carbon\Carbon::createFromFormat('d-m-Y', $request->joiningDate)->format('Y-m-d');
+        // Verify that the selected shift is active and belongs to this company
+        $shift = Shift::where('id', $request->shiftId)
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 1)
+            ->first();
 
-        if ($request->workingHoursFrom) {
-            $data['workingHoursFrom'] = \Carbon\Carbon::createFromFormat('h:i A', $request->workingHoursFrom)->format('H:i:s');
+        if (!$shift) {
+            throw ValidationException::withMessages([
+                'shiftId' => 'Please select a valid active shift.'
+            ]);
         }
-        if ($request->workingHoursTo) {
-            $data['workingHoursTo'] = \Carbon\Carbon::createFromFormat('h:i A', $request->workingHoursTo)->format('H:i:s');
-        }
+
+        $data = $request->all();
+
+        $data['companyId'] = $companyId;
+        $data['shiftId'] = $shift->id;
+
+        $data['workingDays'] = implode(',', $request->workingDays);
+
+        $data['dob'] = Carbon::createFromFormat('d-m-Y', $request->dob)
+            ->format('Y-m-d');
+
+        $data['joiningDate'] = Carbon::createFromFormat('d-m-Y', $request->joiningDate)
+            ->format('Y-m-d');
+
+        // Shift Master is the source of truth for working hours and shift name
+        $data['workingShift'] = $shift->shiftName;
+        $data['workingHoursFrom'] = Carbon::parse($shift->shiftStartTime)->format('H:i:s');
+        $data['workingHoursTo'] = Carbon::parse($shift->shiftEndTime)->format('H:i:s');
 
         // File uploads
         $fileFields = [
@@ -120,11 +166,15 @@ class EmployeeRegisterController extends Controller
             'panCardFile'        => 'pan',
             'voterIdFile'        => 'voter'
         ];
+
         foreach ($fileFields as $field => $prefix) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
+
                 $filename = time() . '_' . $prefix . '_' . $file->getClientOriginalName();
+
                 $file->move(public_path('upload/employeeregister'), $filename);
+
                 $data[$field] = 'upload/employeeregister/' . $filename;
             }
         }
@@ -136,13 +186,15 @@ class EmployeeRegisterController extends Controller
             ->first();
 
         if ($existing) {
-            // Preserve existing Employee ID if no new value is submitted
+
             if (empty($data['employeeCode'])) {
                 $data['employeeCode'] = $existing->employeeCode;
             }
 
             $existing->update($data);
+
         } else {
+
             $data['createdBy'] = Session::get('employeeId', 0);
             $data['createdType'] = 'Employee';
 
@@ -156,13 +208,13 @@ class EmployeeRegisterController extends Controller
         ]);
     }
 
-    // ---------- Listing page ----------
+    // Listing page
     public function indexList()
     {
         return view('employee.hr.employee_register_list');
     }
 
-    // ---------- DataTable data ----------
+    // DataTable data
     public function getData(Request $request)
     {
         $companyId = Session::get('company_id');
@@ -190,12 +242,10 @@ class EmployeeRegisterController extends Controller
             });
         }
 
-        // Employee Type filter
         if ($request->filled('employeeType')) {
             $base->where('er.employeeType', $request->employeeType);
         }
 
-        // Employee Status filter
         if ($request->filled('employeeStatus')) {
             $base->where('er.employeeStatus', $request->employeeStatus);
         }
@@ -225,7 +275,6 @@ class EmployeeRegisterController extends Controller
             ->limit($length)
             ->get();
 
-
         $data = $rows->map(function ($r) {
             return [
                 'id'             => $r->id,
@@ -251,7 +300,7 @@ class EmployeeRegisterController extends Controller
         ]);
     }
 
-    // ---------- View (modal data) ----------
+    // View (modal data)
     public function view($id)
     {
         $companyId = Session::get('company_id');

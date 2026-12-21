@@ -8,6 +8,7 @@ use App\Models\Attendance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +36,7 @@ class EmployeeAttendanceController extends Controller
     }
 
     // Data for the page (list + summary)
+
     public function data(Request $request)
     {
         $this->autoCheckoutMissed();
@@ -47,73 +49,124 @@ class EmployeeAttendanceController extends Controller
             return response()->json(['error' => 'Unauthenticated'], 401);
         }
 
-        $base = DB::table('attendance as a')
+        if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $month = now()->format('Y-m');
+        }
+
+        try {
+            $startDate = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
+        } catch (\Throwable $e) {
+            return response()->json(['error' => 'Invalid month'], 422);
+        }
+
+        $endDate = $startDate->copy()->endOfMonth();
+
+        if ($endDate->gt(today())) {
+            $endDate = today()->copy();
+        }
+
+        $rows = DB::table('attendance as a')
             ->where('a.companyId', $companyId)
             ->where('a.employeeId', $employeeId)
             ->where('a.employeeSource', 'employee')
-            ->where('a.delete', 0);
-
-        if (preg_match('/^\d{4}-\d{2}$/', $month)) {
-            $base->whereRaw("DATE_FORMAT(a.date, '%Y-%m') = ?", [$month]);
-        }
-
-        $rows = $base
-            ->select([
-                'a.id',
-                'a.employeeId',
-                'a.date',
-                'a.checkIn',
-                'a.checkOut',
-                'a.status',
-                'a.checkInPhoto',
-                'a.checkOutPhoto',
-                'a.checkInLocation',
-                'a.checkInLat',
-                'a.checkInLng',
-                'a.checkOutLocation',
-                'a.checkOutLat',
-                'a.checkOutLng',
+            ->where('a.delete', 0)
+            ->whereBetween('a.date', [
+                $startDate->toDateString(),
+                $endDate->toDateString()
             ])
             ->orderBy('a.date', 'desc')
             ->orderBy('a.id', 'desc')
-            ->limit(62)
-            ->get();
+            ->get()
+            ->groupBy(function ($row) {
+                return Carbon::parse($row->date)->toDateString();
+            });
 
-        $data = $rows->map(function ($r) {
-            $running = $r->checkIn && !$r->checkOut && $r->date === today()->toDateString();
+        $data = [];
 
-            $duration = '-';
-            if ($r->checkIn && $r->checkOut) {
-                $duration = Carbon::parse($r->checkIn)
-                    ->diff(Carbon::parse($r->checkOut))
-                    ->format('%H:%I:%S');
+        // Generate every date in selected month
+        for ($date = $endDate->copy(); $date->gte($startDate); $date->subDay()) {
+
+            $dateRaw = $date->toDateString();
+
+            // Use existing attendance record when available
+            $record = $rows->get($dateRaw)?->first();
+
+            if ($record) {
+                $running = $record->checkIn &&
+                    !$record->checkOut &&
+                    $dateRaw === today()->toDateString();
+
+                $duration = '-';
+
+                if ($record->checkIn && $record->checkOut) {
+                    $duration = Carbon::parse($record->checkIn)
+                        ->diff(Carbon::parse($record->checkOut))
+                        ->format('%H:%I:%S');
+                }
+
+                $data[] = [
+                    'id' => $record->id,
+                    'date' => $date->format('d-m-Y'),
+                    'dateRaw' => $dateRaw,
+                    'employeeCode' => $record->employeeId,
+                    'checkIn' => $record->checkIn
+                        ? Carbon::parse($record->checkIn)->format('h:i:s A') : '-',
+                    'checkOut' => $record->checkOut
+                        ? Carbon::parse($record->checkOut)->format('h:i:s A') : '-',
+                    'duration' => $duration,
+                    'runningSeconds' => $running
+                        ? max(0, now()->timestamp -
+                            Carbon::parse("{$dateRaw} {$record->checkIn}")->timestamp)
+                        : null,
+                    'checkInPhoto' => $record->checkInPhoto
+                        ? asset($record->checkInPhoto) : null,
+                    'checkOutPhoto' => $record->checkOutPhoto
+                        ? asset($record->checkOutPhoto) : null,
+                    'checkInLocation' => $record->checkInLocation,
+                    'checkInLat' => $record->checkInLat,
+                    'checkInLng' => $record->checkInLng,
+                    'checkOutLocation' => $record->checkOutLocation,
+                    'checkOutLat' => $record->checkOutLat,
+                    'checkOutLng' => $record->checkOutLng,
+                    'status' => $record->status ?: 'Present',
+                ];
+
+                continue;
             }
 
-            return [
-                'id'               => $r->id,
-                'date'             => $r->date ? Carbon::parse($r->date)->format('d-m-Y') : '',
-                'dateRaw'          => $r->date,
-                'employeeCode'     => $r->employeeId,   // ← fallback: numeric id
-                'checkIn'          => $r->checkIn ? Carbon::parse($r->checkIn)->format('h:i:s A') : '-',
-                'checkOut'         => $r->checkOut ? Carbon::parse($r->checkOut)->format('h:i:s A') : '-',
-                'duration'         => $duration,
-                'runningSeconds'   => $running
-                    ? max(0, now()->timestamp - Carbon::parse("{$r->date} {$r->checkIn}")->timestamp)
-                    : null,
-                'checkInPhoto'     => $r->checkInPhoto ? asset($r->checkInPhoto) : null,
-                'checkOutPhoto'    => $r->checkOutPhoto ? asset($r->checkOutPhoto) : null,
-                'checkInLocation'  => $r->checkInLocation,
-                'checkInLat'       => $r->checkInLat,
-                'checkInLng'       => $r->checkInLng,
-                'checkOutLocation' => $r->checkOutLocation,
-                'checkOutLat'      => $r->checkOutLat,
-                'checkOutLng'      => $r->checkOutLng,
-                'status'           => $r->status,
+            // Missing attendance record
+            if ($date->isSunday()) {
+                $status = 'Week Off';
+            } elseif ($date->isToday()) {
+                $status = 'Not Checked In';
+            } else {
+                $status = 'Absent';
+            }
+
+            $data[] = [
+                'id' => null,
+                'date' => $date->format('d-m-Y'),
+                'dateRaw' => $dateRaw,
+                'employeeCode' => $employeeId,
+                'checkIn' => '-',
+                'checkOut' => '-',
+                'duration' => '-',
+                'runningSeconds' => null,
+                'checkInPhoto' => null,
+                'checkOutPhoto' => null,
+                'checkInLocation' => null,
+                'checkInLat' => null,
+                'checkInLng' => null,
+                'checkOutLocation' => null,
+                'checkOutLat' => null,
+                'checkOutLng' => null,
+                'status' => $status,
             ];
-        });
+        }
 
         return response()->json(['data' => $data]);
     }
+
 
     public function store(Request $request)
     {
@@ -210,4 +263,22 @@ class EmployeeAttendanceController extends Controller
 
         return response()->json(['success' => 'Attendance saved successfully!']);
     }
+
+    // public function address(Request $request)
+    // {
+    //     abort_unless(Session::get('employeeId'), 401);
+    //     $v = $request->validate(['lat' => 'required|numeric|between:-90,90', 'lng' => 'required|numeric|between:-180,180']);
+
+    //     try {
+    //         $res = Http::timeout(5)->get('https://maps.googleapis.com/maps/api/geocode/json', [
+    //             'latlng'   => "{$v['lat']},{$v['lng']}",
+    //             'language' => 'en',
+    //             'key'      => config('services.google_geocoding.key'),
+    //         ])->json();
+    //     } catch (\Exception $e) {
+    //         $res = null;
+    //     }
+
+    //     return response()->json(['address' => data_get($res, 'results.0.formatted_address')]);
+    // }
 }

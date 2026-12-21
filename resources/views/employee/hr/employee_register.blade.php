@@ -652,47 +652,86 @@
                                         <div id="weeklyOff-error" class="invalid-feedback d-none"></div>
                                     </div>
 
+
+                                    <!-- Shift Master -->
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">
+                                            Working Shift <span class="text-danger">*</span>
+                                        </label>
+
+                                        <select class="form-select" name="shiftId" id="shiftId">
+                                            <option value="">Select working shift</option>
+
+                                            @foreach ($shifts as $shift)
+                                                <option value="{{ $shift->id }}"
+                                                    data-start="{{ $shift->shiftStartTime }}"
+                                                    data-end="{{ $shift->shiftEndTime }}"
+                                                    data-break-start="{{ $shift->breakStart }}"
+                                                    data-break-end="{{ $shift->breakEnd }}"
+                                                    data-grace="{{ $shift->graceTime }}"
+                                                    data-type="{{ $shift->shiftType }}" @selected($editData && $editData->shiftId == $shift->id)>
+                                                    {{ $shift->shiftName }}
+                                                    ({{ \Carbon\Carbon::parse($shift->shiftStartTime)->format('h:i A') }}
+                                                    - {{ \Carbon\Carbon::parse($shift->shiftEndTime)->format('h:i A') }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+
+                                        <div id="shiftId-error" class="invalid-feedback d-none"></div>
+                                    </div>
+
                                     <!-- Working Hours From -->
                                     <div class="col-md-4 mb-3">
-                                        <label class="form-label">Working Hours From <span
-                                                class="text-danger">*</span></label>
+                                        <label class="form-label">Working Hours From</label>
+
                                         <div class="input-group">
-                                            <input type="text" class="form-control flatpickr-time"
-                                                placeholder="Choose time..." name="workingHoursFrom"
-                                                id="workingHoursFrom" autocomplete="off">
-                                            <span class="input-group-text calendar-icon"><i
-                                                    class="ti ti-clock"></i></span>
+                                            <input type="text" class="form-control bg-light" id="workingHoursFrom"
+                                                name="workingHoursFrom" placeholder="Select shift first" readonly>
+                                            <span class="input-group-text">
+                                                <i class="ti ti-clock"></i>
+                                            </span>
                                         </div>
-                                        <div id="workingHoursFrom-error" class="invalid-feedback d-none"></div>
                                     </div>
 
                                     <!-- Working Hours To -->
                                     <div class="col-md-4 mb-3">
-                                        <label class="form-label">Working Hours To <span
-                                                class="text-danger">*</span></label>
+                                        <label class="form-label">Working Hours To</label>
+
                                         <div class="input-group">
-                                            <input type="text" class="form-control flatpickr-time"
-                                                placeholder="Choose time..." name="workingHoursTo" id="workingHoursTo"
-                                                autocomplete="off">
-                                            <span class="input-group-text calendar-icon"><i
-                                                    class="ti ti-clock"></i></span>
+                                            <input type="text" class="form-control bg-light" id="workingHoursTo"
+                                                name="workingHoursTo" placeholder="Select shift first" readonly>
+                                            <span class="input-group-text">
+                                                <i class="ti ti-clock"></i>
+                                            </span>
                                         </div>
-                                        <div id="workingHoursTo-error" class="invalid-feedback d-none"></div>
                                     </div>
 
-                                    <!-- Working Shift -->
-                                    <div class="col-md-4 mb-3">
-                                        <label class="form-label">Working Shift <span class="text-danger">*</span></label>
-                                        <select class="form-select" name="workingShift" id="workingShift">
-                                            <option value="">Select working shift</option>
-                                            <option value="Morning">Morning</option>
-                                            <option value="Afternoon">Afternoon</option>
-                                            <option value="Night">Night</option>
-                                            <option value="Flexible">Flexible</option>
-                                        </select>
-                                        <div id="workingShift-error" class="invalid-feedback d-none"></div>
-                                    </div>
+                                    <!-- Shift Timing Information -->
+                                    <div class="col-md-12">
+                                        <div id="shiftTimingInfo" class="alert alert-light border d-none">
+                                            <div class="row">
+                                                <div class="col-md-3">
+                                                    <small class="text-muted">Break Start</small>
+                                                    <div class="fw-semibold" id="breakStartDisplay">-</div>
+                                                </div>
 
+                                                <div class="col-md-3">
+                                                    <small class="text-muted">Break End</small>
+                                                    <div class="fw-semibold" id="breakEndDisplay">-</div>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <small class="text-muted">Grace Time</small>
+                                                    <div class="fw-semibold" id="graceTimeDisplay">-</div>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <small class="text-muted">Shift Type</small>
+                                                    <div class="fw-semibold" id="shiftTypeDisplay">-</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -735,15 +774,48 @@
                 $('#stepIndicator' + n + ' .step-circle').text(n);
             }
 
-            // Flatpickr for Step 5 time pickers
-            if (typeof flatpickr !== 'undefined') {
-                flatpickr(".flatpickr-time", {
-                    enableTime: true,
-                    noCalendar: true,
-                    dateFormat: "h:i K",
-                    allowInput: true
-                });
+            // ==========================================
+            // SHIFT MASTER SELECTION
+            // ==========================================
+
+            function formatShiftTime(time) {
+                if (!time) return '-';
+
+                return moment(time, ['HH:mm:ss', 'HH:mm']).format('hh:mm A');
             }
+
+            $('#shiftId').on('change', function() {
+                const selected = $(this).find(':selected');
+
+                // If no shift selected
+                if (!$(this).val()) {
+                    $('#workingHoursFrom').val('');
+                    $('#workingHoursTo').val('');
+                    $('#shiftTimingInfo').addClass('d-none');
+                    return;
+                }
+
+                // Get selected shift timings
+                const startTime = selected.data('start');
+                const endTime = selected.data('end');
+
+                // Automatically fill working hours
+                $('#workingHoursFrom').val(formatShiftTime(startTime));
+                $('#workingHoursTo').val(formatShiftTime(endTime));
+
+                // Show shift details
+                $('#breakStartDisplay').text(formatShiftTime(selected.data('break-start')));
+                $('#breakEndDisplay').text(formatShiftTime(selected.data('break-end')));
+                $('#graceTimeDisplay').text(selected.data('grace') + ' Minutes');
+                $('#shiftTypeDisplay').text(selected.data('type'));
+
+                // Show timing information
+                $('#shiftTimingInfo').removeClass('d-none');
+
+                // Clear validation error
+                $('#shiftId').removeClass('is-invalid');
+                $('#shiftId-error').addClass('d-none').html('');
+            });
 
             // Initialize Flatpickr for Step 4
             if (typeof flatpickr !== 'undefined') {
@@ -1210,46 +1282,16 @@
                 }
 
                 // --- STEP 5 VALIDATION ---
-                else if (!$('#step5').hasClass('d-none')) {
-                    let isValid = true;
-                    $('#step5 .is-invalid').removeClass('is-invalid');
-                    $('#step5 .invalid-feedback').addClass('d-none').removeClass('d-block').html('');
+                // Shift Master validation
+                if (!$('#shiftId').val()) {
+                    $('#shiftId').addClass('is-invalid');
 
-                    // Working Days (at least 1 checked)
-                    if ($('input[name="workingDays[]"]:checked').length === 0) {
-                        $('#workingDays-error').removeClass('d-none').addClass('d-block').html(
-                            '<span class="text-danger fs-12">Select at least one working day</span>');
-                        isValid = false;
-                    }
-                    if (!$('#weeklyOff').val()) {
-                        $('#weeklyOff').addClass('is-invalid');
-                        $('#weeklyOff-error').removeClass('d-none').addClass('d-block').html(
-                            '<span class="text-danger fs-12">Weekly off is required</span>');
-                        isValid = false;
-                    }
-                    if (!$('#workingHoursFrom').val()) {
-                        $('#workingHoursFrom').addClass('is-invalid');
-                        $('#workingHoursFrom-error').removeClass('d-none').addClass('d-block').html(
-                            '<span class="text-danger fs-12">Working hours (from) is required</span>');
-                        isValid = false;
-                    }
-                    if (!$('#workingHoursTo').val()) {
-                        $('#workingHoursTo').addClass('is-invalid');
-                        $('#workingHoursTo-error').removeClass('d-none').addClass('d-block').html(
-                            '<span class="text-danger fs-12">Working hours (to) is required</span>');
-                        isValid = false;
-                    }
-                    if (!$('#workingShift').val()) {
-                        $('#workingShift').addClass('is-invalid');
-                        $('#workingShift-error').removeClass('d-none').addClass('d-block').html(
-                            '<span class="text-danger fs-12">Working shift is required</span>');
-                        isValid = false;
-                    }
+                    $('#shiftId-error')
+                        .removeClass('d-none')
+                        .addClass('d-block')
+                        .html('<span class="text-danger fs-12">Please select a working shift</span>');
 
-                    if (isValid) {
-                        // Ready to submit
-                        $('#registerForm').submit();
-                    }
+                    isValid = false;
                 }
             });
 
@@ -1446,9 +1488,25 @@
                     setVal('ifscCode', EDIT.ifscCode);
                     setVal('bankBranchName', EDIT.bankBranchName);
                     setVal('weeklyOff', EDIT.weeklyOff);
-                    setVal('workingHoursFrom', EDIT.workingHoursFrom ? moment(EDIT.workingHoursFrom, 'HH:mm:ss').format('hh:mm A') : '');
-                    setVal('workingHoursTo', EDIT.workingHoursTo ? moment(EDIT.workingHoursTo, 'HH:mm:ss').format('hh:mm A') : '');
-                    setVal('workingShift', EDIT.workingShift);
+                    // Restore previously assigned Shift Master
+                    if (EDIT.shiftId) {
+                        $('#shiftId').val(EDIT.shiftId).trigger('change');
+                    } else {
+                        // Legacy employee records without shiftId
+                        setVal(
+                            'workingHoursFrom',
+                            EDIT.workingHoursFrom ?
+                            moment(EDIT.workingHoursFrom, 'HH:mm:ss').format('hh:mm A') :
+                            ''
+                        );
+
+                        setVal(
+                            'workingHoursTo',
+                            EDIT.workingHoursTo ?
+                            moment(EDIT.workingHoursTo, 'HH:mm:ss').format('hh:mm A') :
+                            ''
+                        );
+                    }
 
                     // workingDays checkboxes
                     if (EDIT.workingDays) {
