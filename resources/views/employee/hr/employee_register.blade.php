@@ -144,7 +144,8 @@
                         </div>
                     </div>
 
-                    <form id="registerForm" enctype="multipart/form-data" autocomplete="off">
+                    {{-- <form id="registerForm" enctype="multipart/form-data" autocomplete="off"> --}}
+                        <form id="registerForm" enctype="multipart/form-data" autocomplete="off" novalidate>
                         @csrf
                         <input type="hidden" name="employeeId" id="employeeId" value="">
                         <input type="hidden" name="employeeSource" id="employeeSource" value="">
@@ -194,7 +195,7 @@
                                     </div>
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Gender <span class="text-danger">*</span></label>
-                                        <select class="form-select" name="gender" id="gender">
+                                        <select class="form-select select 2" name="gender" id="gender">
                                             <option value="">Select gender</option>
                                             <option value="Male">Male</option>
                                             <option value="Female">Female</option>
@@ -205,7 +206,7 @@
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Marital Status <span
                                                 class="text-danger">*</span></label>
-                                        <select class="form-select" name="maritalStatus" id="maritalStatus">
+                                        <select class="form-select select 2" name="maritalStatus" id="maritalStatus">
                                             <option value="">Select status</option>
                                             <option value="Single">Single</option>
                                             <option value="Married">Married</option>
@@ -216,7 +217,7 @@
                                     </div>
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Blood Group</label>
-                                        <select class="form-select" name="bloodGroup" id="bloodGroup">
+                                        <select class="form-select select 2" name="bloodGroup" id="bloodGroup">
                                             <option value="">Select blood group</option>
                                             <option value="A+">A+</option>
                                             <option value="A-">A-</option>
@@ -621,25 +622,10 @@
                                 <h5 class="text-primary border-bottom pb-2 mb-4">Work Information</h5>
                                 <div class="row">
 
-                                    <!-- Working Days -->
-                                    <div class="col-md-12 mb-3">
-                                        <label class="form-label">Working Days <span class="text-danger">*</span></label>
-                                        <div class="d-flex flex-wrap gap-2" id="workingDaysWrapper">
-                                            @foreach (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as $day)
-                                                <input type="checkbox" class="btn-check" name="workingDays[]"
-                                                    id="day_{{ $day }}" value="{{ $day }}"
-                                                    autocomplete="off">
-                                                <label class="btn btn-outline-primary rounded-pill px-3"
-                                                    for="day_{{ $day }}">{{ $day }}</label>
-                                            @endforeach
-                                        </div>
-                                        <div id="workingDays-error" class="invalid-feedback d-none"></div>
-                                    </div>
-
                                     <!-- Weekly Off -->
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Weekly Off <span class="text-danger">*</span></label>
-                                        <select class="form-select" name="weeklyOff" id="weeklyOff">
+                                        <select class="form-select select 2" name="weeklyOff" id="weeklyOff">
                                             <option value="">Select weekly off</option>
                                             <option value="Monday">Monday</option>
                                             <option value="Tuesday">Tuesday</option>
@@ -659,7 +645,7 @@
                                             Working Shift <span class="text-danger">*</span>
                                         </label>
 
-                                        <select class="form-select" name="shiftId" id="shiftId">
+                                        <select class="form-select select 2" name="shiftId" id="shiftId">
                                             <option value="">Select working shift</option>
 
                                             @foreach ($shifts as $shift)
@@ -1280,19 +1266,6 @@
                         window.scrollTo(0, 0);
                     }
                 }
-
-                // --- STEP 5 VALIDATION ---
-                // Shift Master validation
-                if (!$('#shiftId').val()) {
-                    $('#shiftId').addClass('is-invalid');
-
-                    $('#shiftId-error')
-                        .removeClass('d-none')
-                        .addClass('d-block')
-                        .html('<span class="text-danger fs-12">Please select a working shift</span>');
-
-                    isValid = false;
-                }
             });
 
             // ==========================================
@@ -1339,6 +1312,42 @@
             // ==========================================
             $('#registerForm').on('submit', function(e) {
                 e.preventDefault();
+
+                let isValid = true;
+
+                // Clear previous Step 5 errors
+                $('#step5 .is-invalid').removeClass('is-invalid');
+                $('#step5 .invalid-feedback').addClass('d-none').removeClass('d-block').html('');
+
+                // Weekly Off validation
+                if (!$('#weeklyOff').val()) {
+                    $('#weeklyOff').addClass('is-invalid');
+
+                    $('#weeklyOff-error')
+                        .removeClass('d-none')
+                        .addClass('d-block')
+                        .html('<span class="text-danger fs-12">Please select weekly off</span>');
+
+                    isValid = false;
+                }
+
+                // Shift Master validation
+                if (!$('#shiftId').val()) {
+                    $('#shiftId').addClass('is-invalid');
+
+                    $('#shiftId-error')
+                        .removeClass('d-none')
+                        .addClass('d-block')
+                        .html('<span class="text-danger fs-12">Please select a working shift</span>');
+
+                    isValid = false;
+                }
+
+                // Stop submission if validation fails
+                if (!isValid) {
+                    return;
+                }
+
                 const fd = new FormData(this);
 
                 $.ajax({
@@ -1413,7 +1422,15 @@
                         }
                     });
 
-                    $('#selectEmployee').val('emp_' + EDIT.employeeId).trigger('change');
+                    // Restore selected Employee / Interview Candidate in Edit Mode
+                    const employeePrefix = EDIT.employeeSource === 'interview' ? 'int_' : 'emp_';
+
+                    const selectedEmployeeValue = employeePrefix + EDIT.employeeId;
+
+                    $('#selectEmployee')
+                        .val(selectedEmployeeValue)
+                        .trigger('change');
+
                     $('#selectEmployee').prop('disabled', true);
                     // simple fillers
                     const setVal = (id, v) => {
@@ -1508,11 +1525,6 @@
                         );
                     }
 
-                    // workingDays checkboxes
-                    if (EDIT.workingDays) {
-                        EDIT.workingDays.split(',').forEach(d => $('#day_' + d.trim()).prop('checked',
-                            true));
-                    }
                     $('#employeeId').val(EDIT.employeeId);
                     $('#display_employeeId').val(EDIT.employeeCode || '');
                     $('#employeeCode').val(EDIT.employeeCode || '');

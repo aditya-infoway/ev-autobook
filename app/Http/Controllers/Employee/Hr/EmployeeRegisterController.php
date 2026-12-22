@@ -122,7 +122,7 @@ class EmployeeRegisterController extends Controller
             'accountNumber'      => 'required|string',
             'ifscCode'           => 'required|string',
             'bankBranchName'     => 'required|string',
-            'workingDays'        => 'required|array|min:1',
+            // 'workingDays'        => 'required|array|min:1',
             'weeklyOff'          => 'required|string',
             'shiftId'            => 'required|integer',
         ]);
@@ -145,7 +145,7 @@ class EmployeeRegisterController extends Controller
         $data['companyId'] = $companyId;
         $data['shiftId'] = $shift->id;
 
-        $data['workingDays'] = implode(',', $request->workingDays);
+        // $data['workingDays'] = implode(',', $request->workingDays);
 
         $data['dob'] = Carbon::createFromFormat('d-m-Y', $request->dob)
             ->format('Y-m-d');

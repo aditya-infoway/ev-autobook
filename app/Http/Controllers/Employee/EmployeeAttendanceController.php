@@ -14,11 +14,14 @@ use Illuminate\Validation\ValidationException;
 
 class EmployeeAttendanceController extends Controller
 {
-    // Auto check-out for past days where check-out is missing
+    // Auto check-out for logged-in employee's past days
+    // where check-out is missing
     private function autoCheckoutMissed()
     {
         DB::table('attendance')
             ->where('companyId', Session::get('company_id'))
+            ->where('employeeId', Session::get('employeeId'))
+            ->where('employeeSource', 'employee')
             ->where('date', '<', today()->toDateString())
             ->whereNull('checkOut')
             ->whereNotNull('checkIn')
@@ -48,6 +51,33 @@ class EmployeeAttendanceController extends Controller
         if (!$companyId || !$employeeId) {
             return response()->json(['error' => 'Unauthenticated'], 401);
         }
+
+        // Get employee's latest registered Weekly Off
+        $weeklyOff = DB::table('employeeregister')
+            ->where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
+            ->orderByDesc('id')
+            ->value('weeklyOff');
+
+        // Legacy fallback if Weekly Off is not configured
+        $weeklyOff = $weeklyOff ?: 'Sunday';
+
+        // Get employee's assigned Shift Master details
+        $shift = DB::table('employeeregister as er')
+            ->join('shift as s', 's.id', '=', 'er.shiftId')
+            ->where('er.companyId', $companyId)
+            ->where('er.employeeId', $employeeId)
+            ->where('er.delete', 0)
+            ->where('s.companyId', $companyId)
+            ->where('s.delete', 0)
+            ->where('s.status', 1)
+            ->orderByDesc('er.id')
+            ->select(
+                's.shiftStartTime',
+                's.shiftEndTime',
+                's.graceTime'
+            )
+            ->first();
 
         if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
             $month = now()->format('Y-m');
@@ -92,6 +122,26 @@ class EmployeeAttendanceController extends Controller
             $record = $rows->get($dateRaw)?->first();
 
             if ($record) {
+                // Calculate Late Mark
+                $lateMark = false;
+
+                if ($record->checkIn && $shift && $shift->shiftStartTime) {
+                    $shiftStart = Carbon::parse($dateRaw . ' ' . $shift->shiftStartTime);
+                    $lateLimit = $shiftStart->copy()->addMinutes((int) $shift->graceTime);
+                    $checkInTime = Carbon::parse($dateRaw . ' ' . $record->checkIn);
+
+                    $lateMark = $checkInTime->gt($lateLimit);
+                }
+
+                // Calculate Early Departure
+                $early = false;
+
+                if ($record->checkOut && $shift && $shift->shiftEndTime) {
+                    $shiftEnd = Carbon::parse($dateRaw . ' ' . $shift->shiftEndTime);
+                    $checkOutTime = Carbon::parse($dateRaw . ' ' . $record->checkOut);
+
+                    $early = $checkOutTime->lt($shiftEnd);
+                }
                 $running = $record->checkIn &&
                     !$record->checkOut &&
                     $dateRaw === today()->toDateString();
@@ -128,6 +178,8 @@ class EmployeeAttendanceController extends Controller
                     'checkOutLocation' => $record->checkOutLocation,
                     'checkOutLat' => $record->checkOutLat,
                     'checkOutLng' => $record->checkOutLng,
+                    'lateMark' => $lateMark,
+                    'early' => $early,
                     'status' => $record->status ?: 'Present',
                 ];
 
@@ -135,7 +187,7 @@ class EmployeeAttendanceController extends Controller
             }
 
             // Missing attendance record
-            if ($date->isSunday()) {
+            if ($date->format('l') === $weeklyOff) {
                 $status = 'Week Off';
             } elseif ($date->isToday()) {
                 $status = 'Not Checked In';

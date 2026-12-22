@@ -128,6 +128,7 @@
 
         #bulkModal .modal-body {
             padding: 20px;
+            min-height: 400px;
         }
 
         #bulkModal .modal-footer {

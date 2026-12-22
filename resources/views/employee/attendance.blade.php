@@ -4,9 +4,9 @@
 @section('content')
     <style>
         /* ==========================================
-                                               ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
-                                               CSS ONLY - Existing functionality unchanged
-                                            ========================================== */
+                                                           ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
+                                                           CSS ONLY - Existing functionality unchanged
+                                                        ========================================== */
 
         .att-wrap {
             display: flex;
@@ -749,8 +749,8 @@
 
 
         /* =========================================
-                               ATTENDANCE MODAL - PROFESSIONAL DESIGN
-                            ========================================= */
+                                           ATTENDANCE MODAL - PROFESSIONAL DESIGN
+                                        ========================================= */
 
         #selfAttModal .modal-dialog {
             max-width: 900px;
@@ -1308,12 +1308,18 @@
 
                     rows.forEach((r, index) => {
                         const st = (r.status || '').toLowerCase();
-                        if (st.includes('checked out') || st.includes('present')) stats.present++;
+
+                        if (st.includes('week off')) stats.weekOff++;
+                        else if (st.includes('checked out') || st.includes('present')) stats
+                            .present++;
                         else if (st.includes('absent')) stats.absent++;
                         else if (st.includes('half')) stats.halfDay++;
                         else if (st.includes('leave')) stats.paidLeave++;
                         else if (st.includes('holiday')) stats.holiday++;
-                        // else just counted in total; extend mapping as needed
+
+                        // Early & Late Mark counts
+                        if (r.early) stats.early++;
+                        if (r.lateMark) stats.lateMark++;
                     });
 
                     renderRings(stats);
@@ -1365,6 +1371,17 @@
                                     <span class="att-status-group">
                                         <span class="status-label">Status : </span>
                                         <span class="badge-status ${badgeClass}">${esc(r.status || '-')}</span>
+                                        ${r.lateMark ? `
+                                        <span style="background:#fef2f2;color:#dc2626;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:600;">
+                                                Late Mark
+                                            </span>
+                                        ` : ''}
+
+                                        ${r.early ? `
+                                            <span style="background:#f3e8ff;color:#7e22ce;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:600;">
+                                                Early
+                                            </span>
+                                        ` : ''}
                                         <button type="button" class="btn-preview-record" data-index="${index}" title="Preview Attendance">
                                                 <i class="ti ti-eye"></i>
                                                     <span>Preview</span>
@@ -1719,9 +1736,9 @@
                 $('#selfAttTitle').text(t === 'checkIn' ? 'Check In' : 'Check Out');
 
                 $('#modalAttendanceDate').html(`
-    <i class="ti ti-calendar me-1"></i>
-    {{ today()->format('d-m-Y') }}
-`);
+                    <i class="ti ti-calendar me-1"></i>
+                    {{ today()->format('d-m-Y') }}
+                `);
 
                 // Reset both stages
                 $('#selfCaptureStageIn').empty();
@@ -1766,38 +1783,38 @@
                         Check In Location
                     </div>
                     <div style="font-size:12px;margin-bottom:8px;">
-    ${esc(row.checkInLocation || '-')}
-</div>
+                            ${esc(row.checkInLocation || '-')}
+                        </div>
 
-${
-    row.checkInLat != null && row.checkInLng != null
-        ? `
-                                <a href="https://www.google.com/maps?q=${encodeURIComponent(
-                                    row.checkInLat + ',' + row.checkInLng
-                                )}"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   style="display:inline-block;font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
-                                    <i class="ti ti-map-pin me-1"></i>
-                                    View on Google Maps
-                                </a>
-                            `
-        : '<span style="font-size:12px;color:#94a3b8;">Map location unavailable</span>'
-}
+                        ${
+                            row.checkInLat != null && row.checkInLng != null
+                                ? `
+                                            <a href="https://www.google.com/maps?q=${encodeURIComponent(
+                                                row.checkInLat + ',' + row.checkInLng
+                                            )}"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               style="display:inline-block;font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
+                                                <i class="ti ti-map-pin me-1"></i>
+                                                View on Google Maps
+                                            </a>
+                                        `
+                            : '<span style="font-size:12px;color:#94a3b8;">Map location unavailable</span>'
+                    }
 
                     <div style="font-size:12px;color:#64748b;margin-bottom:7px;">
                         Check In Photo
                     </div>
                     ${photo}
 
-                </div>
-            `);
+                    </div>
+                    `);
                     } else {
                         $('#selfCaptureStageIn').html(`
-                <div class="att-capture-placeholder">
-                    Check In details not found.
-                </div>
-            `);
+                        <div class="att-capture-placeholder">
+                            Check In details not found.
+                        </div>
+                    `);
                     }
 
                     // Check Out: Camera on right side
