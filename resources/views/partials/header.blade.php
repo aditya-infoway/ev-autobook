@@ -596,6 +596,13 @@
                             <span>Shift Master</span>
                         </a>
                     </li>
+
+                    <li>
+                        <a href="{{ route('festival.index') }}">
+                            <i class="ti ti-calendar-event fs-16 me-2"></i>
+                            <span>Festival Master</span>
+                        </a>
+                    </li>
                 @endif
 
                 @if(session('role') == 'sales')

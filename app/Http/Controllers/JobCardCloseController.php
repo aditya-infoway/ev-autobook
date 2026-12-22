@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\BuildsJobCardBill;
 use App\Models\Jobcard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 class JobCardCloseController extends Controller
 {
+    use BuildsJobCardBill;
+
     private array $creatorCache = [];
 
     private function creatorName($type, $id)
@@ -171,65 +174,20 @@ class JobCardCloseController extends Controller
             ->select('cv.customerVoice', 'cmp.complaintName', 'sol.solutionName')
             ->get();
 
-        // Parts: net qty (Issue - Return). Sirf jinka net > 0 hai
-        // NOTE: agar sparepartitem me rate / gst columns hain to yahan select karke neeche JS me dikha sakte ho
-        $parts = DB::table('jobcardsolutionitem as i')
-            ->join('jobcardsolution as s', 's.id', '=', 'i.solutionId')
-            ->join('sparepartitem as spi', 'spi.id', '=', 'i.sparepartitemId')
-            ->where('s.jobcardId', $id)
-            ->where('s.delete', 0)
-            ->where('i.delete', 0)
-            ->groupBy('spi.id', 'spi.codeNo', 'spi.itemName', 'spi.HSNCode', 'spi.unit')
-            ->havingRaw("SUM(CASE WHEN s.type = 'Return' THEN -i.qty ELSE i.qty END) > 0")
-            ->orderBy('spi.itemName')
-            ->selectRaw("spi.codeNo, spi.itemName, spi.HSNCode as hsnCode, spi.unit,
-                         SUM(CASE WHEN s.type = 'Return' THEN -i.qty ELSE i.qty END) AS qty")
-            ->get()
-            ->map(fn($p) => [
-                'codeNo'   => $p->codeNo,
-                'itemName' => $p->itemName,
-                'hsnCode'  => $p->hsnCode,
-                'unit'     => $p->unit,
-                'qty'      => (float) $p->qty,
-            ]);
-
-        // Labour
-        $labour = DB::table('jobcardlabourentryitem as li')
-            ->join('jobcardlabourentry as le', 'le.id', '=', 'li.entryId')
-            ->leftJoin('labourcode as lc', 'lc.id', '=', 'li.labourcodeId')
-            ->where('le.jobcardId', $id)
-            ->where('le.delete', 0)
-            ->where('li.delete', 0)
-            ->orderBy('li.id')
-            ->get(['lc.labourCode', 'lc.labourName', 'lc.hsnCode', 'li.qty', 'li.rate', 'li.amount', 'li.taxSlab', 'li.cgst', 'li.sgst', 'li.netAmount'])
-            ->map(fn($l) => [
-                'labourCode' => $l->labourCode,
-                'labourName' => $l->labourName,
-                'hsnCode'    => $l->hsnCode,
-                'qty'        => (float) $l->qty,
-                'rate'       => (float) $l->rate,
-                'amount'     => (float) $l->amount,
-                'taxSlab'    => (float) $l->taxSlab,
-                'cgst'       => (float) $l->cgst,
-                'sgst'       => (float) $l->sgst,
-                'netAmount'  => (float) $l->netAmount,
-            ]);
+        // Parts (store manager request) + Labour + totals: invoice wala hi calculation
+        $bill = $this->buildBill($id, $companyId);
 
         return response()->json([
-            'status'   => true,
-            'jobcard'  => $jc,
-            'services' => $services,
-            'parts'    => $parts->values(),
-            'labour'   => $labour->values(),
-            'summary'  => [
-                'partItems'   => $parts->count(),
-                'partQty'     => round($parts->sum('qty'), 3),
-                'labourLines' => $labour->count(),
-                'amount'      => round($labour->sum('amount'), 2),
-                'cgst'        => round($labour->sum('cgst'), 2),
-                'sgst'        => round($labour->sum('sgst'), 2),
-                'tax'         => round($labour->sum('cgst') + $labour->sum('sgst'), 2),
-                'netTotal'    => round($labour->sum('netAmount'), 2),
+            'status'    => true,
+            'jobcard'   => $jc,
+            'services'  => $services,
+            'sameState' => $bill['sameState'],
+            'parts'     => $bill['parts'],
+            'labour'    => $bill['labour'],
+            'summary'   => $bill['summary'] + [
+                'partItems'   => $bill['parts']->count(),
+                'partQty'     => round($bill['parts']->sum('qty'), 3),
+                'labourLines' => $bill['labour']->count(),
             ],
         ]);
     }

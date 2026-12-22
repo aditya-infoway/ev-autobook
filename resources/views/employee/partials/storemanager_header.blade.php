@@ -409,8 +409,15 @@
 
                 <li>
                     <a href="{{ route('employee.storemanager.job-card-part-request') }}">
-                        <i class="ti ti-file-request fs-16 me-2"></i>
+                        <i class="ti ti-clipboard-list fs-16 me-2"></i>
                         <span>Job Card Part Request</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ route('employee.storemanager.accessories-request') }}">
+                        <i class="ti ti-puzzle fs-16 me-2"></i>
+                        <span>Accessories Request</span>
                     </a>
                 </li>
 

@@ -54,8 +54,8 @@
 
                     <div class="field-section-label">Parts</div>
                     <div class="table-responsive border rounded">
-                        <table class="table table-sm mb-0">
-                            <thead class="table-light"><tr><th>#</th><th>Item Code</th><th>Item Name</th><th>HSN</th><th>Unit</th><th class="text-end">Net Qty</th></tr></thead>
+                        <table class="table table-sm mb-0" style="white-space:nowrap;">
+                            <thead class="table-light"><tr><th>#</th><th>Item Code</th><th>Item Name</th><th>HSN</th><th>Unit</th><th>Net Qty</th><th>Rate</th><th>Amount</th><th>Tax %</th><th>CGST</th><th>SGST</th><th>IGST</th><th class="text-end">Total</th></tr></thead>
                             <tbody id="secParts"></tbody>
                         </table>
                     </div>
@@ -64,7 +64,7 @@
                     <div class="table-responsive border rounded">
                         <table class="table table-sm mb-0" style="white-space:nowrap;">
                             <thead class="table-light">
-                                <tr><th>#</th><th>Code</th><th>Labour</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Tax %</th><th>CGST</th><th>SGST</th><th class="text-end">Total</th></tr>
+                                <tr><th>#</th><th>Code</th><th>Labour</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Tax %</th><th>CGST</th><th>SGST</th><th>IGST</th><th class="text-end">Total</th></tr>
                             </thead>
                             <tbody id="secLabour"></tbody>
                         </table>
@@ -72,7 +72,7 @@
 
                     <div class="field-section-label">Summary</div>
                     <div class="row g-3 mb-3" id="secSummary"></div>
-                    <div class="jcc-grand"><span class="fw-bold">Grand Total (Labour incl. GST)</span><b id="grandTotal">₹0.00</b></div>
+                    <div class="jcc-grand"><span class="fw-bold">Grand Total (Parts + Labour incl. GST)</span><b id="grandTotal">₹0.00</b></div>
 
                     <div class="text-end mt-4">
                         <span id="closedBadge" class="badge bg-success fs-6 d-none"></span>
@@ -131,23 +131,27 @@ $(function () {
             `<tr><td>${i + 1}</td><td>${esc(r.customerVoice)}</td><td>${esc(r.complaintName)}</td><td>${esc(r.solutionName)}</td></tr>`
         ).join('') || empty(4, 'No services added.'));
 
+        const gstCells = r =>
+            `<td>${num(r.rate).toFixed(2)}</td><td>${num(r.amount).toFixed(2)}</td><td>${num(r.taxSlab)}%</td>
+             <td>${num(r.cgst).toFixed(2)}</td><td>${num(r.sgst).toFixed(2)}</td><td>${num(r.igst).toFixed(2)}</td>
+             <td class="text-end">${num(r.netAmount).toFixed(2)}</td>`;
+
         $('#secParts').html(res.parts.map((p, i) =>
-            `<tr><td>${i + 1}</td><td>${esc(p.codeNo)}</td><td>${esc(p.itemName)}</td><td>${esc(p.hsnCode)}</td><td>${esc(p.unit)}</td><td class="text-end fw-bold text-primary">${qty(p.qty)}</td></tr>`
-        ).join('') || empty(6, 'No parts issued.'));
+            `<tr><td>${i + 1}</td><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.hsnCode)}</td><td>${esc(p.unit)}</td><td class="fw-bold text-primary">${qty(p.qty)}</td>${gstCells(p)}</tr>`
+        ).join('') || empty(13, 'No parts requested.'));
 
         $('#secLabour').html(res.labour.map((l, i) =>
-            `<tr><td>${i + 1}</td><td>${esc(l.labourCode)}</td><td>${esc(l.labourName)}</td><td>${esc(l.hsnCode)}</td>
-                 <td>${qty(l.qty)}</td><td>${l.rate.toFixed(2)}</td><td>${l.amount.toFixed(2)}</td><td>${l.taxSlab}%</td>
-                 <td>${l.cgst.toFixed(2)}</td><td>${l.sgst.toFixed(2)}</td><td class="text-end">${l.netAmount.toFixed(2)}</td></tr>`
-        ).join('') || empty(11, 'No labour added.'));
+            `<tr><td>${i + 1}</td><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td>${esc(l.hsnCode)}</td><td>${qty(l.qty)}</td>${gstCells(l)}</tr>`
+        ).join('') || empty(12, 'No labour added.'));
 
-        const stat = (l, v, c = 3) => `<div class="col-lg-${c} col-md-4 col-6"><div class="jcc-stat"><small>${l}</small><b>${v}</b></div></div>`;
+        const stat = (l, v) => `<div class="col-lg-3 col-md-4 col-6"><div class="jcc-stat"><small>${l}</small><b>${v}</b></div></div>`;
         $('#secSummary').html(
             stat('Part Items', s.partItems) + stat('Parts Net Qty', qty(s.partQty)) + stat('Labour Lines', s.labourLines) +
-            stat('Labour Amount', money(s.amount)) + stat('CGST', money(s.cgst)) + stat('SGST', money(s.sgst)) +
-            stat('Total GST', money(s.tax)) + stat('Labour Total', money(s.netTotal))
+            stat('Parts Amount', money(s.partAmount)) + stat('Labour Amount', money(s.labourAmount)) +
+            stat('CGST', money(s.cgst)) + stat('SGST', money(s.sgst)) + stat('IGST', money(s.igst)) +
+            stat('Total GST', money(s.gst)) + stat('Round Off', money(s.roundAmount))
         );
-        $('#grandTotal').text(money(s.netTotal));
+        $('#grandTotal').text(money(s.grandTotal));
 
         // Already closed? to button hide
         if (j.status === 'Closed') {

@@ -424,6 +424,9 @@ Route::middleware([
                 Route::get('/contra', [PaymentController::class, 'contraView'])->name('contra.index');
                 Route::post('/contra/store', [PaymentController::class, 'contraSave'])->name('contra.store');
                 Route::get('/contra/data', [PaymentController::class, 'contraData'])->name('contra.data');
+                Route::get('/contra/edit-data/{id}', [PaymentController::class, 'contraEditData'])->name('contra.edit-data');
+                Route::post('/contra/update/{id}',   [PaymentController::class, 'contraUpdate'])->name('contra.update');
+                Route::post('/contra/delete/{id}',   [PaymentController::class, 'contraDelete'])->name('contra.delete');
 
                 Route::get('/cash-receipt/unicode/{type}', [PaymentController::class, 'codeGenerate'])->name('cash-receipt.unicode');
                 Route::get('/lead-payment_history/{id}', [PaymentController::class, 'leadPaymentHistory'])->name('lead-payment-history.leadPaymentHistory');

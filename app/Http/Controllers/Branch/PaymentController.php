@@ -296,6 +296,7 @@ class PaymentController extends Controller
                 'p.paymentCollectedByModules',
                 'p.narration',
                 'p.createdType',
+                'p.verifyStatus',
                 DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
                 DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName")
             ])
@@ -352,6 +353,8 @@ class PaymentController extends Controller
                 'createdType' => $r->createdType ?? '',
                 'date' => $r->date ?? '',
                 'createdByName' => $r->createdByName ?? '',
+                'verifyStatus'  => $r->verifyStatus,
+                'canModify'     => $r->verifyStatus === 'Pending',
             ];
         });
 
@@ -1105,65 +1108,229 @@ class PaymentController extends Controller
 
     public function contraSave(Request $request)
     {
-        $companyId = Session::get('company_id');
+        $companyId     = Session::get('company_id');
         $companyyearId = Session::get('companyyearId');
-        $branchId = Session::get('branchId');
-        $addType = Session::get('app_mode');
+        $branchId      = Session::get('branchId');
+        $addType       = Session::get('app_mode');
 
-        $paymentCollectedByModules = $request->paymentCollectedByModules;
-        $branchType = $request->branchType;
-        $voucherType = 'CONTRA';
-
-        if($paymentCollectedByModules == 'CASH DEPOSIT'){
-            $paymentType = 'CASH';
-        }else{
-            $paymentType = 'BANK';
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['status' => false, 'message' => 'Company year is closed'], 422);
         }
 
-        if($paymentCollectedByModules == 'CASH WITHDRAWAL'){
-            $branchType = 'Branch';   
-        }
-
-        // SAFE DATE PARSER
-        $parseDate = function($date) {
-            if (empty($date)) return null;
-            return \Carbon\Carbon::createFromFormat('d-m-Y', $date)->format('Y-m-d');
-        };
-
-        if($branchType == 'Main Branch'){
-            $verifyStatus = 'Pending';
-        }else{
-            $verifyStatus = 'Verified';
-
-            $mainAccount = Useraccount::where('id', $request->accountId)->where('companyId', $companyId)->first();
-            $oppAccount  = Useraccount::where('id', $request->contraAccountId)->where('companyId', $companyId)->first();
-            if ($mainAccount) $mainAccount->updateBalance($request->amount, 'DR');
-            if ($oppAccount)  $oppAccount->updateBalance($request->amount, 'CR');
-        }
-
-        payment::create([
-            'companyId' => $companyId,
-            'companyyearId' => $companyyearId,
-            'branchId' => $branchId,
-            'branchType' => $branchType,
-            'addType' => $addType,
-            'date' => $parseDate($request->date),
-            'unicode' => $request->unicode,
-            'voucherType' => $voucherType,
-            'paymentCollectedByModules' => $paymentCollectedByModules,
-            'paymentType' => $paymentType,
-            'amount' => $request->amount,
-            'accountId' => $request->accountId,
-            'contraAccountId' => $request->contraAccountId,
-            'narration' => $request->narration,
-            'paymentgroupId' => $request->paymentgroupId ?: 0,
-
-            'createdBy' => $branchId,
-            'createdType' => 'Branch',
-            'verifyStatus' => $verifyStatus,
+        $request->validate([
+            'paymentCollectedByModules' => 'required|in:CASH DEPOSIT,CASH WITHDRAWAL,BANK TRANSFER',
+            'unicode'                   => 'required',
         ]);
 
+        $type = $request->paymentCollectedByModules;
+
+        // Cash Withdrawal hamesha Branch type
+        $branchType = $type === 'CASH WITHDRAWAL' ? 'Branch' : $request->branchType;
+        if (!in_array($branchType, ['Main Branch', 'Branch'])) {
+            return response()->json(['status' => false, 'message' => 'Invalid branch type.'], 422);
+        }
+
+        $built = $this->buildContraData($request, $companyId, $type);
+        if (isset($built['error'])) {
+            return response()->json(['status' => false, 'message' => $built['error']], 422);
+        }
+
+        // Main Branch = Pending (Super Admin verify karega), Branch = turant Verified + ledger update
+        $isOwn = $branchType === 'Branch';
+
+        DB::transaction(function () use ($built, $request, $type, $branchType, $isOwn, $companyId, $companyyearId, $branchId, $addType) {
+            Payment::create(array_merge($built['data'], [
+                'companyId'                 => $companyId,
+                'companyyearId'             => $companyyearId,
+                'branchId'                  => $branchId,
+                'branchType'                => $branchType,
+                'addType'                   => $addType,
+                'unicode'                   => $request->unicode,
+                'voucherType'               => 'CONTRA',
+                'paymentCollectedByModules' => $type,
+                'paymentType'               => $type === 'CASH DEPOSIT' ? 'CASH' : 'BANK',
+                'createdBy'                 => $branchId,
+                'createdType'               => 'Branch',
+                'verifyStatus'              => $isOwn ? 'Verified' : 'Pending',
+            ]));
+
+            if ($isOwn) {
+                $main = Useraccount::where('id', $built['data']['accountId'])->where('companyId', $companyId)->first();
+                $opp  = Useraccount::where('id', $built['data']['contraAccountId'])->where('companyId', $companyId)->first();
+                if ($main) $main->updateBalance($built['data']['amount'], 'DR');
+                if ($opp)  $opp->updateBalance($built['data']['amount'], 'CR');
+            }
+        });
+
         return response()->json(['success' => 'Contra added successfully.']);
+    }
+
+    /**
+     * Add + Update dono ka common validation aur contra columns
+     */
+    private function buildContraData(Request $request, $companyId, string $type): array
+    {
+        $request->validate([
+            'accountId'       => 'required|integer',
+            'contraAccountId' => 'required|integer|different:accountId',
+            'date'            => 'required|date_format:d-m-Y',
+            'amount'          => 'required|numeric|gt:0',
+        ], [
+            'contraAccountId.different' => 'Cash/Bank Account and Opp. Account cannot be same',
+        ]);
+
+        // Type ke hisab se account ka group: 4 = Cash, 1 = Bank
+        [$accGroup, $contraGroup] = match ($type) {
+            'CASH DEPOSIT'    => [4, 1],
+            'CASH WITHDRAWAL' => [1, 4],
+            default           => [1, 1],   // BANK TRANSFER
+        };
+
+        $accOk = Useraccount::where('id', $request->accountId)
+            ->where('companyId', $companyId)->where('groupId', $accGroup)->where('delete', false)->exists();
+        $contraOk = Useraccount::where('id', $request->contraAccountId)
+            ->where('companyId', $companyId)->where('groupId', $contraGroup)->where('delete', false)->exists();
+
+        if (!$accOk || !$contraOk) {
+            return ['error' => 'Invalid account selected for this contra type.'];
+        }
+
+        $parseDate = fn ($d) => empty($d) ? null : Carbon::createFromFormat('d-m-Y', $d)->format('Y-m-d');
+
+        return ['data' => [
+            'date'            => $parseDate($request->date),
+            'amount'          => $request->amount,
+            'accountId'       => $request->accountId,
+            'contraAccountId' => $request->contraAccountId,
+            'paymentgroupId'  => $request->paymentgroupId ?: 0,
+            'narration'       => $request->narration,
+        ]];
+    }
+
+    public function contraEditData($encryptedId)
+    {
+        $companyId = Session::get('company_id');
+        $branchId  = Session::get('branchId');
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        $p = Payment::where('id', $id)
+            ->where('companyId', $companyId)
+            ->where('branchId', $branchId)
+            ->where('voucherType', 'CONTRA')
+            ->where('delete', false)
+            ->first();
+
+        if (!$p) {
+            return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+        }
+        if ($p->verifyStatus !== 'Pending') {
+            return response()->json(['status' => false, 'message' => 'Only pending entry can be edited'], 422);
+        }
+
+        return response()->json([
+            'status' => true,
+            'data'   => [
+                'id'              => $p->id,
+                'type'            => $p->paymentCollectedByModules,
+                'accountId'       => $p->accountId,
+                'contraAccountId' => $p->contraAccountId,
+                'unicode'         => $p->unicode,
+                'date'            => $p->date ? Carbon::parse($p->date)->format('d-m-Y') : '',
+                'amount'          => $p->amount,
+                'narration'       => $p->narration,
+                'paymentgroupId'  => $p->paymentgroupId,
+            ],
+        ]);
+    }
+
+    public function contraUpdate(Request $request, $encryptedId)
+    {
+        $companyId = Session::get('company_id');
+        $branchId  = Session::get('branchId');
+
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['status' => false, 'message' => 'Company year is closed'], 422);
+        }
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        return DB::transaction(function () use ($request, $id, $companyId, $branchId) {
+
+            // lockForUpdate: verify ke saath race na ho
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('branchId', $branchId)
+                ->where('voucherType', 'CONTRA')
+                ->where('delete', false)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+            }
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['status' => false, 'message' => 'Only pending entry can be edited'], 422);
+            }
+
+            // Type change nahi hota -> DB wali value use hogi (request ki nahi)
+            $built = $this->buildContraData($request, $companyId, $payment->paymentCollectedByModules);
+            if (isset($built['error'])) {
+                return response()->json(['status' => false, 'message' => $built['error']], 422);
+            }
+
+            // unicode, type, paymentType, branchType, createdBy etc. same rahenge
+            $payment->update($built['data']);
+
+            return response()->json(['success' => 'Contra updated successfully.']);
+        });
+    }
+
+    public function contraDelete($encryptedId)
+    {
+        $companyId = Session::get('company_id');
+        $branchId  = Session::get('branchId');
+
+        if (Session::get('companyYearStatus') == 1) {
+            return response()->json(['status' => false, 'message' => 'Company year is closed'], 422);
+        }
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        return DB::transaction(function () use ($id, $companyId, $branchId) {
+
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('branchId', $branchId)
+                ->where('voucherType', 'CONTRA')
+                ->where('delete', false)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+            }
+            if ($payment->verifyStatus !== 'Pending') {
+                return response()->json(['status' => false, 'message' => 'Only pending entry can be deleted'], 422);
+            }
+
+            // Pending me ledger update hua hi nahi, isliye sirf soft delete
+            $this->softDeletePayment($payment->id);
+
+            return response()->json(['success' => 'Contra deleted successfully.']);
+        });
     }
 
     public function bookingRefundSave(Request $request)

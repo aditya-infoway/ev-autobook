@@ -102,6 +102,7 @@ use App\Http\Controllers\Employee\Mechanical\GatepassController as MechanicalGat
 
 use App\Http\Controllers\Employee\StoreManager\DashboardController as StoreManagerDashboard;
 use App\Http\Controllers\Employee\StoreManager\JobCardPartRequestController as StoreManagerJobCardPartRequestController;
+use App\Http\Controllers\Employee\StoreManager\PartRequestController as StoreManagerPartRequestController;
 
 use App\Http\Controllers\Employee\Hr\AttendanceController;
 use App\Http\Controllers\Employee\Hr\EmployeeRegisterController;
@@ -1225,6 +1226,9 @@ Route::middleware([
                         Route::get('/export-excel', 'exportExcel')->name('job-card-part-request.export.excel');
                         Route::get('/export-pdf', 'exportPdf')->name('job-card-part-request.export.pdf');
                     });
+
+                Route::get('/accessories-request', [StoreManagerPartRequestController::class, 'accessoriesAllot'])->name('accessories-request');
+                Route::get('/accessories-request/data', [StoreManagerPartRequestController::class, 'accessoriesAllotData'])->name('accessories-request.data');
 
         });
 

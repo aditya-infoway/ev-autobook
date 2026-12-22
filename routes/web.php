@@ -71,6 +71,7 @@ use App\Http\Controllers\CustomerDataController;
 use App\Http\Controllers\RTOController;
 use App\Http\Controllers\DirectsalesController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\FestivalController;
 use App\Http\Controllers\FinanceRegisterController;
 use App\Http\Controllers\GatepassEstimateController;
 use App\Http\Controllers\JobCardCloseController;
@@ -250,6 +251,14 @@ Route::middleware([
             Route::post('/create-shift/store', [ShiftController::class, 'store'])->name('create-shift.store');
             Route::get('/create-shift/edit/{id}', [ShiftController::class, 'edit'])->name('create-shift.edit');
             Route::post('/create-shift/update/{id}', [ShiftController::class, 'update'])->name('create-shift.update');
+
+            // festival master
+            Route::get('/festival', [FestivalController::class, 'index'])->name('festival.index');
+            Route::get('/festival/data', [FestivalController::class, 'getData'])->name('festival.data');
+            Route::post('/festival/store', [FestivalController::class, 'store'])->name('festival.store');
+            Route::get('/festival/edit/{id}', [FestivalController::class, 'edit'])->name('festival.edit');
+            Route::post('/festival/update/{id}', [FestivalController::class, 'update'])->name('festival.update');
+            Route::delete('/festival/delete/{id}', [FestivalController::class, 'destroy'])->name('festival.delete');
 
             // create account
             Route::get('/create-account', [UseraccountController::class, 'index'])->name('create-account.index');

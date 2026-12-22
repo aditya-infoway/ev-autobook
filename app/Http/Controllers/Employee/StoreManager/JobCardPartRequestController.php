@@ -53,17 +53,37 @@ class JobCardPartRequestController extends Controller
             ->where('s.type', $type)
             ->where('s.delete', 0)
             ->where('jc.delete', 0)
-            ->first(['s.id', 's.entryNo', 's.jobcardId', 'jc.jobCardNo']);
+            ->first(['s.id', 's.entryNo', 's.jobcardId', 'jc.jobCardNo', 'jc.status']);
     }
 
-    private function entryItems($entry)
+    // Entry ki qty me se jo pehle request ho chuki hai wo minus karke bachi qty
+    private function remainingQty($entryId, string $type)
     {
-        $items = DB::table('jobcardsolutionitem')
-            ->where('solutionId', $entry->id)
+        $total = DB::table('jobcardsolutionitem')
+            ->where('solutionId', $entryId)
             ->where('delete', 0)
             ->groupBy('sparepartitemId')
-            ->selectRaw('sparepartitemId, SUM(qty) AS orderQty')
-            ->pluck('orderQty', 'sparepartitemId');
+            ->selectRaw('sparepartitemId, SUM(qty) AS qty')
+            ->pluck('qty', 'sparepartitemId');
+
+        $done = DB::table('jobcardpartrequest as r')
+            ->join('jobcardpartrequestitem as ri', 'ri.requestId', '=', 'r.id')
+            ->where('r.issueId', $entryId)
+            ->where('r.type', $type)
+            ->where('r.delete', 0)
+            ->where('ri.delete', 0)
+            ->groupBy('ri.sparepartitemId')
+            ->selectRaw('ri.sparepartitemId, SUM(ri.qty) AS qty')
+            ->pluck('qty', 'sparepartitemId');
+
+        return $total
+            ->map(fn($qty, $id) => round((float) $qty - (float) ($done[$id] ?? 0), 3))
+            ->filter(fn($qty) => $qty > 0);
+    }
+
+    private function entryItems($entry, string $type)
+    {
+        $items = $this->remainingQty($entry->id, $type);
 
         return DB::table('sparepartitem')
             ->where('companyId', Session::get('company_id'))
@@ -118,6 +138,7 @@ class JobCardPartRequestController extends Controller
             ->where('s.type', $type)
             ->where('s.delete', 0)
             ->where('jc.delete', 0)
+            ->where('jc.status', 'Open')   // closed job card dropdown me nahi aayega
             ->whereRaw("(SELECT COALESCE(SUM(si.qty),0) FROM jobcardsolutionitem si
                           WHERE si.solutionId = s.id AND si.`delete` = 0)
                       > (SELECT COALESCE(SUM(ri.qty),0) FROM jobcardpartrequest r
@@ -133,7 +154,7 @@ class JobCardPartRequestController extends Controller
     {
         $type  = $request->type === 'Return' ? 'Return' : 'Issue';
         $entry = $this->findEntry($request->issueId, $type);
-        if (!$entry) return response()->json([]);
+        if (!$entry || $entry->status === 'Closed') return response()->json([]);
 
         return response()->json($this->entryItems($entry, $type));
     }
@@ -169,7 +190,21 @@ class JobCardPartRequestController extends Controller
 
         try {
             // Job card lock: double submit / do user ek saath save kare to qty cross na ho
-            Jobcard::where('id', $issue->jobcardId)->lockForUpdate()->first();
+            $jc = Jobcard::where('id', $issue->jobcardId)->lockForUpdate()->first();
+
+            if (!$jc || $jc->status === 'Closed') {
+                DB::rollBack();
+                return response()->json(['status' => false, 'message' => 'This job card is closed. You cannot add part request.'], 422);
+            }
+
+            // Bill ab request se banta hai, isliye bachi qty se zyada request nahi
+            $remaining = $this->remainingQty($issue->id, $type);
+            foreach ($need as $id => $qty) {
+                if ($qty > (float) ($remaining[$id] ?? 0)) {
+                    DB::rollBack();
+                    return response()->json(['status' => false, 'message' => 'Request qty cannot exceed remaining qty (' . ($remaining[$id] ?? 0) . ').'], 422);
+                }
+            }
 
             $entry = Jobcardpartrequest::create([
                 'companyId'     => $companyId,

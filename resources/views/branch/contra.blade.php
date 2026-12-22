@@ -1,6 +1,10 @@
 @extends('branch.layouts.app')
 @section('title', 'Contra')
 
+@php
+    $isClosed = session('companyYearStatus') == 1;
+@endphp
+
 @section('content')
 <div class="page-wrapper bg-light-blue">
     <div class="content">
@@ -72,7 +76,7 @@
 
     <div class="offcanvas-header modal-header flex-column align-items-start">
         <div class="d-flex w-100 justify-content-between">
-            <h5 class="text-white">Add Contra</h5>
+            <h5 class="text-white" id="addContraTitle">Add Contra</h5>
             <button type="button" class="btn-close offcanvas-btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
     </div>
@@ -219,6 +223,9 @@ $(function(){
     // CSRF
     $.ajaxSetup({ headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')} });
 
+    const IS_CLOSED = @json($isClosed);
+    let editId = null;   // null = Add mode, otherwise encrypted id
+
         // ===== Branch type wise Cash/Bank account loading =====
     function currentBranchType() {
         return $('input[name="branchType"]:checked').val() || 'Main Branch';
@@ -279,23 +286,20 @@ $(function(){
     function loadContraAccounts() {
         const type = currentContraType();
         const branchType = currentBranchType();
+        let reqs;
 
         if (type === 'CASH DEPOSIT') {
-            getAccount('CASH', 'Branch');
-            getContraAccount('BANK', branchType);
-
+            reqs = [getAccount('CASH', 'Branch'), getContraAccount('BANK', branchType)];
             $('#branchTypeDiv').removeClass('d-none');
         } else if (type === 'CASH WITHDRAWAL') {
-            getAccount('BANK', 'Branch');
-            getContraAccount('CASH', 'Branch');
-
+            reqs = [getAccount('BANK', 'Branch'), getContraAccount('CASH', 'Branch')];
             $('#branchTypeDiv').addClass('d-none');
         } else { // BANK TRANSFER
-            getAccount('BANK', 'Branch');
-            getContraAccount('BANK', branchType);
-
+            reqs = [getAccount('BANK', 'Branch'), getContraAccount('BANK', branchType)];
             $('#branchTypeDiv').removeClass('d-none');
         }
+
+        return $.when.apply($, reqs);
     }
 
     // Type change
@@ -348,10 +352,6 @@ $(function(){
         // update label text with color
         $('#balanceLabel').html('<span style="color:#003399">Balance : </span> ' + displayBalance);
     });
-
-    // call once on page load
-    getAccount('CASH','Branch');
-    getContraAccount('BANK');
 
      // Destroy existing if re-initialized
         if ($.fn.DataTable.isDataTable('#contraTable')) {
@@ -418,16 +418,17 @@ $(function(){
                     searchable: false,
                     className: 'text-center action-table-data',
                     render: (data, type, row) => {
+                        if (IS_CLOSED || !row.canModify) return '<span class="text-muted">-</span>';
                         const enc = row.encrypted_id;
                         return `
-                    <div class="edit-delete-action">
-                      <a class="me-2 p-2 edit-finance-btn" href="#" data-id="${enc}" data-bs-toggle="modal" data-bs-target="#edit-model">
-                        <i data-feather="edit"></i>
-                      </a>
-                      <a class="p-2 delete-finance-btn" href="#" data-id="${enc}">
-                        <i data-feather="trash-2"></i>
-                      </a>
-                    </div>`;
+                            <div class="edit-delete-action">
+                                <a class="me-2 p-2 edit-contra-btn" href="javascript:void(0);" data-id="${enc}" title="Edit">
+                                    <i data-feather="edit"></i>
+                                </a>
+                                <a class="p-2 delete-contra-btn text-danger" href="javascript:void(0);" data-id="${enc}" title="Delete">
+                                    <i data-feather="trash-2"></i>
+                                </a>
+                            </div>`;
                     }
                 }
             ],
@@ -463,7 +464,7 @@ $(function(){
 
      // When Add Cash Receipt offcanvas opens
         $('#add-contra').on('shown.bs.offcanvas', function () {
-
+            if (editId) return;
             const type = "CONTRA";   // value to send
 
             $.ajax({
@@ -537,23 +538,22 @@ $(function(){
         submitHandler: function(form, event) {
             event.preventDefault();
 
-            const fd = new FormData(form);
+            const url = editId
+                ? "{{ route('branch.contra.update', ':id') }}".replace(':id', encodeURIComponent(editId))
+                : "{{ route('branch.contra.store') }}";
 
             $.ajax({
-                url: "{{ route('branch.contra.store') }}",
+                url: url,
                 method: 'POST',
-                data: fd,
+                data: new FormData(form),
                 contentType: false,
                 processData: false,
                 beforeSend: function(){ $('#addContraSubmit').prop('disabled', true); },
                 success: function(res){
                     hideOffcanvas('add-contra');
-                    form.reset();
-                    $('#addContraForm').validate().resetForm();
-                    $('#addContraForm .is-valid, #addContraForm .is-invalid').removeClass('is-valid is-invalid');
-                    if (typeof table !== 'undefined') table.ajax.reload(null, false);
-                    if (res && res.success) { window.toastr?.success(res.success) || alert(res.success); }
-                    else { window.toastr?.success('contra added') || alert('contra added'); }
+                    resetAddForm(form);
+                    table.ajax.reload(null, false);
+                    toastr.success((res && res.success) || 'Saved');
                 },
                 error: function(xhr){
                     // If validation error
@@ -590,6 +590,91 @@ $(function(){
 
         } // submitHandler
     }); // add finance end
+
+    function resetAddForm(form, reload = true) {
+        form.reset();                                   // type wapas Cash Deposit, branchType Main Branch
+        editId = null;
+        $('input[name="paymentCollectedByModules"], input[name="branchType"]').prop('disabled', false);
+        $('#addContraTitle').text('Add Contra');
+        $('#addContraSubmit').text('Add Contra');
+        $('#date').val(today);
+        $('#paymentgroupId').val('');
+        $('#contraAccountId').val('').trigger('change');
+        $(form).validate().resetForm();
+        $(form).find('.is-valid, .is-invalid').removeClass('is-valid is-invalid');
+        $(form).find('[id^="add-"][id$="-error"]').addClass('d-none').text('');
+        if (reload) loadContraAccounts();
+    }
+
+    // Edit me offcanvas band karo (cancel / close) to form add mode me wapas aa jaye
+    $('#add-contra').on('hidden.bs.offcanvas', function () {
+        if (editId) resetAddForm($('#addContraForm')[0]);
+    });
+
+    /* ───────── Edit (Pending only) ───────── */
+    $(document).on('click', '.edit-contra-btn', function () {
+        const enc = $(this).data('id');
+        const url = "{{ route('branch.contra.edit-data', ':id') }}".replace(':id', encodeURIComponent(enc));
+
+        $.getJSON(url)
+            .done(function (res) {
+                if (!res.status) return toastr.error(res.message || 'Unable to load');
+                const r = res.data;
+                const form = $('#addContraForm')[0];
+
+                resetAddForm(form, false);              // clean start (accounts neeche load honge)
+                editId = enc;
+
+                // Type + Branch Type fix (pending = Main Branch type): select karke disable
+                $('input[name="paymentCollectedByModules"]').prop('checked', false)
+                    .filter(`[value="${r.type}"]`).prop('checked', true);
+                $('input[name="branchType"]').prop('checked', false)
+                    .filter('[value="Main Branch"]').prop('checked', true);
+                $('input[name="paymentCollectedByModules"], input[name="branchType"]').prop('disabled', true);
+
+                $('#addContraTitle').text('Edit Contra');
+                $('#addContraSubmit').text('Update Contra');
+
+                $('#unicode').val(r.unicode);
+                $('#date').val(r.date);
+                $('#amount').val(r.amount);
+                $('#narration').val(r.narration || '');
+                if ($('#paymentgroupId').length) {
+                    $('#paymentgroupId').val(r.paymentgroupId && r.paymentgroupId != 0 ? String(r.paymentgroupId) : '');
+                }
+
+                // Accounts load hone ke baad value set karo
+                loadContraAccounts().done(function () {
+                    $('#accountId').val(String(r.accountId)).trigger('change');
+                    $('#contraAccountId').val(String(r.contraAccountId)).trigger('change');
+                });
+
+                showOffcanvas('add-contra');
+            })
+            .fail((xhr) => toastr.error(xhr.responseJSON?.message || 'Unable to load details'));
+    });
+
+    /* ───────── Delete (Pending only) ───────── */
+    $(document).on('click', '.delete-contra-btn', function () {
+        const enc = $(this).data('id');
+        const url = "{{ route('branch.contra.delete', ':id') }}".replace(':id', encodeURIComponent(enc));
+
+        const doDelete = () => $.post(url)
+            .done((res) => { table.ajax.reload(null, false); toastr.success(res.success || 'Deleted'); })
+            .fail((xhr) => toastr.error(xhr.responseJSON?.message || 'Delete failed'));
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Delete this contra?',
+                text: 'Ye entry delete ho jayegi.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, delete'
+            }).then((r) => { if (r.isConfirmed) doDelete(); });
+        } else if (confirm('Delete this contra?')) {
+            doDelete();
+        }
+    });
 
 }); // end ready
 </script>
