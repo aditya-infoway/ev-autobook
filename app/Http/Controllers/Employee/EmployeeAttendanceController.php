@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Employee;
 use Carbon\Carbon;
 use App\Models\Employee;
 use App\Models\Attendance;
+use App\Models\Festival;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
@@ -14,23 +15,68 @@ use Illuminate\Validation\ValidationException;
 
 class EmployeeAttendanceController extends Controller
 {
-    // Auto check-out for logged-in employee's past days
-    // where check-out is missing
+    // Auto check-out for past working days only
+    // Skip Weekly Off and Full-Day Festival dates
     private function autoCheckoutMissed()
     {
-        DB::table('attendance')
-            ->where('companyId', Session::get('company_id'))
-            ->where('employeeId', Session::get('employeeId'))
+        $companyId  = Session::get('company_id');
+        $employeeId = Session::get('employeeId');
+
+        if (!$companyId || !$employeeId) {
+            return;
+        }
+
+        // Get employee's Weekly Off
+        $weeklyOff = DB::table('employeeregister')
+            ->where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
+            ->orderByDesc('id')
+            ->value('weeklyOff') ?: 'Sunday';
+
+        // Get pending check-out records
+        $records = DB::table('attendance')
+            ->where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
             ->where('employeeSource', 'employee')
             ->where('date', '<', today()->toDateString())
             ->whereNull('checkOut')
             ->whereNotNull('checkIn')
             ->where('delete', 0)
-            ->update([
-                'checkOut' => '23:59:59',
-                'status'   => 'Checked Out',
-                'updated'  => now(),
-            ]);
+            ->get();
+
+        foreach ($records as $record) {
+
+            $date = Carbon::parse($record->date);
+
+            // Skip Weekly Off
+            if ($date->format('l') === $weeklyOff) {
+                continue;
+            }
+
+            // Check Festival on this date
+            $festival = Festival::dateMap(
+                $companyId,
+                $date->toDateString(),
+                $date->toDateString()
+            );
+
+            // Skip Full-Day Festival
+            if (
+                isset($festival[$date->toDateString()]) &&
+                $festival[$date->toDateString()]['day_type'] === 'full'
+            ) {
+                continue;
+            }
+
+            // Auto check-out for normal and Half-Day Festival
+            DB::table('attendance')
+                ->where('id', $record->id)
+                ->update([
+                    'checkOut' => '23:59:59',
+                    'status'   => 'Checked Out',
+                    'updated'  => now(),
+                ]);
+        }
     }
 
     public function index()
@@ -75,7 +121,10 @@ class EmployeeAttendanceController extends Controller
             ->select(
                 's.shiftStartTime',
                 's.shiftEndTime',
-                's.graceTime'
+                's.graceTime',
+                's.breakStart',
+                's.breakEnd',
+                's.totalWorkingHours'
             )
             ->first();
 
@@ -94,6 +143,13 @@ class EmployeeAttendanceController extends Controller
         if ($endDate->gt(today())) {
             $endDate = today()->copy();
         }
+
+        // Get active Festival / Holiday dates for selected month
+        $festivalMap = Festival::dateMap(
+            $companyId,
+            $startDate->toDateString(),
+            $endDate->toDateString()
+        );
 
         $rows = DB::table('attendance as a')
             ->where('a.companyId', $companyId)
@@ -117,6 +173,9 @@ class EmployeeAttendanceController extends Controller
         for ($date = $endDate->copy(); $date->gte($startDate); $date->subDay()) {
 
             $dateRaw = $date->toDateString();
+
+            // Get Festival details for current date
+            $festival = $festivalMap[$dateRaw] ?? null;
 
             // Use existing attendance record when available
             $record = $rows->get($dateRaw)?->first();
@@ -154,6 +213,36 @@ class EmployeeAttendanceController extends Controller
                         ->format('%H:%I:%S');
                 }
 
+                // Calculate Half Day
+                $halfDay = false;
+
+                if ($record->checkIn && $record->checkOut && $shift && $shift->totalWorkingHours) {
+                    $checkInTime = Carbon::parse($dateRaw . ' ' . $record->checkIn);
+                    $checkOutTime = Carbon::parse($dateRaw . ' ' . $record->checkOut);
+
+                    // Total elapsed working seconds
+                    $workedSeconds = max(0, $checkInTime->diffInSeconds($checkOutTime, false));
+
+                    // Calculate actual break overlap
+                    if ($shift->breakStart && $shift->breakEnd) {
+                        $breakStart = Carbon::parse($dateRaw . ' ' . $shift->breakStart);
+                        $breakEnd = Carbon::parse($dateRaw . ' ' . $shift->breakEnd);
+
+                        $overlapStart = $checkInTime->max($breakStart);
+                        $overlapEnd = $checkOutTime->min($breakEnd);
+
+                        if ($overlapEnd->gt($overlapStart)) {
+                            $workedSeconds -= $overlapEnd->diffInSeconds($overlapStart);
+                        }
+                    }
+
+                    // Half Day threshold = 50% of required hours + 1 hour
+                    $requiredSeconds = (float) $shift->totalWorkingHours * 3600;
+                    $halfDayThreshold = ($requiredSeconds / 2) + 3600;
+
+                    $halfDay = $workedSeconds < $halfDayThreshold;
+                }
+
                 $data[] = [
                     'id' => $record->id,
                     'date' => $date->format('d-m-Y'),
@@ -180,6 +269,15 @@ class EmployeeAttendanceController extends Controller
                     'checkOutLng' => $record->checkOutLng,
                     'lateMark' => $lateMark,
                     'early' => $early,
+                    'halfDay' => $halfDay,
+
+                    // Festival details
+                    'festivalName' => $festival['name'] ?? null,
+                    'festivalType' => $festival['holiday_type'] ?? null,
+                    'festivalDayType' => $festival['day_type'] ?? null,
+                    'festivalPaid' => $festival['is_paid'] ?? null,
+                    'festivalHalfDay' => $festival && $festival['day_type'] === 'half',
+
                     'status' => $record->status ?: 'Present',
                 ];
 
@@ -187,7 +285,13 @@ class EmployeeAttendanceController extends Controller
             }
 
             // Missing attendance record
-            if ($date->format('l') === $weeklyOff) {
+            $festival = $festivalMap[$dateRaw] ?? null;
+
+            if ($festival && $festival['day_type'] === 'full') {
+                $status = $festival['is_paid']
+                    ? 'Paid Holiday'
+                    : 'Unpaid Holiday';
+            } elseif ($date->format('l') === $weeklyOff) {
                 $status = 'Week Off';
             } elseif ($date->isToday()) {
                 $status = 'Not Checked In';
@@ -213,6 +317,11 @@ class EmployeeAttendanceController extends Controller
                 'checkOutLat' => null,
                 'checkOutLng' => null,
                 'status' => $status,
+                'festivalName' => $festival['name'] ?? null,
+                'festivalType' => $festival['holiday_type'] ?? null,
+                'festivalDayType' => $festival['day_type'] ?? null,
+                'festivalPaid' => $festival['is_paid'] ?? null,
+                'festivalHalfDay' => $festival && $festival['day_type'] === 'half',
             ];
         }
 

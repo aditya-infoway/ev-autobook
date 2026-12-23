@@ -79,7 +79,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Holiday Type<span class="text-danger ms-1">*</span></label>
-                        <select class="form-select" name="holiday_type" id="holiday_type">
+                        <select class="form-select select 2" name="holiday_type" id="holiday_type">
                             @foreach ($types as $key => $label)
                                 <option value="{{ $key }}">{{ $label }}</option>
                             @endforeach
@@ -106,14 +106,14 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Day Type</label>
-                            <select class="form-select" name="day_type" id="day_type">
+                            <select class="form-select select 2" name="day_type" id="day_type">
                                 <option value="full">Full Day</option>
                                 <option value="half">Half Day</option>
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Paid / Unpaid<span class="text-danger ms-1">*</span></label>
-                            <select class="form-select" name="is_paid" id="is_paid">
+                            <select class="form-select select 2" name="is_paid" id="is_paid">
                                 <option value="1">Paid</option>
                                 <option value="0">Unpaid</option>
                             </select>

@@ -4,9 +4,9 @@
 @section('content')
     <style>
         /* ==========================================
-                                                           ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
-                                                           CSS ONLY - Existing functionality unchanged
-                                                        ========================================== */
+                                       ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
+                                       CSS ONLY - Existing functionality unchanged
+                                    ========================================== */
 
         .att-wrap {
             display: flex;
@@ -40,8 +40,10 @@
         /* Attendance summary rings */
         .att-ring-grid {
             display: grid;
-            grid-template-columns: repeat(9, minmax(0, 1fr));
-            gap: 14px;
+            grid-template-columns: repeat(11, minmax(0, 1fr));
+            gap: 8px;
+            align-items: start;
+            width: 100%;
         }
 
         .att-ring {
@@ -49,8 +51,9 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 7px;
-            padding: 12px 5px;
+            gap: 5px;
+            padding: 10px 2px;
+            min-width: 0;
             border-radius: 12px;
             transition: background .2s ease;
         }
@@ -60,8 +63,9 @@
         }
 
         .att-ring svg {
-            width: 86px;
-            height: 86px;
+            width: 68px;
+            height: 68px;
+            flex-shrink: 0;
             transform: rotate(-90deg);
         }
 
@@ -79,18 +83,19 @@
 
         .att-ring .num {
             position: relative;
-            font-size: 21px;
+            font-size: 19px;
             font-weight: 750;
-            margin-top: -59px;
-            margin-bottom: 30px;
+            margin-top: -48px;
+            margin-bottom: 23px;
         }
 
         .att-ring .lbl {
-            font-size: 13px;
+            font-size: 11px;
             color: #475569;
             font-weight: 600;
             text-align: center;
-            line-height: 1.4;
+            line-height: 1.35;
+            min-height: 30px;
         }
 
         /* Attendance record scrolling */
@@ -131,13 +136,43 @@
         .att-day-head {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             flex-wrap: wrap;
-            gap: 10px 16px;
-            padding: 15px 18px;
-            background: #f8faff;
-            border-bottom: 1px solid #e8edf5;
+            gap: 12px;
+            padding: 13px 16px;
+            background: #fff;
+            border-bottom: 1px solid #e9edf3;
+        }
+
+        .att-day-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .att-date {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #174ea6;
             font-size: 13px;
+            font-weight: 700;
+        }
+
+        .att-date i {
+            font-size: 16px;
+        }
+
+        .att-meta-item {
             color: #64748b;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .att-meta-item strong {
+            color: #334155;
+            font-weight: 600;
         }
 
         .att-day-head .d {
@@ -169,13 +204,53 @@
         }
 
         /* Status alignment */
-        .att-day-head .att-status-group {
-            margin-left: auto;
+        .att-status-group {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .att-status-group .status-label {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .att-flag {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
             white-space: nowrap;
-            flex-shrink: 0;
+        }
+
+        .att-flag.late {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .att-flag.early {
+            background: #f3e8ff;
+            color: #7e22ce;
+        }
+
+        .att-flag.half {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .att-flag.festival {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .att-flag.holiday {
+            background: #ecfdf5;
+            color: #047857;
         }
 
         .att-day-head .status-label {
@@ -687,8 +762,19 @@
             }
 
             .att-day-head {
-                padding: 13px;
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 12px;
+            }
+
+            .att-day-meta {
                 gap: 9px;
+                width: 100%;
+            }
+
+            .att-status-group {
+                justify-content: flex-start;
+                width: 100%;
             }
 
             .att-day-head .badge-status {
@@ -749,8 +835,8 @@
 
 
         /* =========================================
-                                           ATTENDANCE MODAL - PROFESSIONAL DESIGN
-                                        ========================================= */
+                                                                           ATTENDANCE MODAL - PROFESSIONAL DESIGN
+                                                                        ========================================= */
 
         #selfAttModal .modal-dialog {
             max-width: 900px;
@@ -1108,11 +1194,6 @@
                         <h4 id="selfAttTitle">Attendance Capture</h4>
 
                         <div class="modal-header-meta">
-                            {{-- <span>
-                                <i class="ti ti-user me-1"></i>
-                                Employee Code: {{ Session::get('employeeId') }}
-                            </span> --}}
-
                             <span id="modalAttendanceDate">
                                 <i class="ti ti-calendar me-1"></i>
                                 {{ today()->format('d-m-Y') }}
@@ -1243,6 +1324,9 @@
                 latemark: '#ef4444',
                 halfday: '#22c55e',
                 holiday: '#0ea5e9',
+                festivalhalfday: '#d97706',
+                paidholiday: '#16a34a',
+                unpaidholiday: '#f97316',
                 paidday: '#f97316'
             };
 
@@ -1255,7 +1339,9 @@
                     ['Early', stats.early, 'early'],
                     ['Late Mark', stats.lateMark, 'latemark'],
                     ['Half Day', stats.halfDay, 'halfday'],
-                    ['Company Holiday', stats.holiday, 'holiday'],
+                    ['Festival Half Day', stats.festivalHalfDay, 'festivalhalfday'],
+                    ['Paid Holiday', stats.paidHoliday, 'paidholiday'],
+                    ['Unpaid Holiday', stats.unpaidHoliday, 'unpaidholiday'],
                     ['Paid Day', stats.paidDay, 'paidday'],
                 ];
                 const max = Math.max(1, ...items.map(i => i[1]));
@@ -1301,7 +1387,9 @@
                         early: 0,
                         lateMark: 0,
                         halfDay: 0,
-                        holiday: 0,
+                        festivalHalfDay: 0,
+                        paidHoliday: 0,
+                        unpaidHoliday: 0,
                         paidDay: 0
                     };
                     let total = rows.length;
@@ -1313,13 +1401,64 @@
                         else if (st.includes('checked out') || st.includes('present')) stats
                             .present++;
                         else if (st.includes('absent')) stats.absent++;
-                        else if (st.includes('half')) stats.halfDay++;
-                        else if (st.includes('leave')) stats.paidLeave++;
-                        else if (st.includes('holiday')) stats.holiday++;
+                        // Half Day count
+                        if (r.halfDay || st.includes('half')) {
+                            stats.halfDay++;
+                        }
+                        // Festival Half Day count
+                        if (r.festivalHalfDay) {
+                            stats.festivalHalfDay = (stats.festivalHalfDay || 0) + 1;
+                        } else if (st.includes('leave')) stats.paidLeave++;
+                        if (r.festivalDayType === 'full') {
+                            if (r.festivalPaid === true || Number(r.festivalPaid) === 1) {
+                                stats.paidHoliday++;
+                            } else {
+                                stats.unpaidHoliday++;
+                            }
+                        }
 
                         // Early & Late Mark counts
                         if (r.early) stats.early++;
                         if (r.lateMark) stats.lateMark++;
+
+                        // ---- Paid Day Calculation ----
+                        const isPaidFestival =
+                            r.festivalPaid === true || Number(r.festivalPaid) === 1;
+
+                        const hasAttendance =
+                            r.checkIn && r.checkIn !== '-';
+
+                        if (r.festivalDayType === 'full') {
+
+                            // Full-Day Festival
+                            if (isPaidFestival) {
+                                stats.paidDay += 1;
+                            }
+                        } else if (r.festivalDayType === 'half') {
+
+                            // Half-Day Festival
+                            if (isPaidFestival) {
+                                // Paid Holiday + Work
+                                stats.paidDay += hasAttendance ? 1 : 0.5;
+                            } else {
+                                // Unpaid Holiday + Work
+                                stats.paidDay += hasAttendance ? 0.5 : 0;
+                            }
+
+                        } else if (st.includes('week off')) {
+
+                            // Weekly Off
+                            stats.paidDay += 1;
+
+                        } else if (
+                            st.includes('checked out') ||
+                            st.includes('checked in') ||
+                            st.includes('present')
+                        ) {
+
+                            // Present, including Shift-based Half Day
+                            stats.paidDay += 1;
+                        }
                     });
 
                     renderRings(stats);
@@ -1358,68 +1497,127 @@
                             fmtDuration(r.runningSeconds) :
                             (r.duration && r.duration !== '-' ? r.duration.substring(0, 5) : '-');
 
+
                         list.append(`
                             <div class="att-day">
+
                                 <div class="att-day-head">
-                                    <span class="d"><i class="ti ti-calendar-event"></i> ${esc(r.date)}</span>
-                                    <span class="sep">|</span>
-                                    <span>Employee Code: <span class="emp-code">${esc(r.employeeCode || r.employeeId || '-')}</span></span>
-                                    <span class="sep">|</span>
-                                    <span>Check In Type: <strong>${esc(r.loginTypeIn || '-')}</strong></span>
-                                    <span class="sep">|</span>
-                                    <span>Check Out Type: <strong>${esc(r.loginTypeOut || '-')}</strong></span>
-                                    <span class="att-status-group">
-                                        <span class="status-label">Status : </span>
-                                        <span class="badge-status ${badgeClass}">${esc(r.status || '-')}</span>
+
+                                    <div class="att-day-meta">
+                                        <span class="att-date">
+                                            <i class="ti ti-calendar-event"></i>
+                                            ${esc(r.date)}
+                                        </span>
+
+                                        <span class="att-meta-item">
+                                            Check In Type:
+                                            <strong>${esc(r.loginTypeIn || '-')}</strong>
+                                        </span>
+
+                                        <span class="att-meta-item">
+                                            Check Out Type:
+                                            <strong>${esc(r.loginTypeOut || '-')}</strong>
+                                        </span>
+                                    </div>
+
+                                    <div class="att-status-group">
+
+                                        <span class="status-label">Status:</span>
+
+                                        <span class="badge-status ${badgeClass}">
+                                            ${esc(r.status || '-')}
+                                        </span>
+
                                         ${r.lateMark ? `
-                                        <span style="background:#fef2f2;color:#dc2626;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:600;">
-                                                Late Mark
-                                            </span>
-                                        ` : ''}
+                                                        <span class="att-flag late">Late Mark</span>
+                                                    ` : ''}
 
                                         ${r.early ? `
-                                            <span style="background:#f3e8ff;color:#7e22ce;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:600;">
-                                                Early
-                                            </span>
-                                        ` : ''}
-                                        <button type="button" class="btn-preview-record" data-index="${index}" title="Preview Attendance">
-                                                <i class="ti ti-eye"></i>
-                                                    <span>Preview</span>
-                                        </button>
-                                    </span>
+                                                        <span class="att-flag early">Early</span>
+                                                    ` : ''}
 
+                                        ${r.halfDay ? `
+                                                        <span class="att-flag half">Half Day</span>
+                                                    ` : ''}
+
+                                        ${r.festivalName ? `
+                                                        <span class="att-flag festival">
+                                                            ${esc(r.festivalName)}
+                                                        </span>
+                                                    ` : ''}
+
+                                        ${r.festivalDayType === 'full' && r.festivalPaid !== null ? `
+                                                        <span class="att-flag holiday">
+                                                            ${r.festivalPaid ? 'Paid Holiday' : 'Unpaid Holiday'}
+                                                        </span>
+                                                    ` : ''}
+
+                                        ${r.festivalHalfDay ? `
+                                                        <span class="att-flag half">
+                                                            Festival Half Day
+                                                        </span>
+                                                    ` : ''}
+
+                                        <button type="button"
+                                            class="btn-preview-record"
+                                            data-index="${index}"
+                                            title="Preview Attendance">
+                                            <i class="ti ti-eye"></i>
+                                            <span>Preview</span>
+                                        </button>
+
+                                    </div>
                                 </div>
+
                                 <div class="att-day-body">
+
                                     <div class="att-col in-loc">
                                         <div class="k">Check In Location</div>
-                                        <div class="v ${r.checkInLocation ? '' : 'muted'}">${esc(inLoc)}</div>
+                                        <div class="v ${r.checkInLocation ? '' : 'muted'}">
+                                            ${esc(inLoc)}
+                                        </div>
                                     </div>
+
                                     <div class="att-col in-photo">
                                         <div class="k">Check In Photo</div>
                                         <div class="v">${inPhoto}</div>
                                     </div>
+
                                     <div class="att-col out-loc">
                                         <div class="k">Check Out Location</div>
-                                        <div class="v ${r.checkOutLocation ? '' : 'muted'}">${esc(outLoc)}</div>
+                                        <div class="v ${r.checkOutLocation ? '' : 'muted'}">
+                                            ${esc(outLoc)}
+                                        </div>
                                     </div>
+
                                     <div class="att-col out-photo">
                                         <div class="k">Check Out Photo</div>
                                         <div class="v">${outPhoto}</div>
                                     </div>
+
                                     <div class="att-col att-hours">
                                         <div class="k">Work Hrs</div>
+
                                         <div class="val"
                                             data-running-seconds="${r.runningSeconds !== null ? r.runningSeconds : ''}">
                                             ${workHrs} <small>hr</small>
                                         </div>
+
                                         <div class="att-lbl">Attendance</div>
-                                        <div class="att-bar"><span style="width:${pct}%"></span></div>
+
+                                        <div class="att-bar">
+                                            <span style="width:${pct}%"></span>
+                                        </div>
+
                                         <div class="att-times">
                                             <span>${esc(r.checkIn || '-')}</span>
-                                            <span class="mid"><i class="ti ti-clock"></i></span>
+                                            <span class="mid">
+                                                <i class="ti ti-clock"></i>
+                                            </span>
                                             <span>${esc(r.checkOut || '-')}</span>
                                         </div>
                                     </div>
+
                                 </div>
                             </div>
                         `);
@@ -1789,16 +1987,16 @@
                         ${
                             row.checkInLat != null && row.checkInLng != null
                                 ? `
-                                            <a href="https://www.google.com/maps?q=${encodeURIComponent(
-                                                row.checkInLat + ',' + row.checkInLng
-                                            )}"
-                                               target="_blank"
-                                               rel="noopener noreferrer"
-                                               style="display:inline-block;font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
-                                                <i class="ti ti-map-pin me-1"></i>
-                                                View on Google Maps
-                                            </a>
-                                        `
+                                                                            <a href="https://www.google.com/maps?q=${encodeURIComponent(
+                                                                                row.checkInLat + ',' + row.checkInLng
+                                                                            )}"
+                                                                               target="_blank"
+                                                                               rel="noopener noreferrer"
+                                                                               style="display:inline-block;font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
+                                                                                <i class="ti ti-map-pin me-1"></i>
+                                                                                View on Google Maps
+                                                                            </a>
+                                                                        `
                             : '<span style="font-size:12px;color:#94a3b8;">Map location unavailable</span>'
                     }
 
