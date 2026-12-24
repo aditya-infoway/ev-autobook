@@ -1,0 +1,393 @@
+<?php
+
+namespace App\Http\Controllers\Employee\Hr;
+
+use App\Http\Controllers\Controller;
+use App\Models\Employee;
+use App\Models\Festival;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
+
+class EmployeeMonthlyOverviewController extends Controller
+{
+    /**
+     * Employee Monthly Overview page
+     */
+    public function index()
+    {
+        $companyId = Session::get('company_id');
+
+        abort_unless($companyId, 401);
+
+        // Active employees belonging to the logged-in company
+        $employees = Employee::where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 1)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view(
+            'employee.hr.employee_monthly_overview',
+            compact('employees')
+        );
+    }
+
+    /**
+     * Monthly overview data for selected employee
+     */
+    public function data(Request $request)
+    {
+        $companyId = Session::get('company_id');
+
+        abort_unless($companyId, 401);
+
+        $input = $request->validate([
+            'employeeId' => 'required|integer',
+            'month'      => 'required|date_format:Y-m',
+        ]);
+
+        $employeeId = (int) $input['employeeId'];
+        $month = $input['month'];
+
+        // Verify employee belongs to the logged-in company
+        $employee = Employee::where('id', $employeeId)
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 1)
+            ->first();
+
+        if (!$employee) {
+            return response()->json([
+                'error' => 'Selected employee not found.',
+            ], 404);
+        }
+
+        // Month range
+        try {
+            $startDate = Carbon::createFromFormat('!Y-m', $month)
+                ->startOfMonth();
+        } catch (\Throwable $e) {
+            return response()->json([
+                'error' => 'Invalid month.',
+            ], 422);
+        }
+
+        // Do not allow future months
+        if ($startDate->gt(today())) {
+            return response()->json([
+                'error' => 'Future months are not available.',
+            ], 422);
+        }
+
+        $endDate = $startDate->copy()->endOfMonth();
+
+        // Show records only up to today
+        if ($endDate->gt(today())) {
+            $endDate = today()->copy();
+        }
+
+        // Employee's registered Weekly Off
+        $weeklyOff = DB::table('employeeregister')
+            ->where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
+            ->where('delete', 0)
+            ->orderByDesc('id')
+            ->value('weeklyOff') ?: 'Sunday';
+
+        // Employee's assigned active Shift
+        $shift = DB::table('employeeregister as er')
+            ->join('shift as s', 's.id', '=', 'er.shiftId')
+            ->where('er.companyId', $companyId)
+            ->where('er.employeeId', $employeeId)
+            ->where('er.delete', 0)
+            ->where('s.companyId', $companyId)
+            ->where('s.delete', 0)
+            ->where('s.status', 1)
+            ->orderByDesc('er.id')
+            ->select(
+                's.shiftStartTime',
+                's.shiftEndTime',
+                's.graceTime',
+                's.breakStart',
+                's.breakEnd',
+                's.totalWorkingHours'
+            )
+            ->first();
+
+        // Festival / Holiday dates
+        $festivalMap = Festival::dateMap(
+            $companyId,
+            $startDate->toDateString(),
+            $endDate->toDateString()
+        );
+
+        // Attendance records for selected employee
+        $rows = DB::table('attendance as a')
+            ->where('a.companyId', $companyId)
+            ->where('a.employeeId', $employeeId)
+            ->where('a.employeeSource', 'employee')
+            ->where('a.delete', 0)
+            ->whereBetween('a.date', [
+                $startDate->toDateString(),
+                $endDate->toDateString(),
+            ])
+            ->orderBy('a.date', 'desc')
+            ->orderBy('a.id', 'desc')
+            ->get()
+            ->groupBy(function ($row) {
+                return Carbon::parse($row->date)->toDateString();
+            });
+
+        $data = [];
+
+        // Generate every date in selected month
+        for (
+            $date = $endDate->copy();
+            $date->gte($startDate);
+            $date->subDay()
+        ) {
+            $dateRaw = $date->toDateString();
+
+            $festival = $festivalMap[$dateRaw] ?? null;
+
+            // Existing attendance record
+            $record = $rows->get($dateRaw)?->first();
+
+            if ($record) {
+
+                // Late Mark
+                $lateMark = false;
+
+                if ($record->checkIn && $shift && $shift->shiftStartTime) {
+                    $shiftStart = Carbon::parse(
+                        $dateRaw . ' ' . $shift->shiftStartTime
+                    );
+
+                    $lateLimit = $shiftStart->copy()->addMinutes(
+                        (int) $shift->graceTime
+                    );
+
+                    $checkInTime = Carbon::parse(
+                        $dateRaw . ' ' . $record->checkIn
+                    );
+
+                    $lateMark = $checkInTime->gt($lateLimit);
+                }
+
+                // Early Departure
+                $early = false;
+
+                if ($record->checkOut && $shift && $shift->shiftEndTime) {
+                    $shiftEnd = Carbon::parse(
+                        $dateRaw . ' ' . $shift->shiftEndTime
+                    );
+
+                    $checkOutTime = Carbon::parse(
+                        $dateRaw . ' ' . $record->checkOut
+                    );
+
+                    $early = $checkOutTime->lt($shiftEnd);
+                }
+
+                // Live working hours for today's open attendance
+                $running = $record->checkIn &&
+                    !$record->checkOut &&
+                    $dateRaw === today()->toDateString();
+
+                // Duration
+                $duration = '-';
+
+                if ($record->checkIn && $record->checkOut) {
+                    $duration = Carbon::parse($record->checkIn)
+                        ->diff(Carbon::parse($record->checkOut))
+                        ->format('%H:%I:%S');
+                }
+
+                // Half Day calculation
+                $halfDay = false;
+
+                if (
+                    $record->checkIn &&
+                    $record->checkOut &&
+                    $shift &&
+                    $shift->totalWorkingHours
+                ) {
+                    $checkInTime = Carbon::parse(
+                        $dateRaw . ' ' . $record->checkIn
+                    );
+
+                    $checkOutTime = Carbon::parse(
+                        $dateRaw . ' ' . $record->checkOut
+                    );
+
+                    // Total elapsed working seconds
+                    $workedSeconds = max(
+                        0,
+                        $checkInTime->diffInSeconds($checkOutTime, false)
+                    );
+
+                    // Actual break overlap
+                    if ($shift->breakStart && $shift->breakEnd) {
+                        $breakStart = Carbon::parse(
+                            $dateRaw . ' ' . $shift->breakStart
+                        );
+
+                        $breakEnd = Carbon::parse(
+                            $dateRaw . ' ' . $shift->breakEnd
+                        );
+
+                        $overlapStart = $checkInTime->max($breakStart);
+                        $overlapEnd = $checkOutTime->min($breakEnd);
+
+                        if ($overlapEnd->gt($overlapStart)) {
+                            $workedSeconds -= $overlapEnd
+                                ->diffInSeconds($overlapStart);
+                        }
+                    }
+
+                    // Half Day threshold = 50% of required hours + 1 hour
+                    $requiredSeconds =
+                        (float) $shift->totalWorkingHours * 3600;
+
+                    $halfDayThreshold =
+                        ($requiredSeconds / 2) + 3600;
+
+                    $halfDay = $workedSeconds < $halfDayThreshold;
+                }
+
+                $data[] = [
+                    'id' => $record->id,
+
+                    'date' => $date->format('d-m-Y'),
+                    'dateRaw' => $dateRaw,
+                    'dayName' => $date->format('l'),
+
+                    'employeeId' => $employeeId,
+                    'employeeName' => $employee->name,
+
+                    'checkIn' => $record->checkIn
+                        ? Carbon::parse($record->checkIn)->format('h:i:s A')
+                        : '-',
+
+                    'checkOut' => $record->checkOut
+                        ? Carbon::parse($record->checkOut)->format('h:i:s A')
+                        : '-',
+
+                    'duration' => $duration,
+
+                    'runningSeconds' => $running
+                        ? max(
+                            0,
+                            now()->timestamp -
+                            Carbon::parse(
+                                "{$dateRaw} {$record->checkIn}"
+                            )->timestamp
+                        )
+                        : null,
+
+                    'checkInPhoto' => $record->checkInPhoto
+                        ? asset($record->checkInPhoto)
+                        : null,
+
+                    'checkOutPhoto' => $record->checkOutPhoto
+                        ? asset($record->checkOutPhoto)
+                        : null,
+
+                    'checkInLocation' => $record->checkInLocation,
+                    'checkInLat' => $record->checkInLat,
+                    'checkInLng' => $record->checkInLng,
+
+                    'checkOutLocation' => $record->checkOutLocation,
+                    'checkOutLat' => $record->checkOutLat,
+                    'checkOutLng' => $record->checkOutLng,
+
+                    'lateMark' => $lateMark,
+                    'early' => $early,
+                    'halfDay' => $halfDay,
+
+                    // Festival details
+                    'festivalName' => $festival['name'] ?? null,
+                    'festivalType' => $festival['holiday_type'] ?? null,
+                    'festivalDayType' => $festival['day_type'] ?? null,
+                    'festivalPaid' => $festival['is_paid'] ?? null,
+
+                    'festivalHalfDay' =>
+                        $festival && $festival['day_type'] === 'half',
+
+                    'status' => $record->status ?: 'Present',
+                ];
+
+                continue;
+            }
+
+            // No attendance record
+            if ($festival && $festival['day_type'] === 'full') {
+                $status = $festival['is_paid']
+                    ? 'Paid Holiday'
+                    : 'Unpaid Holiday';
+
+            } elseif ($date->format('l') === $weeklyOff) {
+                $status = 'Week Off';
+
+            } elseif ($date->isToday()) {
+                $status = 'Not Checked In';
+
+            } else {
+                $status = 'Absent';
+            }
+
+            $data[] = [
+                'id' => null,
+
+                'date' => $date->format('d-m-Y'),
+                'dateRaw' => $dateRaw,
+                'dayName' => $date->format('l'),
+
+                'employeeId' => $employeeId,
+                'employeeName' => $employee->name,
+
+                'checkIn' => '-',
+                'checkOut' => '-',
+                'duration' => '-',
+                'runningSeconds' => null,
+
+                'checkInPhoto' => null,
+                'checkOutPhoto' => null,
+
+                'checkInLocation' => null,
+                'checkInLat' => null,
+                'checkInLng' => null,
+
+                'checkOutLocation' => null,
+                'checkOutLat' => null,
+                'checkOutLng' => null,
+
+                'lateMark' => false,
+                'early' => false,
+                'halfDay' => false,
+
+                // Festival details
+                'festivalName' => $festival['name'] ?? null,
+                'festivalType' => $festival['holiday_type'] ?? null,
+                'festivalDayType' => $festival['day_type'] ?? null,
+                'festivalPaid' => $festival['is_paid'] ?? null,
+
+                'festivalHalfDay' =>
+                    $festival && $festival['day_type'] === 'half',
+
+                'status' => $status,
+            ];
+        }
+
+        return response()->json([
+            'employee' => [
+                'id' => $employee->id,
+                'name' => $employee->name,
+            ],
+            'month' => $month,
+            'data' => $data,
+        ]);
+    }
+}

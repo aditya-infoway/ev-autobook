@@ -104,6 +104,7 @@ use App\Http\Controllers\Employee\StoreManager\DashboardController as StoreManag
 use App\Http\Controllers\Employee\StoreManager\JobCardPartRequestController as StoreManagerJobCardPartRequestController;
 use App\Http\Controllers\Employee\StoreManager\PartRequestController as StoreManagerPartRequestController;
 
+use App\Http\Controllers\Employee\Hr\EmployeeMonthlyOverviewController;
 use App\Http\Controllers\Employee\Hr\AttendanceController;
 use App\Http\Controllers\Employee\Hr\EmployeeRegisterController;
 use App\Http\Controllers\Employee\Hr\EmployeeInterviewController;
@@ -1272,6 +1273,10 @@ Route::middleware([
 
                 Route::get('/attendance-bulk', [AttendanceController::class, 'bulkList'])->name('attendance.bulk.list');
                 Route::post('/attendance-bulk', [AttendanceController::class, 'bulkSave'])->name('attendance.bulk.save');
+
+                // Employee Monthly Overview
+                Route::get('/employee-monthly-overview', [EmployeeMonthlyOverviewController::class, 'index'])->name('monthly-overview.index');
+                Route::get('/employee-monthly-overview/data', [EmployeeMonthlyOverviewController::class, 'data'])->name('monthly-overview.data');
         });
 
     });

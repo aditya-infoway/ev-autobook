@@ -156,6 +156,8 @@
                                 href="{{ route('employee.hr.interview.index') }}">Employee Interview</a></li>
                         <li><span class="submenu-line"></span><a
                                 href="{{ route('employee.hr.register.list') }}">Employee Register</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.hr.monthly-overview.index') }}">Employee Overview</a></li>
                     </ul>
                 </li>
                 <li class="submenu">
