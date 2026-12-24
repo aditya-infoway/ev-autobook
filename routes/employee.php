@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Employee\LoginController;
 use App\Http\Controllers\Employee\PrintController;
 use App\Http\Controllers\Employee\UsercompanyController;
+use App\Http\Controllers\Employee\EmployeeLeaveController;
 
 use App\Http\Controllers\Employee\SalesManager\DashboardController as SalesManagerDashboard;
 use App\Http\Controllers\Employee\SalesManager\UseraccountController as SalesManagerUseraccountController;
@@ -96,7 +97,6 @@ use App\Http\Controllers\Employee\ServiceManager\SparepartsalesController as Ser
 
 use App\Http\Controllers\Employee\Advisor\DashboardController as AdvisorDashboard;
 use App\Http\Controllers\Employee\Advisor\GatepassController as AdvisorGatepassController;
-
 use App\Http\Controllers\Employee\Mechanical\DashboardController as MechanicalDashboard;
 use App\Http\Controllers\Employee\Mechanical\GatepassController as MechanicalGatepassController;
 
@@ -109,7 +109,8 @@ use App\Http\Controllers\Employee\Hr\AttendanceController;
 use App\Http\Controllers\Employee\Hr\EmployeeRegisterController;
 use App\Http\Controllers\Employee\Hr\EmployeeInterviewController;
 use App\Http\Controllers\Employee\Hr\DashboardController as HrDashboard;
-
+use App\Http\Controllers\Employee\Hr\LeaveApprovalController;
+use App\Http\Controllers\Employee\Hr\LeaveTypeController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSchemeController;
 use App\Http\Controllers\JobCardController;
@@ -206,6 +207,15 @@ Route::middleware([
             ->name('employee.attendance.store');
         // Route::get('/employee/attendance/address', [\App\Http\Controllers\Employee\EmployeeAttendanceController::class, 'address'])
         //     ->name('employee.attendance.address');
+
+        Route::controller(EmployeeLeaveController::class)->prefix('employee/leave')->name('employee.leave.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('data', 'data')->name('data');
+            Route::get('preview', 'preview')->name('preview');
+            Route::post('/', 'store')->name('store');
+            Route::post('{id}/cancel', 'cancel')->whereNumber('id')->name('cancel');
+            Route::get('{id}/attachment', 'attachment')->whereNumber('id')->name('attachment');
+        });
 
         Route::middleware('employee.role:sales_manager')
             ->prefix('employee/sales-manager')
@@ -1277,6 +1287,21 @@ Route::middleware([
                 // Employee Monthly Overview
                 Route::get('/employee-monthly-overview', [EmployeeMonthlyOverviewController::class, 'index'])->name('monthly-overview.index');
                 Route::get('/employee-monthly-overview/data', [EmployeeMonthlyOverviewController::class, 'data'])->name('monthly-overview.data');
+                
+                Route::controller(LeaveApprovalController::class)->prefix('leave')->name('leave.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('data', 'data')->name('data');
+                    Route::post('{id}/action', 'action')->whereNumber('id')->name('action');
+                    Route::get('{id}/attachment', 'attachment')->whereNumber('id')->name('attachment');
+                });
+
+                Route::controller(LeaveTypeController::class)->prefix('leave-type')->name('leavetype.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('data', 'data')->name('data');
+                    Route::post('/', 'store')->name('store');
+                    Route::post('defaults', 'defaults')->name('defaults');
+                    Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy');
+                });
         });
 
     });

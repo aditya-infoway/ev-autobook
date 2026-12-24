@@ -147,6 +147,18 @@
 
                 <li class="submenu">
                     <a href="javascript:void(0);">
+                        <i class="ti ti-calendar-cog fs-16 me-2"></i>
+                        <span>Leave Master</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+                    <ul>
+                        <li><span class="submenu-line"></span><a
+                            href="{{ route('employee.hr.leavetype.index') }}">Leave</a></li>
+                    </ul>
+                </li>
+
+                <li class="submenu">
+                    <a href="javascript:void(0);">
                         <i class="ti ti-users fs-16 me-2"></i>
                         <span>Employee</span>
                         <span class="menu-arrow"></span>
@@ -172,6 +184,18 @@
                         <li><span class="submenu-line"></span><a
                                 href="{{ route('employee.hr.attendance.register.index') }}">Attendance Register</a>
                         </li>
+                    </ul>
+                </li>
+
+                <li class="submenu">
+                    <a href="javascript:void(0);">
+                        <i class="ti ti-calendar-x fs-16 me-2"></i>
+                        <span>Leave Approval</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+                    <ul>
+                        <li><span class="submenu-line"></span><a
+                            href="{{ route('employee.hr.leave.index') }}">Leave Approval</a></li>
                     </ul>
                 </li>
 

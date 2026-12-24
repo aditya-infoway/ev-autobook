@@ -998,6 +998,15 @@ Route::middleware([
                     Route::get('/print/{enc}', [JobCardInvoiceController::class, 'print'])->name('job-card-invoice.print');
                 });
 
+                Route::prefix('marketing')->name('marketing.')->group(function () {
+                    Route::get('/',                             [MarketingController::class, 'index'])->name('index');
+                    Route::get('/templates',                    [MarketingController::class, 'list'])->name('templates.list');
+                    Route::post('/templates',                   [MarketingController::class, 'store'])->name('templates.store');
+                    Route::put('/templates/{id}',               [MarketingController::class, 'update'])->name('templates.update');
+                    Route::delete('/templates/{id}',            [MarketingController::class, 'destroy'])->name('templates.destroy');
+                    Route::post('/templates/{id}/download',     [MarketingController::class, 'incrementDownload'])->name('templates.download');
+                });
+
             });
         });
 

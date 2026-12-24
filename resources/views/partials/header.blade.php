@@ -758,6 +758,13 @@
                         </ul>
                     </li>
 
+                    <li>
+                        <a href="{{ route('marketing.index') }}">
+                            <i class="ti ti-speakerphone fs-16 me-2"></i>
+                            <span>Marketing</span>
+                        </a>
+                    </li>
+
                 @endif
 
                 @if(session('role') == 'account')

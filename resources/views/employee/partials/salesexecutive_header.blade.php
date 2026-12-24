@@ -290,6 +290,8 @@
                     <a class="dropdown-item" href="{{ route('profile.index') }}"><i
                             class="ti ti-user-circle me-2"></i>My Profile</a>
                     <hr class="my-2">
+                    <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
+                            class="ti ti-calendar-user me-2"></i>Leave</a>
                     <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                             class="ti ti-calendar-check me-2"></i>Attendance</a>
                     <hr class="my-2">
@@ -307,6 +309,9 @@
             <div class="dropdown-menu dropdown-menu-right">
                 <a class="dropdown-item" href="{{ route('profile.index') }}"><i
                         class="ti ti-user-circle me-2"></i>My Profile</a>
+                <hr class="my-2">
+                <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
+                            class="ti ti-calendar-user me-2"></i>Leave</a>
                 <hr class="my-2">
                 <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                         class="ti ti-logout me-2"></i>Logout</a>
