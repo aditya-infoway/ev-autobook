@@ -33,6 +33,7 @@ class PaymentController extends Controller
         $accounts = fn ($groupId) => Useraccount::where('groupId', $groupId)
             ->where('companyId', $companyId)
             ->where('createdType', 'Super Admin')
+            ->where('status', 1)
             ->where('delete', false)
             ->orderBy('accountName')
             ->get(['id', 'accountName']);

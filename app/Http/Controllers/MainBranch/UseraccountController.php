@@ -467,6 +467,7 @@ class UseraccountController extends Controller
             ->where('companyId', $companyId)
             ->where('groupId', $groupId)
             ->where('createdType', 'Super Admin')
+            ->where('status', 1)
             ->where('delete', false)
             ->get();
 

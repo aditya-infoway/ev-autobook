@@ -483,6 +483,7 @@ class UseraccountController extends Controller
             ->select('id', 'accountName','currentBalance','currentDrOrCr')
             ->where('companyId', $companyId)
             ->where('groupId', $groupId)
+            ->where('status', 1)
             ->where('delete', false)
             ->get();
 

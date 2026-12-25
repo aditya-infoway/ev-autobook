@@ -71,6 +71,7 @@ class UseraccountController extends Controller
                 'ua.drORCr',
                 'ua.currentBalance',
                 'ua.currentDrOrCr',
+                'ua.status',
                 DB::raw("DATE_FORMAT(ua.created, '%d-%m-%Y') as created")
             ])
             ->where('ua.companyId', $companyId)
@@ -119,6 +120,7 @@ class UseraccountController extends Controller
                 'mobileNo' => $r->mobileNo ?? '',
                 'openingBalance' => $r->openingBalance.' '.$r->drORCr ?? '',
                 'currentBalance' => $r->currentBalance.' '.$r->currentDrOrCr ?? '',
+                'status' => $r->status ? 'Active' : 'Inactive',
                 'created' => $r->created,
             ];
         });
@@ -202,6 +204,9 @@ class UseraccountController extends Controller
         $data['currentDrOrCr'] = $data['drORCr'];
 
         $data['isLedger'] = $request->has('isLedger') ? $request->isLedger : 1;
+
+        // status: form se 1/0 aata hai, kahi aur se na aaye to Active
+        $data['status'] = $request->boolean('status', true) ? 1 : 0;
         
         $data['companyId'] = $companyId;
         $data['addType'] = $addType;
@@ -303,6 +308,11 @@ class UseraccountController extends Controller
 
         if(!empty($data['anniversaryDate'])){
             $data['anniversaryDate'] = Carbon::createFromFormat('d-m-Y', $data['anniversaryDate'])->format('Y-m-d');
+        }
+
+        // status update (sirf tab jab request me aaye)
+        if ($request->has('status')) {
+            $data['status'] = $request->boolean('status') ? 1 : 0;
         }
 
         // Set defaults for NOT NULL numeric fields
@@ -463,6 +473,7 @@ class UseraccountController extends Controller
             ->where('companyId', $companyId)
             ->where('groupId', $groupId)
             ->where('createdType', 'Super Admin')
+            ->where('status', 1)
             ->where('delete', false)
             ->get();
 

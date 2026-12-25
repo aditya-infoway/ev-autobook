@@ -841,6 +841,8 @@ Route::middleware([
                 Route::get('/job-card/all-parties', [JobCardController::class, 'getAllParty'])->name('job-card.all-parties');
                 Route::post('/job-card/store', [JobCardController::class, 'store'])->name('job-card.store');
                 Route::get('/job-card/gatepass-details', [JobCardController::class, 'gatePassDetails'])->name('job-card.gatepass-details');
+                Route::get('job-card/customer-search', [JobCardController::class, 'customerSearch'])->name('job-card.customer-search');
+                Route::get('job-card/customer-details', [JobCardController::class, 'customerDetails'])->name('job-card.customer-details');
                 Route::get('/job-card/{id}', [JobCardController::class, 'show'])->name('job-card.show');
                 Route::get('/job-card/pdf/{id}', [JobCardController::class, 'jobCardPDF'])->name('job-card.pdf');
                 Route::get('/get-job-card-details{id}', [JobCardController::class, 'getJobCardDetails'])->name('get-job-card-details');

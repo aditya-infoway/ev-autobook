@@ -6,11 +6,13 @@ use Illuminate\Http\Request;
 use App\Models\Complaint;
 use App\Models\Country;
 use App\Models\Customervoice;
+use App\Models\Employee;
 use App\Models\Gatepass;
 use App\Models\Gatepassvoice;
 use App\Models\Jobcard;
 use App\Models\Jobcarddetails;
 use App\Models\UserCompany;
+use App\Support\CustomerDataFields;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Crypt;
@@ -63,7 +65,10 @@ class JobCardController extends Controller
         ));
     }
 
-    // ───────────────────── GATE PASS DETAILS (AJAX) ─────────────────────
+    // Gate pass me khali hon to Job Card se bhare ja sakte hain
+    private const VEHICLE_FIELDS = ['chassisNo', 'batteryNo', 'motorNo', 'chargerNo'];
+
+    // ───────────────────── STEP 1: GATE PASS KA POORA DATA (AJAX) ─────────────────────
     public function gatePassDetails(Request $request)
     {
         $companyId = Session::get('companyId');
@@ -77,9 +82,7 @@ class JobCardController extends Controller
             ->where('gp.companyId', $companyId)
             ->where('gp.delete', 0)
             ->select(
-                'gp.id', 'gp.customerName', 'gp.mobileNo', 'gp.address',
-                'gp.chassisNo', 'gp.batteryNo', 'gp.motorNo', 'gp.chargerNo',
-                'gp.registrationNo', 'gp.kms',
+                'gp.*',
                 'l.useraccountId',
                 DB::raw("COALESCE(m.modelName,  gp.customModelName)   as modelName"),
                 DB::raw("COALESCE(v.variantName, gp.customVariantName) as variantName"),
@@ -99,11 +102,148 @@ class JobCardController extends Controller
             ->where('delete', 0)
             ->get(['id', 'customervoiceId', 'voiceText']);
 
+        // jis voice me id nahi hai (0 / null), use Customer Voice master me naam se dhundho
+        $masterIds = Customervoice::where('companyId', $companyId)
+            ->where('delete', 0)
+            ->get(['id', 'customerVoice'])
+            ->mapWithKeys(fn($m) => [mb_strtolower(trim($m->customerVoice)) => $m->id]);
+
+        foreach ($voices as $voice) {
+            if (!$voice->customervoiceId) {
+                $voice->customervoiceId = $masterIds[mb_strtolower(trim((string) $voice->voiceText))] ?? 0;
+            }
+        }
+
+        $manager = Employee::find($gp->workshopManager ?? null);
+
+        $info = [
+            'Gate Pass No'    => $gp->gatePassNo,
+            'Date'            => $gp->gatePassDate ? date('d-m-Y', strtotime($gp->gatePassDate)) : '',
+            'Time'            => $gp->gatePassTime ? date('h:i A', strtotime($gp->gatePassTime)) : '',
+            'Type'            => $gp->type ?? '',
+            'Customer Name'   => $gp->customerName,
+            'Mobile No'       => $gp->mobileNo,
+            'Address'         => $gp->address,
+            'Model'           => $gp->modelName,
+            'Variant'         => $gp->variantName,
+            'Colour'          => $gp->colourName,
+            'Registration No' => $gp->registrationNo,
+            'KM Reading'      => $gp->kms,
+            'Received By'     => $gp->receivedBy ?? '',
+            'Workshop Manager' => $manager->name ?? ($gp->workshopManager ?? ''),
+        ];
+
+        $checklistLabels = [
+            'frontTyrePressure' => 'Front Tyre Pressure', 'rearTyrePressure' => 'Rear Tyre Pressure',
+            'screwMissing' => 'Screw Missing', 'charger' => 'Charger', 'manual' => 'Manual',
+            'lhMirror' => 'LH Mirror', 'rhMirror' => 'RH Mirror', 'rearNumberPlate' => 'Rear Number Plate',
+            'key' => 'Key', 'kitchen' => 'Kitchen', 'floorMate' => 'Floor Mate', 'seatCover' => 'Seat Cover',
+            'helmet' => 'Helmet', 'bootSpaceClear' => 'Boot Space Clear', 'frontNumberPlate' => 'Front Number Plate',
+        ];
+        $checklist = [];
+        foreach ($checklistLabels as $key => $label) {
+            $checklist[$label] = $gp->$key ?? '';
+        }
+
+        $imageLabels = [
+            'frontImage' => 'Front', 'rearImage' => 'Rear', 'lhSideImage' => 'LH Side', 'rhSideImage' => 'RH Side',
+            'odoMeterImage' => 'Odo Meter', 'bootSpaceImage' => 'Boot Space', 'chassisNoImage' => 'Chassis No',
+            'motorNoImage' => 'Motor No', 'batteryNoImage' => 'Battery No', 'chargerNoImage' => 'Charger No',
+            'registrationNoImage' => 'Registration No', 'kmReadingImage' => 'KM Reading',
+        ];
+        $images = [];
+        foreach ($imageLabels as $key => $label) {
+            if (!empty($gp->$key)) $images[] = ['label' => $label, 'url' => asset($gp->$key)];
+        }
+
+        $vehicle = [];
+        foreach (self::VEHICLE_FIELDS as $f) {
+            $vehicle[$f] = $gp->$f ?? '';
+        }
+
         return response()->json([
-            'status' => true,
-            'data'   => $gp,
-            'voices' => $voices,
+            'status'        => true,
+            'info'          => $info,
+            'vehicle'       => $vehicle,
+            'checklist'     => $checklist,
+            'images'        => $images,
+            'voices'        => $voices,
+            'useraccountId' => $gp->useraccountId,
         ]);
+    }
+
+    // ───────────────────── STEP 2: CUSTOMER SEARCH (booking + customerdata) ─────────────────────
+    public function customerSearch(Request $request)
+    {
+        $term = trim((string) $request->input('q', ''));
+        if (mb_strlen($term) < 2) return response()->json([]);
+
+        // Customer Data page wali hi query, taaki data dono jagah same rahe
+        $rows = app(CustomerDataController::class)->combinedQuery()
+            ->where(function ($q) use ($term) {
+                foreach (array_merge(['customerName', 'mobileNo'], self::VEHICLE_FIELDS) as $column) {
+                    $q->orWhere($column, 'like', "%{$term}%");
+                }
+            })
+            ->orderBy('rowSource')->orderByDesc('id')
+            ->limit(20)
+            ->get();
+
+        return response()->json($rows->map(fn ($r) => [
+            'id'           => $r->id,
+            'source'       => $r->rowSource,
+            'customerName' => $r->customerName,
+            'mobileNo'     => $r->mobileNo,
+            'chassisNo'    => $r->chassisNo,
+            'batteryNo'    => $r->batteryNo,
+            'motorNo'      => $r->motorNo,
+            'chargerNo'    => $r->chargerNo ?? '',
+        ]));
+    }
+
+    public function customerDetails(Request $request)
+    {
+        $source = $request->input('source') === 'booking' ? 'booking' : 'import';
+        $id     = (int) $request->input('id');
+
+        $row = app(CustomerDataController::class)->combinedQuery()
+            ->where('rowSource', $source)->where('id', $id)->first();
+
+        if (!$row) {
+            return response()->json(['message' => 'Customer not found.'], 404);
+        }
+
+        $raw = (array) $row;
+        $details = [];
+        foreach (CustomerDataFields::all() as $key => [$label, $type]) {
+            $value = $raw[$key] ?? '';
+            if ($value === '') continue;
+            if ($type === 'date') $value = date('d-m-Y', strtotime($value));
+            $details[] = ['label' => $label, 'value' => $value];
+        }
+
+        $party = $source === 'booking' ? $this->bookingParty($id) : null;
+
+        return response()->json([
+            'source'  => $source,
+            'details' => $details,
+            'party'   => $party,
+        ]);
+    }
+
+    // booking ke lead wala useraccount
+    private function bookingParty(int $bookingId)
+    {
+        return DB::table('booking as b')
+            ->join('lead as l', 'l.id', '=', 'b.leadId')
+            ->join('useraccount as ua', 'ua.id', '=', 'l.useraccountId')
+            ->where('b.id', $bookingId)
+            ->where('b.delete', 0)
+            ->where('b.isBooking', 1)
+            ->where('l.companyId', Session::get('companyId'))
+            ->where('l.delete', 0)
+            ->select('ua.id', 'ua.accountName', 'ua.mobileNo')
+            ->first();
     }
 
     // ───────────────────────── LIST (DataTable) ─────────────────────────
@@ -192,7 +332,25 @@ class JobCardController extends Controller
         $companyId     = session('companyId');
         $companyyearId = session('companyyearId');
 
+        // booking wala customer chuna ho to party wahi rahegi (browser ki value par bharosa nahi)
+        if ($request->customerSource === 'booking') {
+            $party = $this->bookingParty((int) $request->customerId);
+            if ($party) $request->merge(['useraccountId' => $party->id]);
+        }
+
+        // is gate pass ki voices master se delete ho chuki hon to bhi valid rahengi
+        $gatePassVoiceIds = Gatepassvoice::where('gatepassId', (int) $request->gatepassId)
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->pluck('customervoiceId')
+            ->all();
+
         $request->validate([
+            'chassisNo' => 'nullable|string|max:100',
+            'batteryNo' => 'nullable|string|max:100',
+            'motorNo'   => 'nullable|string|max:100',
+            'chargerNo' => 'nullable|string|max:100',
+
             'gatepassId' => [
                 'required', 'integer',
                 Rule::exists('gatepass', 'id')->where(fn($q) => $q->where('companyId', $companyId)->where('delete', 0)),
@@ -206,7 +364,8 @@ class JobCardController extends Controller
             'services'                   => 'required|array|min:1',
             'services.*.customervoiceId' => [
                 'required', 'integer',
-                Rule::exists('customervoice', 'id')->where(fn($q) => $q->where('companyId', $companyId)->where('delete', 0)),
+                Rule::exists('customervoice', 'id')->where(fn($q) => $q->where('companyId', $companyId)
+                    ->where(fn($w) => $w->where('delete', 0)->orWhereIn('id', $gatePassVoiceIds))),
             ],
             'services.*.complaintId'     => [
                 'required', 'integer',
@@ -247,6 +406,7 @@ class JobCardController extends Controller
                 ->where('delete', 0)
                 ->pluck('customervoiceId')
                 ->map(fn($v) => (int) $v)
+                ->filter()                      // bina id wali voice form me select karwayi jati hai
                 ->unique()->values()->all();
 
             $postedVoiceIds = collect($request->services)
@@ -261,6 +421,13 @@ class JobCardController extends Controller
                     'message' => 'All gate pass customer voices must be included in services.',
                 ], 422);
             }
+
+            // jo number gate pass me khali tha aur ab enter kiya, wo gate pass me bhi save
+            $missing = [];
+            foreach (self::VEHICLE_FIELDS as $f) {
+                if (blank($gatepass->$f) && $request->filled($f)) $missing[$f] = trim($request->input($f));
+            }
+            if ($missing) $gatepass->update($missing);
 
             $jobcard = Jobcard::create([
                 'companyId'         => $companyId,
@@ -374,10 +541,9 @@ class JobCardController extends Controller
 
         if (!$jobcard) return null;
 
-        $prefix = '';
         foreach (['modelName','variantName','colourName','invoiceNo','invoiceDate',
                   'chassisNo','batteryNo','motorNo','chargerNo','keyNo'] as $f) {
-            $jobcard->$f = $jobcard->{$prefix . $f};
+            $jobcard->$f = $jobcard->{'custom_' . $f} ?: $jobcard->{'appt_' . $f};
         }
 
         return $jobcard;

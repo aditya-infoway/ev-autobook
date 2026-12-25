@@ -42,6 +42,7 @@
                                 <th>Number</th>
                                 <th>Opening Balance</th>
                                 <th>Current Balance</th>
+                                <th class="text-center">Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -110,6 +111,7 @@ $(function(){
             { data: 'mobileNo', name: 'mobileNo' },
             { data: 'openingBalance', name: 'openingBalance' },
             { data: 'currentBalance', name: 'currentBalance' },
+            { data: 'status', name: 'status', className:'text-center', render: d => `<span class="badge ${d === 'Active' ? 'bg-success' : 'bg-danger'}">${d}</span>` },
         ],
         order: [[0, 'desc']],
         pageLength: 15,

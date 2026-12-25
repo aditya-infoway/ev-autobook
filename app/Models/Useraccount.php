@@ -20,7 +20,7 @@ class Useraccount extends Model
         'type','GSTNo','panNo','aadharCardNo','discount','maintainBillBalance','creditLimit',
         'creditDaysForSale','creditDaysForPurchase','email','currentBalance','currentDrOrCr',
         'isLedger','panImage','aadharImage', 'lightBillImage', 'otherDocument','addType',
-        'createdBy','createdType','delete'
+        'createdBy','createdType','delete','status'
     ];
 
     protected $casts = [

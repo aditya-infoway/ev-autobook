@@ -352,6 +352,19 @@
                         </div>
 
                     </div>
+                    <div class="row g-3 mt-5">
+
+                        <!-- Status -->
+                        <div class="col-md-12">
+                            <div class="status-toggle modal-status d-flex justify-content-between align-items-center">
+                                <span class="status-label fw-bold">Status</span>
+                                <input type="checkbox" id="status" name="status" value="1" class="check"
+                                    @if(old('status', $useraccount->status ?? 1)) checked @endif>
+                                <label for="status" class="checktoggle"></label>
+                            </div>
+                        </div>
+
+                    </div>
                 </div>
             </div>
 
@@ -618,6 +631,7 @@ $(function(){
         submitHandler: function(form, event) {
             event.preventDefault();
             const fd = new FormData(form);
+            fd.set('status', $('#status').is(':checked') ? 1 : 0);
 
             // Decide URL: store vs update
             let url = "{{ route('user-create-account.store') }}";

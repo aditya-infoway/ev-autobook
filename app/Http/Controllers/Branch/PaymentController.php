@@ -46,6 +46,7 @@ class PaymentController extends Controller
             ->where('companyId', $companyId)
             ->where('createdType', 'Branch')
             ->where('createdBy', $branchId)
+            ->where('status', 1)
             ->where('delete', false)
             ->orderBy('accountName')
             ->get(['id', 'accountName']);

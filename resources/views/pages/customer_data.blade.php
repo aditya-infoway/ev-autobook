@@ -116,17 +116,20 @@
     }];
     Object.keys(FIELDS).forEach(k => columns.push({ data: k, render: $.fn.dataTable.render.text() }));
     columns.push({ data: 'steps', orderable: false, render: stepBadges });
+
     columns.push({
-        data: null, orderable: false,className: 'text-start action-table-data',
-        render: () => `
-                <div class="edit-delete-action d-flex align-items-center gap-1">
-                    <a class="btn btn-sm ms-1 p-2 view-btn" title="View" data-bs-toggle="tooltip">
-                        <i class="fas fa-eye"></i>
-                    </a>
-                    <a class="btn btn-sm ms-1 p-2 text-danger delete-btn" title="Delete" data-bs-toggle="tooltip">
+        data: null, orderable: false, className: 'text-start action-table-data',
+        render: (d, t, row) => `
+            <div class="edit-delete-action d-flex align-items-center gap-1">
+                <a class="btn btn-sm ms-1 p-2 view-btn" title="View" data-bs-toggle="tooltip">
+                    <i class="fas fa-eye"></i>
+                </a>
+                ${row.rowSource === 'booking'
+                    ? '<span class="badge bg-info">Booking</span>'
+                    : `<a class="btn btn-sm ms-1 p-2 text-danger delete-btn" title="Delete" data-bs-toggle="tooltip">
                         <i class="fas fa-trash"></i>
-                    </a>
-                </div>`
+                    </a>`}
+            </div>`
     });
 
     const table = $('#customerDataTable').DataTable({

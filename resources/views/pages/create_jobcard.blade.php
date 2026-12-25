@@ -12,6 +12,32 @@
         padding: 6px 0 4px; border-bottom: 2px solid #e8f0fe; margin-bottom: 14px;
     }
 
+    /* ── Steps ── */
+    .jc-steps { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .jc-step {
+        flex: 1; min-width: 180px; display: flex; align-items: center; gap: 10px;
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px;
+        font-weight: 600; color: #64748b;
+    }
+    .jc-step span {
+        width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .jc-step.active { border-color: #003399; color: #003399; }
+    .jc-step.active span { background: #003399; color: #fff; }
+    .jc-step.done span { background: #0f6e56; color: #fff; }
+
+    .jc-data { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; height: 100%; }
+    .jc-data small { display: block; color: #64748b; font-size: 11px; }
+    .jc-data b { font-size: 13.5px; color: #1a1a2e; word-break: break-word; }
+    .jc-thumb { width: 110px; text-align: center; font-size: 11px; color: #64748b; }
+    .jc-thumb img { width: 110px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; }
+
+    #customerResults { max-height: 300px; overflow-y: auto; }
+
+    select.jc-locked + .select2-container { cursor: not-allowed; }
+    select.jc-locked + .select2-container .select2-selection { background: #e9ecef !important; pointer-events: none; }
+
     .jc-footer {
         display: flex; justify-content: flex-end; gap: 10px;
         padding-top: 1rem; border-top: 1px solid #e2e8f0; margin-top: 1.5rem;
@@ -40,125 +66,144 @@
         </a>
     </div>
 
+    <div class="jc-steps">
+        <div class="jc-step active" data-step="1"><span>1</span> Gate Pass</div>
+        <div class="jc-step" data-step="2"><span>2</span> Customer &amp; Party</div>
+        <div class="jc-step" data-step="3"><span>3</span> Service Details</div>
+    </div>
+
     <form id="jobcardForm" autocomplete="off">
         @csrf
+        <input type="hidden" name="customerSource" id="customerSource">
+        <input type="hidden" name="customerId" id="customerId">
 
-        {{-- ═══════════ GATE PASS + PARTY ═══════════ --}}
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="field-section-label"><i class="ti ti-id-badge-2 me-1"></i>Gate Pass &amp; Party</div>
-                <div class="row g-3">
-                    <div class="col-lg-4 col-md-6">
-                        <label class="form-label fw-bold">Gate Pass No</label>
-                        <select class="form-select" name="gatepassId" id="gatepassId" style="width:100%">
-                            <option value=""></option>
-                            @foreach($gatePassList as $gp)
-                                <option value="{{ $gp->id }}">
-                                    {{ $gp->gatePassNo }}{{ $gp->customerName ? ' — ' . $gp->customerName : '' }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="col-lg-4 col-md-6">
-                        <label class="form-label fw-bold">Party Name</label>
-                        <div class="d-flex gap-2">
-                            <select class="form-select" name="useraccountId" id="useraccountId" style="width:100%">
-                                <option value="">Select Party</option>
+        {{-- ═══════════ STEP 1 : GATE PASS ═══════════ --}}
+        <div class="jc-pane" data-step="1">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="field-section-label"><i class="ti ti-id-badge-2 me-1"></i>Gate Pass</div>
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label fw-bold">Gate Pass No</label>
+                            <select class="form-select" name="gatepassId" id="gatepassId" style="width:100%">
+                                <option value=""></option>
+                                @foreach($gatePassList as $gp)
+                                    <option value="{{ $gp->id }}">
+                                        {{ $gp->gatePassNo }}{{ $gp->customerName ? ' — ' . $gp->customerName : '' }}
+                                    </option>
+                                @endforeach
                             </select>
-                            <a class="btn btn-outline-secondary flex-shrink-0" data-bs-toggle="modal" data-bs-target="#create-account">+</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="gatePassData" class="hidden">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="field-section-label"><i class="ti ti-car me-1"></i>Chassis / Battery / Motor / Charger</div>
+                        <div class="row g-3">
+                            @foreach(['chassisNo' => 'Chassis No', 'batteryNo' => 'Battery No', 'motorNo' => 'Motor No', 'chargerNo' => 'Charger No'] as $name => $label)
+                                <div class="col-lg-3 col-md-6">
+                                    <label class="form-label fw-bold">{{ $label }}</label>
+                                    <input type="text" class="form-control vehicle-input" name="{{ $name }}" id="{{ $name }}"
+                                           maxlength="100" placeholder="Enter {{ $label }}">
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="field-section-label"><i class="ti ti-file-info me-1"></i>Gate Pass Details</div>
+                        <div class="row g-2" id="gpInfo"></div>
+
+                        <div class="field-section-label mt-4">Checklist</div>
+                        <div class="row g-2" id="gpChecklist"></div>
+
+                        <div class="field-section-label mt-4">Customer Voice</div>
+                        <div id="gpVoices"></div>
+
+                        <div class="field-section-label mt-4">Images</div>
+                        <div class="d-flex flex-wrap gap-3" id="gpImages"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- ═══════════ STEP 2 : CUSTOMER + PARTY ═══════════ --}}
+        <div class="jc-pane hidden" data-step="2">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="field-section-label"><i class="ti ti-search me-1"></i>Search Customer</div>
+                    <input type="text" class="form-control" id="customerSearch"
+                           placeholder="Customer Name, Mobile No, Chassis No, Battery No, Motor No, Charger No">
+                    <div class="list-group mt-2" id="customerResults"></div>
+                </div>
+            </div>
+
+            <div class="card mb-3 hidden" id="customerCard">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center field-section-label">
+                        <span><i class="ti ti-user me-1"></i>Customer Details <span class="badge ms-2" id="customerBadge"></span></span>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="clearCustomer">Remove</button>
+                    </div>
+                    <div class="row g-2" id="customerInfo"></div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="field-section-label"><i class="ti ti-users me-1"></i>Party</div>
+                    <div class="row">
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label fw-bold">Party Name</label>
+                            <div class="d-flex gap-2">
+                                <select class="form-select" name="useraccountId" id="useraccountId" style="width:100%">
+                                    <option value="">Select Party</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-secondary flex-shrink-0" id="addPartyBtn"
+                                        data-bs-toggle="modal" data-bs-target="#create-account">+</button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- ═══════════ CUSTOMER + VEHICLE (gate pass se auto, readonly) ═══════════ --}}
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="field-section-label"><i class="ti ti-user me-1"></i>Customer &amp; Vehicle Info</div>
-                <div class="row g-3">
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Customer Name</label>
-                        <input type="text" class="form-control" id="gpCustomerName" placeholder="Customer Name" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Mobile No</label>
-                        <input type="text" class="form-control" id="gpMobileNo" placeholder="Mobile No" readonly>
-                    </div>
-                    <div class="col-lg-6 col-md-12">
-                        <label class="form-label fw-bold">Address</label>
-                        <input type="text" class="form-control" id="gpAddress" placeholder="Address" readonly>
+        {{-- ═══════════ STEP 3 : SERVICE DETAILS ═══════════ --}}
+        <div class="jc-pane hidden" data-step="3">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center field-section-label">
+                        <span><i class="ti ti-calendar-event me-1"></i>Service Details</span>
+                        <button type="button" class="btn btn-sm btn-success" id="addServiceBtn">
+                            <i class="fa-solid fa-plus me-1"></i> Add Service
+                        </button>
                     </div>
 
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Model</label>
-                        <input type="text" class="form-control" id="gpModelName" placeholder="Model" readonly>
+                    <div class="table-responsive custom-table-container" style="max-height:380px;">
+                        <table class="table table-bordered align-middle mb-0 custom-table" id="serviceDetailsTable">
+                            <thead class="custom-thead">
+                                <tr>
+                                    <th style="min-width:220px;">Customer Voice</th>
+                                    <th style="min-width:200px;">Complaint</th>
+                                    <th style="min-width:200px;">Solution</th>
+                                    <th class="text-center" style="min-width:110px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="serviceTableBody"></tbody>
+                        </table>
                     </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Variant</label>
-                        <input type="text" class="form-control" id="gpVariantName" placeholder="Variant" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Colour</label>
-                        <input type="text" class="form-control" id="gpColourName" placeholder="Colour" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Registration No</label>
-                        <input type="text" class="form-control" id="gpRegistrationNo" placeholder="Registration No" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Chassis No</label>
-                        <input type="text" class="form-control" id="gpChassisNo" placeholder="Chassis No" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Battery No</label>
-                        <input type="text" class="form-control" id="gpBatteryNo" placeholder="Battery No" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Motor No</label>
-                        <input type="text" class="form-control" id="gpMotorNo" placeholder="Motor No" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">Charger No</label>
-                        <input type="text" class="form-control" id="gpChargerNo" placeholder="Charger No" readonly>
-                    </div>
-                    <div class="col-lg-3 col-md-6">
-                        <label class="form-label fw-bold">KMS</label>
-                        <input type="text" class="form-control" id="gpKms" placeholder="Kilometres" readonly>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ═══════════ SERVICE DETAILS ═══════════ --}}
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center field-section-label">
-                    <span><i class="ti ti-calendar-event me-1"></i>Service Details</span>
-                    <button type="button" class="btn btn-sm btn-success" id="addServiceBtn">
-                        <i class="fa-solid fa-plus me-1"></i> Add Service
-                    </button>
-                </div>
-
-                <div class="table-responsive custom-table-container" style="max-height:380px;">
-                    <table class="table table-bordered align-middle mb-0 custom-table" id="serviceDetailsTable">
-                        <thead class="custom-thead">
-                            <tr>
-                                <th style="min-width:220px;">Customer Voice</th>
-                                <th style="min-width:200px;">Complaint</th>
-                                <th style="min-width:200px;">Solution</th>
-                                <th class="text-center" style="min-width:110px;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="serviceTableBody"></tbody>
-                    </table>
                 </div>
             </div>
         </div>
 
         <div class="jc-footer">
-            <button type="submit" id="jobcardSubmit" class="btn-jc-submit">
+            <button type="button" class="btn btn-secondary px-4 hidden" id="prevBtn">Previous</button>
+            <button type="button" class="btn btn-primary px-4" id="nextBtn">Next</button>
+            <button type="submit" id="jobcardSubmit" class="btn-jc-submit hidden">
                 <i class="ti ti-device-floppy me-1"></i> Submit
             </button>
         </div>
@@ -187,6 +232,7 @@
                             <option value="{{ $cv->id }}">{{ $cv->customerVoice }}</option>
                         @endforeach
                     </select>
+                    <small class="text-danger hidden" id="svcVoiceHint"></small>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Complaint</label>
@@ -311,108 +357,247 @@ $(function () {
 
     const UC = {!! json_encode($usercompany ?? null) !!};
 
-    function esc(v) { return $('<div>').text(v ?? '').html(); }
+    function esc(v) { return $('<div>').text(v ?? '').html().replace(/"/g, '&quot;'); }
 
-    /* ═══════════════════════════════════════
-       STATE
-    ═══════════════════════════════════════ */
-    // { customervoiceId, voiceText, complaintId, complaintText, solutionId, solutionText, fromGatePass }
     let services = [];
     let editIdx = null;
     let pendingPartyId = null;
+    let step = 1;
+    let gatePassLoaded = false;
+    let searchTimer = null;
+    let searchSeq = 0;
+    let customerSeq = 0;
 
-    /* ═══════════════════════════════════════
-       SELECT2 INIT
-    ═══════════════════════════════════════ */
     $('#gatepassId').select2({ width: '100%', placeholder: 'Select Gate Pass', allowClear: true });
     $('#useraccountId').select2({ width: '100%', placeholder: 'Select Party' });
-
-    $('#svcVoiceId, #svcComplaintId, #svcSolutionId').select2({
-        width: '100%',
-        dropdownParent: $('#serviceModal')
-    });
+    $('#svcVoiceId, #svcComplaintId, #svcSolutionId').select2({ width: '100%', dropdownParent: $('#serviceModal') });
 
     /* ═══════════════════════════════════════
-       PARTY LIST
+       STEPS
     ═══════════════════════════════════════ */
-    function getCustomerAccount(selectId) {
-        $.ajax({
-            url: "{{ route('create-account.customer-list') }}",
-            method: 'GET',
-            dataType: 'json'
-        }).done(function (account) {
-            let html = '<option value="">Select Party</option>';
-            account.forEach(function (ac) {
-                html += `<option value="${ac.id}">${esc(ac.accountName)}${ac.mobileNo ? ' — ' + esc(ac.mobileNo) : ''}</option>`;
-            });
-            $('#useraccountId').html(html);
-
-            const want = selectId || pendingPartyId;
-            if (want) $('#useraccountId').val(String(want));
-            $('#useraccountId').trigger('change.select2');
-        }).fail(function () {
-            $('#useraccountId').html('<option value="">Select Party</option>').trigger('change.select2');
-            toastr.error('Failed to load party list.');
+    function showStep(n) {
+        step = n;
+        $('.jc-pane').each(function () { $(this).toggleClass('hidden', $(this).data('step') !== n); });
+        $('.jc-step').each(function () {
+            const s = $(this).data('step');
+            $(this).toggleClass('active', s === n).toggleClass('done', s < n);
         });
+        $('#prevBtn').toggleClass('hidden', n === 1);
+        $('#nextBtn').toggleClass('hidden', n === 3);
+        $('#jobcardSubmit').toggleClass('hidden', n !== 3);
+        window.scrollTo(0, 0);
+    }
+
+    function stepValid(n) {
+        if (n === 1 && (!$('#gatepassId').val() || !gatePassLoaded)) {
+            toastr.error('Please select a gate pass.');
+            return false;
+        }
+        if (n === 2 && !$('#useraccountId').val()) {
+            toastr.error('Please select a party.');
+            return false;
+        }
+        return true;
+    }
+
+    $('#nextBtn').on('click', function () { if (stepValid(step)) showStep(step + 1); });
+    $('#prevBtn').on('click', function () { showStep(step - 1); });
+
+    /* ═══════════════════════════════════════
+       PARTY
+    ═══════════════════════════════════════ */
+    function setParty(id) {
+        $('#useraccountId').val(id ? String(id) : '').trigger('change.select2');
+    }
+
+    function lockParty(lock) {
+        $('#useraccountId').toggleClass('jc-locked', lock).attr('tabindex', lock ? -1 : 0);
+        $('#addPartyBtn').prop('disabled', lock);
+    }
+
+    function addPartyOption(party) {
+        if ($('#useraccountId option[value="' + party.id + '"]').length) return;
+        const text = party.accountName + (party.mobileNo ? ' — ' + party.mobileNo : '');
+        $('#useraccountId').append(new Option(text, party.id));
+    }
+
+    function getCustomerAccount(selectId) {
+        $.getJSON("{{ route('create-account.customer-list') }}")
+            .done(function (accounts) {
+                const current = selectId || $('#useraccountId').val() || pendingPartyId;
+                const $locked = $('#useraccountId').hasClass('jc-locked') ? $('#useraccountId option:selected').clone() : null;
+
+                let html = '<option value="">Select Party</option>';
+                accounts.forEach(function (ac) {
+                    html += `<option value="${ac.id}">${esc(ac.accountName)}${ac.mobileNo ? ' — ' + esc(ac.mobileNo) : ''}</option>`;
+                });
+                $('#useraccountId').html(html);
+
+                if ($locked && !$('#useraccountId option[value="' + $locked.val() + '"]').length) {
+                    $('#useraccountId').append($locked);
+                }
+                setParty(current);
+            })
+            .fail(function () { toastr.error('Failed to load party list.'); });
     }
     getCustomerAccount();
 
     /* ═══════════════════════════════════════
-       GATE PASS SELECT → AUTO FILL
+       STEP 1 : GATE PASS
     ═══════════════════════════════════════ */
-    function clearGatePassFields() {
-        $('#gpCustomerName, #gpMobileNo, #gpAddress, #gpModelName, #gpVariantName, #gpColourName, ' +
-          '#gpRegistrationNo, #gpChassisNo, #gpBatteryNo, #gpMotorNo, #gpChargerNo, #gpKms').val('');
-        services = [];
+    function box(label, value, col) {
+        return `<div class="${col || 'col-lg-3 col-md-4 col-6'}"><div class="jc-data"><small>${esc(label)}</small><b>${esc(value === null || value === '' ? '—' : value)}</b></div></div>`;
+    }
+
+    function clearCustomer() {
+        customerSeq++;
+        searchSeq++;
+        $('#customerSource, #customerId, #customerSearch').val('');
+        $('#customerResults, #customerInfo').empty();
+        $('#customerCard').addClass('hidden');
+        if ($('#useraccountId').hasClass('jc-locked')) {
+            lockParty(false);
+            setParty(pendingPartyId);
+        }
+    }
+
+    function clearGatePass() {
+        gatePassLoaded = false;
         pendingPartyId = null;
+        clearCustomer();
+        setParty(null);
+        $('#gatePassData').addClass('hidden');
+        $('#gpInfo, #gpChecklist, #gpVoices, #gpImages').empty();
+        $('.vehicle-input').val('').prop('readonly', false);
+        services = [];
         renderServices();
     }
 
     $('#gatepassId').on('change', function () {
         const gatepassId = $(this).val();
-        clearGatePassFields();
+        clearGatePass();
         if (!gatepassId) return;
 
         $.getJSON("{{ route('job-card.gatepass-details') }}", { gatepassId })
             .done(function (res) {
-                const d = res.data || {};
+                if (gatepassId !== $('#gatepassId').val()) return;   // purana response
 
-                $('#gpCustomerName').val(d.customerName ?? '');
-                $('#gpMobileNo').val(d.mobileNo ?? '');
-                $('#gpAddress').val(d.address ?? '');
-                $('#gpModelName').val(d.modelName ?? '');
-                $('#gpVariantName').val(d.variantName ?? '');
-                $('#gpColourName').val(d.colourName ?? '');
-                $('#gpRegistrationNo').val(d.registrationNo ?? '');
-                $('#gpChassisNo').val(d.chassisNo ?? '');
-                $('#gpBatteryNo').val(d.batteryNo ?? '');
-                $('#gpMotorNo').val(d.motorNo ?? '');
-                $('#gpChargerNo').val(d.chargerNo ?? '');
-                $('#gpKms').val(d.kms ?? '');
+                // gate pass me value hai to readonly, nahi to enter kar sakte hain
+                $.each(res.vehicle, function (name, value) {
+                    $('#' + name).val(value || '').prop('readonly', !!value);
+                });
+
+                $('#gpInfo').html($.map(res.info, (v, k) => box(k, v)).join(''));
+                $('#gpChecklist').html($.map(res.checklist, (v, k) => box(k, v, 'col-lg-2 col-md-3 col-6')).join(''));
+
+                $('#gpVoices').html(res.voices.length
+                    ? '<ol class="mb-0">' + res.voices.map(v => `<li>${esc(v.voiceText)}</li>`).join('') + '</ol>'
+                    : '<span class="text-muted">No customer voice</span>');
+
+                $('#gpImages').html(res.images.length
+                    ? res.images.map(i => `<a class="jc-thumb" href="${esc(i.url)}" target="_blank">
+                            ${/\.pdf$/i.test(i.url)
+                                ? '<i class="ti ti-file-type-pdf d-block fs-1"></i>'
+                                : `<img src="${esc(i.url)}" alt="${esc(i.label)}">`}
+                            <div>${esc(i.label)}</div></a>`).join('')
+                    : '<span class="text-muted">No images</span>');
 
                 // Appointment wale gate pass me party auto-select
-                if (d.useraccountId) {
-                    pendingPartyId = d.useraccountId;
-                    $('#useraccountId').val(String(d.useraccountId)).trigger('change.select2');
+                if (res.useraccountId) {
+                    pendingPartyId = res.useraccountId;
+                    setParty(pendingPartyId);
                 }
 
-                services = (res.voices || []).map(function (v) {
+                services = res.voices.map(function (v) {
                     return {
-                        customervoiceId: v.customervoiceId,
-                        voiceText: v.voiceText,
-                        complaintId: '', complaintText: '',
-                        solutionId: '',  solutionText: '',
+                        customervoiceId: v.customervoiceId, voiceText: v.voiceText,
+                        pickVoice: !v.customervoiceId,      // id nahi mili to list se select karni hogi
+                        complaintId: '', complaintText: '', solutionId: '', solutionText: '',
                         fromGatePass: true
                     };
                 });
                 renderServices();
+
+                gatePassLoaded = true;
+                $('#gatePassData').removeClass('hidden');
             })
             .fail(function (xhr) {
                 toastr.error(xhr.responseJSON?.message || 'Failed to load gate pass details.');
                 $('#gatepassId').val(null).trigger('change.select2');
-                clearGatePassFields();
+                clearGatePass();
             });
     });
+
+    /* ═══════════════════════════════════════
+       STEP 2 : CUSTOMER SEARCH
+    ═══════════════════════════════════════ */
+    $('#customerSearch')
+        .on('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); })
+        .on('input', function () {
+            clearTimeout(searchTimer);
+            const q = $.trim($(this).val());
+            const seq = ++searchSeq;
+
+            if (q.length < 2) { $('#customerResults').empty(); return; }
+
+            searchTimer = setTimeout(function () {
+                $.getJSON("{{ route('job-card.customer-search') }}", { q })
+                    .done(function (rows) {
+                        if (seq !== searchSeq) return;
+
+                        if (!rows.length) {
+                            $('#customerResults').html('<div class="list-group-item text-muted">No customer found</div>');
+                            return;
+                        }
+
+                        $('#customerResults').html(rows.map(function (r) {
+                            const vehicle = [['Chassis', r.chassisNo], ['Battery', r.batteryNo], ['Motor', r.motorNo], ['Charger', r.chargerNo]]
+                                .filter(x => x[1]).map(x => x[0] + ': ' + esc(x[1])).join(' | ');
+
+                            return `<button type="button" class="list-group-item list-group-item-action customer-row"
+                                        data-id="${r.id}" data-source="${r.source}">
+                                        <b>${esc(r.customerName)}</b> ${r.mobileNo ? '— ' + esc(r.mobileNo) : ''}
+                                        <span class="badge float-end ${r.source === 'booking' ? 'bg-success' : 'bg-info'}">
+                                            ${r.source === 'booking' ? 'Booking' : 'Customer Data'}</span>
+                                        <div class="small text-muted">${vehicle}</div>
+                                    </button>`;
+                        }).join(''));
+                    })
+                    .fail(function () { toastr.error('Customer search failed.'); });
+            }, 350);
+        });
+
+    $(document).on('click', '.customer-row', function () {
+        const id = $(this).data('id'), source = $(this).data('source');
+        clearCustomer();
+        const seq = customerSeq;
+
+        $.getJSON("{{ route('job-card.customer-details') }}", { id, source })
+            .done(function (res) {
+                if (seq !== customerSeq) return;
+
+                $('#customerSource').val(res.source);
+                $('#customerId').val(id);
+                $('#customerInfo').html(res.details.map(d => box(d.label, d.value)).join(''));
+                $('#customerBadge')
+                    .text(res.source === 'booking' ? 'Booking' : 'Customer Data')
+                    .removeClass('bg-success bg-info')
+                    .addClass(res.source === 'booking' ? 'bg-success' : 'bg-info');
+                $('#customerCard').removeClass('hidden');
+
+                if (res.party) {            // booking : party auto + readonly
+                    addPartyOption(res.party);
+                    setParty(res.party.id);
+                    lockParty(true);
+                } else {                    // customerdata : dropdown / plus button
+                    setParty(null);
+                    if (res.source === 'booking') toastr.warning('Booking me party account nahi mila, manually select karein.');
+                }
+            })
+            .fail(function (xhr) { toastr.error(xhr.responseJSON?.message || 'Failed to load customer.'); });
+    });
+
+    $('#clearCustomer').on('click', clearCustomer);
 
     /* ═══════════════════════════════════════
        SERVICE TABLE
@@ -424,12 +609,12 @@ $(function () {
             $tbody.html(`
                 <tr>
                     <td colspan="4" class="text-center text-muted py-3">
-                        Select a gate pass to load customer voices
+                        No service added. Use Add Service.
                     </td>
                 </tr>`);
         } else {
             services.forEach(function (s, i) {
-                const incomplete = (!s.complaintId || !s.solutionId);
+                const incomplete = (!s.customervoiceId || !s.complaintId || !s.solutionId);
                 $tbody.append(`
                     <tr class="${incomplete ? 'table-warning' : ''}">
                         <td>${esc(s.voiceText)}</td>
@@ -507,6 +692,8 @@ $(function () {
 
         editIdx = null;
         $('#serviceModalTitle').text('Add Service');
+        $('#svcVoiceId .tmp-voice').remove();
+        $('#svcVoiceHint').addClass('hidden');
         $('#svcVoiceId').prop('disabled', false).val('').trigger('change.select2');
         $('#svcComplaintId').val('').trigger('change.select2');
         loadSolutions(null, null);
@@ -520,10 +707,20 @@ $(function () {
 
         $('#serviceModalTitle').text('Edit Service');
 
-        // Gate pass ki voice change nahi hogi
+        // voice master list me na ho (delete ho gayi ho) to bhi gate pass wala naam dikhe
+        $('#svcVoiceId .tmp-voice').remove();
+        if (s.customervoiceId && !$('#svcVoiceId option[value="' + s.customervoiceId + '"]').length) {
+            $('#svcVoiceId').append($(new Option(s.voiceText, s.customervoiceId)).addClass('tmp-voice'));
+        }
+
+        $('#svcVoiceHint')
+            .text(s.pickVoice ? 'Gate pass voice "' + s.voiceText + '" master list me nahi mili, list se select karein.' : '')
+            .toggleClass('hidden', !s.pickVoice);
+
+        // Gate pass ki voice change nahi hogi (jiski id nahi thi use chhod kar)
         $('#svcVoiceId')
-            .val(String(s.customervoiceId))
-            .prop('disabled', !!s.fromGatePass)
+            .val(s.customervoiceId ? String(s.customervoiceId) : '')
+            .prop('disabled', !!s.fromGatePass && !s.pickVoice)
             .trigger('change.select2');
 
         $('#svcComplaintId').val(s.complaintId ? String(s.complaintId) : '').trigger('change.select2');
@@ -536,7 +733,8 @@ $(function () {
     $('#saveServiceBtn').on('click', function () {
         const isNew = (editIdx === null);
 
-        const vId = isNew ? $('#svcVoiceId').val() : services[editIdx].customervoiceId;
+        const fromList = isNew || services[editIdx].pickVoice;
+        const vId = fromList ? $('#svcVoiceId').val() : services[editIdx].customervoiceId;
         const cId = $('#svcComplaintId').val();
         const sId = $('#svcSolutionId').val();
 
@@ -555,7 +753,8 @@ $(function () {
 
         const row = {
             customervoiceId: vId,
-            voiceText: isNew ? $('#svcVoiceId option:selected').text().trim() : services[editIdx].voiceText,
+            voiceText: fromList ? $('#svcVoiceId option:selected').text().trim() : services[editIdx].voiceText,
+            pickVoice: isNew ? false : services[editIdx].pickVoice,
             complaintId: cId,
             complaintText: $('#svcComplaintId option:selected').text().trim(),
             solutionId: sId,
@@ -593,21 +792,16 @@ $(function () {
        FORM SUBMIT
     ═══════════════════════════════════════ */
     function validateForm() {
-        if (!$('#gatepassId').val()) {
-            toastr.error('Please select a gate pass.');
-            return false;
-        }
-        if (!$('#useraccountId').val()) {
-            toastr.error('Please select a party.');
-            return false;
+        for (const n of [1, 2]) {
+            if (!stepValid(n)) { showStep(n); return false; }
         }
         if (!services.length) {
             toastr.error('Please add at least one service.');
             return false;
         }
-        if (services.some(s => !s.complaintId || !s.solutionId)) {
+        if (services.some(s => !s.customervoiceId || !s.complaintId || !s.solutionId)) {
             renderServices();   // incomplete rows highlight
-            toastr.error('Please select Complaint and Solution for every service.');
+            toastr.error('Please select Customer Voice, Complaint and Solution for every service.');
             return false;
         }
         return true;
@@ -616,6 +810,7 @@ $(function () {
     $('#jobcardForm').on('submit', function (e) {
         e.preventDefault();
 
+        if (step < 3) { $('#nextBtn').trigger('click'); return; }
         if (!validateForm()) return;
 
         const $btn = $('#jobcardSubmit');
