@@ -192,7 +192,7 @@
             });
 
             $(document).on('click', '.btn-delete', function() {
-                if (!confirm('Delete karna hai?')) return;
+                if (!confirm('Are you sure you want to delete this leave type?')) return;
                 $.post(url + '/' + $(this).data('id'), { _token: token, _method: 'DELETE' })
                     .done(load).fail(xhr => window.toastr?.error(errorText(xhr)));
             });

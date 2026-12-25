@@ -507,10 +507,13 @@
                 height: 40px;
                 padding: 0;
                 flex: 0 0 40px;
-                border: none;
                 display: flex;
                 align-items: center;
                 justify-content: center;
+            }
+
+            #emoLoadBtn .emo-btn-text {
+                display: none;
             }
 
             #emoLoadBtn i {
@@ -635,8 +638,9 @@
                                 </select>
                             </div>
                         </div>
-                        <button type="button" class="btn btn-danger" id="emoLoadBtn" aria-label="View Overview">
+                        <button type="button" class="btn btn-danger" id="emoLoadBtn">
                             <i class="fas fa-search"></i>
+                            <span class="emo-btn-text">View Overview</span>
                         </button>
                     </div>
                 </div>
@@ -932,7 +936,8 @@
                     },
                     complete: function() {
                         $loadBtn.prop('disabled', false).html(
-                            '<i class="fas fa-search"></i> View Overview');
+                            '<i class="fas fa-search"></i><span class="emo-btn-text">View Overview</span>'
+                        );
                     }
                 });
             }

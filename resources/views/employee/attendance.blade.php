@@ -40,7 +40,7 @@
         /* Attendance summary rings */
         .att-ring-grid {
             display: grid;
-            grid-template-columns: repeat(11, minmax(0, 1fr));
+            grid-template-columns: repeat(12, minmax(0, 1fr));
             gap: 8px;
             align-items: start;
             width: 100%;
@@ -1320,6 +1320,7 @@
                 weekoff: '#ec4899',
                 absent: '#3b82f6',
                 paidleave: '#f59e0b',
+                unpaidleave: '#f97316',
                 early: '#8b5cf6',
                 latemark: '#ef4444',
                 halfday: '#22c55e',
@@ -1336,6 +1337,7 @@
                     ['Week Off', stats.weekOff, 'weekoff'],
                     ['Absent', stats.absent, 'absent'],
                     ['Paid Leave', stats.paidLeave, 'paidleave'],
+                    ['Unpaid Leave', stats.unpaidLeave, 'unpaidleave'],
                     ['Early', stats.early, 'early'],
                     ['Late Mark', stats.lateMark, 'latemark'],
                     ['Half Day', stats.halfDay, 'halfday'],
@@ -1384,6 +1386,7 @@
                         weekOff: 0,
                         absent: 0,
                         paidLeave: 0,
+                        unpaidLeave: 0,
                         early: 0,
                         lateMark: 0,
                         halfDay: 0,
@@ -1395,71 +1398,81 @@
                     let total = rows.length;
 
                     rows.forEach((r, index) => {
-                        const st = (r.status || '').toLowerCase();
+                    const st = (r.status || '').toLowerCase();
 
-                        if (st.includes('week off')) stats.weekOff++;
-                        else if (st.includes('checked out') || st.includes('present')) stats
-                            .present++;
-                        else if (st.includes('absent')) stats.absent++;
-                        // Half Day count
-                        if (r.halfDay || st.includes('half')) {
-                            stats.halfDay++;
+                    const paidLeave = Number(r.leavePaidDays || 0);
+                    const unpaidLeave = Number(r.leaveUnpaidDays || 0);
+                    const present = Number(r.presentDays || 0);
+
+                    const hasAttendance = r.checkIn && r.checkIn !== '-';
+
+                    // Present
+                    stats.present += present;
+
+                    // Week Off
+                    if (st.includes('week off')) {
+                        stats.weekOff++;
+                    }
+
+                    // Absent
+                    if (st.includes('absent')) {
+                        stats.absent++;
+                    }
+
+                    // Paid and Unpaid Leave
+                    stats.paidLeave += paidLeave;
+                    stats.unpaidLeave += unpaidLeave;
+
+                    // Shift-based Half Day
+                    if (r.halfDay) {
+                        stats.halfDay++;
+                    }
+
+                    // Festival Half Day
+                    if (r.festivalHalfDay) {
+                        stats.festivalHalfDay += 0.5;
+                    }
+
+                    // Full-Day Festival
+                    if (r.festivalDayType === 'full') {
+                        if (r.festivalPaid === true || Number(r.festivalPaid) === 1) {
+                            stats.paidHoliday++;
+                        } else {
+                            stats.unpaidHoliday++;
                         }
-                        // Festival Half Day count
-                        if (r.festivalHalfDay) {
-                            stats.festivalHalfDay = (stats.festivalHalfDay || 0) + 1;
-                        } else if (st.includes('leave')) stats.paidLeave++;
-                        if (r.festivalDayType === 'full') {
-                            if (r.festivalPaid === true || Number(r.festivalPaid) === 1) {
-                                stats.paidHoliday++;
-                            } else {
-                                stats.unpaidHoliday++;
-                            }
-                        }
+                    }
 
-                        // Early & Late Mark counts
-                        if (r.early) stats.early++;
-                        if (r.lateMark) stats.lateMark++;
+                    // Early and Late Mark
+                    if (r.early) stats.early++;
+                    if (r.lateMark) stats.lateMark++;
 
-                        // ---- Paid Day Calculation ----
-                        const isPaidFestival =
-                            r.festivalPaid === true || Number(r.festivalPaid) === 1;
+                    // Paid Day Calculation
+                    const isPaidFestival =
+                        r.festivalPaid === true || Number(r.festivalPaid) === 1;
 
-                        const hasAttendance =
-                            r.checkIn && r.checkIn !== '-';
+                    if (r.festivalDayType === 'full') {
 
-                        if (r.festivalDayType === 'full') {
-
-                            // Full-Day Festival
-                            if (isPaidFestival) {
-                                stats.paidDay += 1;
-                            }
-                        } else if (r.festivalDayType === 'half') {
-
-                            // Half-Day Festival
-                            if (isPaidFestival) {
-                                // Paid Holiday + Work
-                                stats.paidDay += hasAttendance ? 1 : 0.5;
-                            } else {
-                                // Unpaid Holiday + Work
-                                stats.paidDay += hasAttendance ? 0.5 : 0;
-                            }
-
-                        } else if (st.includes('week off')) {
-
-                            // Weekly Off
-                            stats.paidDay += 1;
-
-                        } else if (
-                            st.includes('checked out') ||
-                            st.includes('checked in') ||
-                            st.includes('present')
-                        ) {
-
-                            // Present, including Shift-based Half Day
+                        if (isPaidFestival) {
                             stats.paidDay += 1;
                         }
-                    });
+
+                    } else if (r.festivalDayType === 'half') {
+
+                        if (isPaidFestival) {
+                            stats.paidDay += hasAttendance ? 1 : 0.5;
+                        } else {
+                            stats.paidDay += hasAttendance ? 0.5 : 0;
+                        }
+
+                    } else if (st.includes('week off')) {
+
+                        stats.paidDay += 1;
+
+                    } else {
+
+                        stats.paidDay += present + paidLeave;
+                    }
+                });
 
                     renderRings(stats);
 

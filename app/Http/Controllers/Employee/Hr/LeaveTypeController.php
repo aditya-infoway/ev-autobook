@@ -56,14 +56,14 @@ class LeaveTypeController extends Controller
             LeaveType::create($data + ['companyId' => $companyId]);
         }
 
-        return response()->json(['success' => 'Leave type save ho gaya.']);
+        return response()->json(['success' => 'Leave type saved successfully.']);
     }
 
     public function destroy($id)
     {
         LeaveType::where('companyId', $this->companyId())->findOrFail($id)->update(['delete' => 1]);
 
-        return response()->json(['success' => 'Leave type delete ho gaya.']);
+        return response()->json(['success' => 'Leave type deleted successfully.']);
     }
 
     // Common leave types ek click me. Din apni company policy / state law ke hisab se badlein.
@@ -95,7 +95,7 @@ class LeaveTypeController extends Controller
             }
         }
 
-        return response()->json(['success' => 'Default leave types add ho gaye.']);
+        return response()->json(['success' => 'Default leave types added successfully.']);
     }
 
     private function companyId()

@@ -69,7 +69,7 @@ class LeaveApprovalController extends Controller
             'action' => 'required|in:Approved,Rejected,Cancelled',
             'remark' => 'required_unless:action,Approved|nullable|string|max:500',
         ], [
-            'remark.required_unless' => 'Reject / Cancel ke liye remark zaroori hai.',
+            'remark.required_unless' => 'A remark is required to reject or cancel a leave application.',
         ]);
 
         // Transaction se pehle sirf employeeId nikalte hain, taaki andar pehla read lock wala ho
@@ -84,13 +84,13 @@ class LeaveApprovalController extends Controller
             $leave = LeaveApplication::where('id', $id)->lockForUpdate()->first();
 
             if ((int) $leave->employeeId === (int) Session::get('employeeId')) {
-                $this->fail('Apni leave par khud action nahi le sakte.');
+                $this->fail('You cannot take action on your own leave application.');
             }
 
             // Cancel sirf Approved par, Approve/Reject sirf Pending par
             $required = $input['action'] === 'Cancelled' ? 'Approved' : 'Pending';
             if ($leave->status !== $required) {
-                $this->fail("Ye leave ab {$leave->status} hai. Page refresh karein.");
+                $this->fail("This leave is now {$leave->status}. Please refresh the page.");
             }
 
             if ($input['action'] === 'Approved') {
@@ -101,7 +101,7 @@ class LeaveApprovalController extends Controller
                 $days = (float) $leave->totalDays;
 
                 if ($balance['entitled'] !== null && $balance['approved'] + $days > $balance['entitled']) {
-                    $this->fail('Employee ka leave balance kam hai.');
+                    $this->fail('The employee has insufficient leave balance.');
                 }
             }
 
@@ -113,7 +113,7 @@ class LeaveApprovalController extends Controller
             ]);
         });
 
-        return response()->json(['success' => "Leave {$input['action']} ho gayi."]);
+        return response()->json(['success' => "Leave {$input['action']} successfully."]);
     }
 
     public function attachment($id)

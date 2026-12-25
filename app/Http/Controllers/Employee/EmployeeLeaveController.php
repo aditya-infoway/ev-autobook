@@ -32,10 +32,19 @@ class EmployeeLeaveController extends Controller
         $year = $this->leave->year(Session::get('companyyearId'));
         $profile = $this->leave->profile($companyId, $employeeId);
 
+        // $balances = $this->leave->types($companyId, $profile)->map(fn ($t) => [
+        //     'id'           => $t->id,
+        //     'name'         => $t->leaveName,
+        //     'code'         => $t->leaveCode,
+        //     'allowHalfDay' => (bool) $t->allowHalfDay,
+        // ] + $this->leave->balance($companyId, $employeeId, $t, $profile, $year));
+
         $balances = $this->leave->types($companyId, $profile)->map(fn ($t) => [
             'id'           => $t->id,
             'name'         => $t->leaveName,
             'code'         => $t->leaveCode,
+            'isPaid'       => (bool) $t->isPaid,
+            'isLimited'    => (bool) $t->isLimited,
             'allowHalfDay' => (bool) $t->allowHalfDay,
         ] + $this->leave->balance($companyId, $employeeId, $t, $profile, $year));
 
@@ -109,25 +118,25 @@ class EmployeeLeaveController extends Controller
 
                 if ($from->lt(Carbon::parse($year->startDate)->startOfDay())
                     || $to->gt(Carbon::parse($year->endDate)->startOfDay())) {
-                    $this->fail('fromDate', 'Dates current company year ke andar honi chahiye.');
+                    $this->fail('fromDate', 'Leave dates must fall within the current company year.');
                 }
                 if ($from->lt(today()->subDays($type->backDateDays))) {
-                    $this->fail('fromDate', "Is leave me {$type->backDateDays} din se purani date allowed nahi hai.");
+                    $this->fail('fromDate', "Leave applications cannot be submitted more than {$type->backDateDays} days in advance of the allowed backdate period.");
                 }
                 if ($type->minNoticeDays && $from->lt(today()->addDays($type->minNoticeDays))) {
-                    $this->fail('fromDate', "Ye leave {$type->minNoticeDays} din pehle apply karni hoti hai.");
+                    $this->fail('fromDate', "This leave must be applied for at least {$type->minNoticeDays} days in advance.");
                 }
 
                 $days = $this->leave->countDays($companyId, $profile, $type, $from, $to, $dayType);
 
                 if ($days <= 0) {
-                    $this->fail('fromDate', 'Selected dates par Week Off / Holiday hai.');
+                    $this->fail('fromDate', 'The selected dates fall on a weekly off or holiday. Please select valid working dates.');
                 }
                 if ($type->maxConsecutiveDays && $days > $type->maxConsecutiveDays) {
-                    $this->fail('toDate', "Ek baar me maximum {$type->maxConsecutiveDays} din.");
+                    $this->fail('toDate', "You can apply for a maximum of {$type->maxConsecutiveDays} consecutive days at a time.");
                 }
                 if ($type->documentAfterDays && $days > $type->documentAfterDays && !$request->hasFile('attachment')) {
-                    $this->fail('attachment', "{$type->documentAfterDays} din se zyada ke liye document zaroori hai.");
+                    $this->fail('attachment', "A supporting document is required for leave exceeding {$type->documentAfterDays} days.");
                 }
 
                 $overlap = LeaveApplication::where('companyId', $companyId)
@@ -141,13 +150,13 @@ class EmployeeLeaveController extends Controller
                     ->reject(fn ($a) => $dayType !== 'full' && $a->dayType !== 'full' && $a->dayType !== $dayType);
 
                 if ($overlap->isNotEmpty()) {
-                    $this->fail('fromDate', 'In dates par pehle se leave applied hai.');
+                    $this->fail('fromDate', 'A leave application already exists for the selected dates.');
                 }
 
                 $balance = $this->leave->balance($companyId, $employeeId, $type, $profile, $year);
 
                 if ($balance['available'] !== null && $days > $balance['available']) {
-                    $this->fail('leaveTypeId', "Balance kam hai. Available: {$balance['available']} din.");
+                    $this->fail('leaveTypeId', "Insufficient leave balance. Available balance: {$balance['available']} days.");
                 }
 
                 if ($request->hasFile('attachment')) {
@@ -178,7 +187,7 @@ class EmployeeLeaveController extends Controller
             throw $e;
         }
 
-        return response()->json(['success' => 'Leave apply ho gayi. HR approval pending hai.']);
+        return response()->json(['success' => 'Leave application submitted successfully. Awaiting HR approval.']);
     }
 
     // Employee sirf apni Pending leave cancel kar sakta hai
@@ -194,10 +203,10 @@ class EmployeeLeaveController extends Controller
             ->update(['status' => 'Cancelled']);
 
         if (!$done) {
-            return response()->json(['message' => 'Sirf Pending leave cancel ho sakti hai.'], 422);
+            return response()->json(['message' => 'Only pending leave applications can be cancelled.'], 422);
         }
 
-        return response()->json(['success' => 'Leave cancel ho gayi.']);
+        return response()->json(['success' => 'Leave application cancelled successfully.']);
     }
 
     public function attachment($id)
@@ -237,20 +246,20 @@ class EmployeeLeaveController extends Controller
             ->where('delete', 0)->where('status', 1)->first();
 
         if (!$type || !$this->leave->eligible($type, $profile)) {
-            $this->fail('leaveTypeId', 'Valid leave type select karein.');
+            $this->fail('leaveTypeId', 'Please select a valid leave type.');
         }
 
         $from = Carbon::createFromFormat('!d-m-Y', $input['fromDate']);
         $to = Carbon::createFromFormat('!d-m-Y', $input['toDate']);
 
         if ($to->lt($from)) {
-            $this->fail('toDate', 'To Date, From Date se pehle nahi ho sakti.');
+            $this->fail('toDate', 'The To Date cannot be earlier than the From Date.');
         }
         if ($from->diffInDays($to) > 366) {
-            $this->fail('toDate', 'Date range bahut badi hai.');
+            $this->fail('toDate', 'The selected date range cannot exceed 366 days.');
         }
         if ($input['dayType'] !== 'full' && (!$type->allowHalfDay || !$from->equalTo($to))) {
-            $this->fail('dayType', 'Half day sirf ek date aur allowed leave type par.');
+            $this->fail('dayType', 'Half-day leave is allowed only for a single date and eligible leave types.');
         }
 
         return [$type, $from, $to, $profile];

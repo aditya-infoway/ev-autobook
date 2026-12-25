@@ -151,6 +151,26 @@ class EmployeeAttendanceController extends Controller
             $endDate->toDateString()
         );
 
+        $leaveRows = DB::table('leaveapplication as l')
+        ->leftJoin('leavetype as t', 't.id', '=', 'l.leaveTypeId')
+        ->where('l.companyId', $companyId)
+        ->where('l.employeeId', $employeeId)
+        ->where('l.delete', 0)
+        ->where('l.status', 'Approved')
+        ->where('l.fromDate', '<=', $endDate->toDateString())
+        ->where('l.toDate', '>=', $startDate->toDateString())
+        ->select(
+            'l.id',
+            'l.fromDate',
+            'l.toDate',
+            'l.dayType',
+            'l.totalDays',
+            'l.isPaid',
+            'l.leaveTypeId',
+            't.sandwichRule'
+        )
+        ->get();
+
         $rows = DB::table('attendance as a')
             ->where('a.companyId', $companyId)
             ->where('a.employeeId', $employeeId)
@@ -166,6 +186,97 @@ class EmployeeAttendanceController extends Controller
             ->groupBy(function ($row) {
                 return Carbon::parse($row->date)->toDateString();
             });
+
+        // Map approved leaves date-wise
+        $leaveMap = [];
+
+        foreach ($leaveRows as $leave) {
+
+            $leaveStart = Carbon::parse($leave->fromDate)->max($startDate);
+            $leaveEnd = Carbon::parse($leave->toDate)->min($endDate);
+
+            $leaveDates = [];
+
+            // Identify eligible working dates
+            for ($d = $leaveStart->copy(); $d->lte($leaveEnd); $d->addDay()) {
+
+                $dateKey = $d->toDateString();
+                $festival = $festivalMap[$dateKey] ?? null;
+
+                if (
+                    $d->format('l') === $weeklyOff ||
+                    ($festival && $festival['day_type'] === 'full')
+                ) {
+                    continue;
+                }
+
+                $leaveDates[] = $dateKey;
+            }
+
+            if (empty($leaveDates)) {
+                continue;
+            }
+
+            // Half-day leave
+            if ($leave->dayType !== 'full') {
+
+                $dateKey = $leaveDates[0];
+                $daysToApply = [$dateKey => 0.5];
+
+            } else {
+
+                $daysToApply = [];
+
+                // Sandwich rule: count dates between first and last eligible dates
+                if ((bool) $leave->sandwichRule) {
+
+                    $firstDate = Carbon::parse($leaveDates[0]);
+                    $lastDate = Carbon::parse(end($leaveDates));
+
+                    for ($d = $firstDate->copy(); $d->lte($lastDate); $d->addDay()) {
+                        $daysToApply[$d->toDateString()] = 1;
+                    }
+
+                } else {
+
+                    // Normal full-day leave
+                    foreach ($leaveDates as $dateKey) {
+
+                        $festival = $festivalMap[$dateKey] ?? null;
+
+                        $daysToApply[$dateKey] =
+                            ($festival && $festival['day_type'] === 'half')
+                                ? 0.5
+                                : 1;
+                    }
+                }
+            }
+
+            // Store paid/unpaid leave fractions
+            foreach ($daysToApply as $dateKey => $days) {
+
+                if (!isset($leaveMap[$dateKey])) {
+                    $leaveMap[$dateKey] = [
+                        'paid' => 0,
+                        'unpaid' => 0,
+                    ];
+                }
+
+                $key = (bool) $leave->isPaid ? 'paid' : 'unpaid';
+
+                $leaveMap[$dateKey][$key] += $days;
+
+                // Prevent total leave from exceeding one day
+                $total = $leaveMap[$dateKey]['paid']
+                    + $leaveMap[$dateKey]['unpaid'];
+
+                if ($total > 1) {
+                    $excess = $total - 1;
+
+                    $leaveMap[$dateKey][$key] -= $excess;
+                }
+            }
+        }
 
         $data = [];
 
@@ -243,6 +354,18 @@ class EmployeeAttendanceController extends Controller
                     $halfDay = $workedSeconds < $halfDayThreshold;
                 }
 
+                $leaveForDate = $leaveMap[$dateRaw] ?? [
+                    'paid' => 0,
+                    'unpaid' => 0,
+                ];
+
+                $leavePaidDays = (float) $leaveForDate['paid'];
+                $leaveUnpaidDays = (float) $leaveForDate['unpaid'];
+
+                $presentDays = ($record->checkIn)
+                    ? max(0, 1 - $leavePaidDays - $leaveUnpaidDays)
+                    : 0;
+
                 $data[] = [
                     'id' => $record->id,
                     'date' => $date->format('d-m-Y'),
@@ -270,6 +393,9 @@ class EmployeeAttendanceController extends Controller
                     'lateMark' => $lateMark,
                     'early' => $early,
                     'halfDay' => $halfDay,
+                    'leavePaidDays' => $leavePaidDays,
+                    'leaveUnpaidDays' => $leaveUnpaidDays,
+                    'presentDays' => $presentDays,
 
                     // Festival details
                     'festivalName' => $festival['name'] ?? null,
@@ -285,16 +411,38 @@ class EmployeeAttendanceController extends Controller
             }
 
             // Missing attendance record
+            $leaveForDate = $leaveMap[$dateRaw] ?? [
+                'paid' => 0,
+                'unpaid' => 0,
+            ];
+
+            $leavePaidDays = (float) $leaveForDate['paid'];
+            $leaveUnpaidDays = (float) $leaveForDate['unpaid'];
+
+            $presentDays = 0;
+
             $festival = $festivalMap[$dateRaw] ?? null;
 
             if ($festival && $festival['day_type'] === 'full') {
                 $status = $festival['is_paid']
                     ? 'Paid Holiday'
                     : 'Unpaid Holiday';
+
             } elseif ($date->format('l') === $weeklyOff) {
                 $status = 'Week Off';
+
+            } elseif ($leavePaidDays > 0 && $leaveUnpaidDays > 0) {
+                $status = 'Leave';
+
+            } elseif ($leavePaidDays > 0) {
+                $status = 'Paid Leave';
+
+            } elseif ($leaveUnpaidDays > 0) {
+                $status = 'Unpaid Leave';
+
             } elseif ($date->isToday()) {
                 $status = 'Not Checked In';
+
             } else {
                 $status = 'Absent';
             }
@@ -317,6 +465,9 @@ class EmployeeAttendanceController extends Controller
                 'checkOutLat' => null,
                 'checkOutLng' => null,
                 'status' => $status,
+                'leavePaidDays' => $leavePaidDays,
+                'leaveUnpaidDays' => $leaveUnpaidDays,
+                'presentDays' => $presentDays,
                 'festivalName' => $festival['name'] ?? null,
                 'festivalType' => $festival['holiday_type'] ?? null,
                 'festivalDayType' => $festival['day_type'] ?? null,

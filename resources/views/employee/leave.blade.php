@@ -110,15 +110,33 @@
                     $('#balanceCards').html(balances.map(b => `
                         <div class="col-md-3 col-6">
                             <div class="card"><div class="card-body">
-                                <div class="fw-bold">${esc(b.name)} (${esc(b.code)})</div>
+                                <div class="fw-bold">
+                                    ${esc(b.name)} (${esc(b.code)})
+                                    <span class="badge ${b.isPaid ? 'bg-success' : 'bg-warning text-dark'}">
+                                        ${b.isPaid ? 'Paid' : 'Unpaid'}
+                                    </span>
+                                </div>
                                 <h3 class="my-1">${b.available === null ? '&infin;' : b.available}</h3>
                                 <small class="text-muted">Total: ${b.entitled ?? '-'} | Used: ${b.approved} | Pending: ${b.pending}</small>
                             </div></div>
                         </div>`).join(''));
 
-                    $('#leaveTypeId').html('<option value="">Select leave type</option>' + balances.map(b =>
-                        `<option value="${b.id}">${esc(b.name)} (${b.available === null ? 'Unlimited' : b.available + ' left'})</option>`
-                    ).join(''));
+                    // $('#leaveTypeId').html('<option value="">Select leave type</option>' + balances.map(b =>
+                    //     `<option value="${b.id}">${esc(b.name)} (${b.available === null ? 'Unlimited' : b.available + ' left'})</option>`
+                    // ).join(''));
+                    $('#leaveTypeId').html('<option value="">Select leave type</option>' + balances.map(b => {
+                        const exhausted = b.isLimited && b.available !== null && Number(b.available) <= 0;
+
+                        const balanceText = !b.isLimited || b.available === null
+                            ? 'Unlimited'
+                            : `${b.available} left`;
+
+                        const paidText = b.isPaid ? 'Paid' : 'Unpaid';
+
+                        return `<option value="${b.id}" ${exhausted ? 'disabled' : ''}>
+                            ${esc(b.name)} (${paidText} - ${balanceText}${exhausted ? ' - Exhausted' : ''})
+                        </option>`;
+                    }).join(''));
 
                     $('#historyBody').html(res.history.map(r => `
                         <tr>
@@ -146,6 +164,7 @@
                 $('#dayType option:not([value="full"])').prop('disabled', !half);
                 if (!half) $('#dayType').val('full');
                 $('#totalDays').val('');
+                $('#btnSave').prop('disabled', false);
 
                 if (!type || !$('#fromDate').val() || !$('#toDate').val()) return;
 
@@ -157,7 +176,24 @@
                 }).done(res => {
                     if (current !== request) return;
                     $('#totalDays').val(res.days);
-                    $('#applyError').addClass('d-none');
+
+                    const selectedType = balances.find(b => b.id == $('#leaveTypeId').val());
+
+                    if (
+                        selectedType &&
+                        selectedType.isLimited &&
+                        selectedType.available !== null &&
+                        Number(res.days) > Number(selectedType.available)
+                    ) {
+                        $('#applyError')
+                            .text(`Insufficient leave balance. Available: ${selectedType.available} day(s).`)
+                            .removeClass('d-none');
+
+                        $('#btnSave').prop('disabled', true);
+                    } else {
+                        $('#applyError').addClass('d-none');
+                        $('#btnSave').prop('disabled', false);
+                    }
                 }).fail(xhr => {
                     if (current === request) $('#applyError').text(errorText(xhr)).removeClass('d-none');
                 });
