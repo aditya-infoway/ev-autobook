@@ -74,6 +74,18 @@
                             </div>
                         </div>
 
+                    <!-- Check Point Type (multiple) -->
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">Check Point Type<span class="text-danger ms-1">*</span></label>
+                            <button type="button" class="btn btn-sm btn-primary add-checkpoint-btn" data-target="#addCheckpointList">
+                                <i class="ti ti-plus"></i>
+                            </button>
+                        </div>
+                        <div id="addCheckpointList"></div>
+                        <div id="add-add_checkpoint_first-error" class="text-danger small d-none"></div>
+                    </div>
+
                          <!-- Status Toggle -->
                         <div class="mt-5">
                             <div class="status-toggle modal-status d-flex justify-content-between align-items-center">
@@ -116,6 +128,18 @@
                         </div>
                     </div>
 
+                    <!-- Check Point Type (multiple) -->
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">Check Point Type<span class="text-danger ms-1">*</span></label>
+                            <button type="button" class="btn btn-sm btn-primary add-checkpoint-btn" data-target="#editCheckpointList">
+                                <i class="ti ti-plus"></i>
+                            </button>
+                        </div>
+                        <div id="editCheckpointList"></div>
+                        <div id="edit-edit_checkpoint_first-error" class="text-danger small d-none"></div>
+                    </div>
+
                     <!-- Status Toggle -->
                     <div class="mt-5">
                         <div class="status-toggle modal-status d-flex justify-content-between align-items-center">
@@ -135,6 +159,37 @@
     </div>
 </div>
 
+<!-- View Modal -->
+<div class="modal fade" id="view-customer-voice">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title">
+                    <h4>Customer Voice Details</h4>
+                </div>
+                <button type="button" class="close bg-danger text-white fs-16" data-bs-dismiss="modal"
+                    aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3"><strong>Customer Voice:</strong> <span id="view_customerVoice"></span></p>
+                <table class="table table-bordered mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th style="width: 70px;">#</th>
+                            <th>Check Point Type</th>
+                        </tr>
+                    </thead>
+                    <tbody id="view_checkpoints"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 @endsection
 
@@ -148,6 +203,40 @@
             headers: {
                 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
             }
+        });
+
+        // ---------- Check point rows ----------
+        function addCheckpointRow(list, value = '') {
+            const row = $(`
+                <div class="input-group mb-2 checkpoint-row">
+                    <input type="text" class="form-control" name="checkpoints[]" maxlength="255" placeholder="Enter Check Point Type">
+                    <button type="button" class="btn btn-danger remove-checkpoint-btn"><i class="ti ti-trash"></i></button>
+                </div>`);
+            row.find('input').val(value);
+
+            // pehli row required hai: id do aur delete button hata do
+            if (!$(list).children('.checkpoint-row').length) {
+                const prefix = list === '#addCheckpointList' ? 'add' : 'edit';
+                row.find('input').attr('id', `${prefix}_checkpoint_first`);
+                row.find('.remove-checkpoint-btn').remove();
+            }
+            $(list).append(row);
+            return row;
+        }
+
+        function resetCheckpoints(list) {
+            $(list).empty();
+            addCheckpointRow(list);
+        }
+
+        resetCheckpoints('#addCheckpointList');
+
+        $(document).on('click', '.add-checkpoint-btn', function() {
+            addCheckpointRow($(this).data('target')).find('input').focus();
+        });
+
+        $(document).on('click', '.remove-checkpoint-btn', function() {
+            $(this).closest('.checkpoint-row').remove();
         });
 
         // Destroy existing if re-initialized
@@ -175,7 +264,10 @@
                         const enc = row.encrypted_id;
                         return `
                     <div class="edit-delete-action">
-                      <a class="me-2 p-2 edit-customer-voice-btn" href="#" data-id="${enc}" data-bs-toggle="modal" data-bs-target="#edit-model">
+                      <a class="me-2 p-2 view-customer-voice-btn" href="#" data-id="${enc}">
+                        <i data-feather="eye"></i>
+                      </a>
+                      <a class="me-2 p-2 edit-customer-voice-btn" href="#" data-id="${enc}">
                         <i data-feather="edit"></i>
                       </a>
                       <a class="p-2 delete-customer-voice-btn" href="#" data-id="${enc}">
@@ -186,7 +278,8 @@
                 },
                 {
                     data: 'customerVoice',
-                    name: 'customerVoice'
+                    name: 'customerVoice',
+                    render: $.fn.dataTable.render.text()
                 },
                 {
                     data: 'status',
@@ -225,10 +318,17 @@
                 customerVoice: {
                     required: true,
                 },
+                'checkpoints[]': {
+                    required: true,
+                    normalizer: v => $.trim(v),
+                },
             },
             messages: {
                 customerVoice: {
                     required: "Please enter customer voice",
+                },
+                'checkpoints[]': {
+                    required: "Please enter check point type",
                 },
             },
             errorClass: 'is-invalid',
@@ -270,6 +370,7 @@
                     success: function(res) {
                         $('#add-customer-voice').modal('hide');
                         form.reset();
+                        resetCheckpoints('#addCheckpointList');
                         $('#addCustomerVoiceForm').validate().resetForm();
                         $('#addCustomerVoiceForm .is-valid, #addCustomerVoiceForm .is-invalid').removeClass('is-valid is-invalid');
                         if (typeof table !== 'undefined') table.ajax.reload(null, false);
@@ -283,7 +384,8 @@
                         if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
                             const errs = xhr.responseJSON.errors;
                             Object.keys(errs).forEach(function(k) {
-                                const el = $(`[name="${k}"]`);
+                                if (k.startsWith('checkpoints')) toastr.error(errs[k][0]);
+                                const el = $(`#add-customer-voice [name="${k}"]`);
                                 if (el.length) {
                                     el.addClass('is-invalid');
                                     const target = $(`#add-${(el.attr('id')||k)}-error`);
@@ -322,11 +424,22 @@
 
                     $('#edit_encrypted_id').val(enc);
 
+                    // pichli baar ke error saaf karo
+                    $('#editCustomerVoiceForm').validate().resetForm();
+                    $('#editCustomerVoiceForm .is-valid, #editCustomerVoiceForm .is-invalid').removeClass('is-valid is-invalid');
+                    $('#edit-edit_customerVoice-error, #edit-edit_checkpoint_first-error').addClass('d-none').text('');
+
                     // Set status checkbox
                     $('#edit_status').prop('checked', Number(d.status) === 1);
 
                     // Populate other fields
                     $('#edit_customerVoice').val(d.customerVoice || '');
+
+                    // Check points
+                    $('#editCheckpointList').empty();
+                    (d.checkpoints || []).forEach(c => addCheckpointRow('#editCheckpointList', c.checkPointType));
+                    // purane record me check point na ho to ek khali row
+                    if (!(d.checkpoints || []).length) addCheckpointRow('#editCheckpointList');
 
                     // Show modal
                     $('#edit-customer-voice').modal('show');
@@ -337,16 +450,53 @@
         });
 
 
+        // ============ View (eye) button ============
+        $('#customerVoiceTable').on('click', '.view-customer-voice-btn', function(e) {
+            e.preventDefault();
+            const enc = $(this).data('id');
+
+            $.get(`/customer-voice/edit/${enc}`)
+                .done(function(res) {
+                    const d = res.data || {};
+                    const list = d.checkpoints || [];
+                    const body = $('#view_checkpoints').empty();
+
+                    $('#view_customerVoice').text(d.customerVoice || '');
+
+                    if (!list.length) {
+                        body.append('<tr><td colspan="2" class="text-center">No check point added</td></tr>');
+                    }
+                    list.forEach(function(c, i) {
+                        $('<tr>')
+                            .append($('<td>').text(i + 1))
+                            .append($('<td>').text(c.checkPointType))
+                            .appendTo(body);
+                    });
+
+                    $('#view-customer-voice').modal('show');
+                })
+                .fail(function() {
+                    toastr.error('Unable to fetch data');
+                });
+        });
+
         // ========== Edit finance Validation & AJAX ==========
         $('#editCustomerVoiceForm').validate({
             rules: {
                 customerVoice: {
                     required: true,
                 },
+                'checkpoints[]': {
+                    required: true,
+                    normalizer: v => $.trim(v),
+                },
             },
             messages: {
                 customerVoice: {
                     required: "Please enter customer voice",
+                },
+                'checkpoints[]': {
+                    required: "Please enter check point type",
                 },
             },
             errorClass: 'is-invalid',
@@ -408,7 +558,8 @@
                         if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
                             const errs = xhr.responseJSON.errors;
                             Object.keys(errs).forEach(function(k) {
-                                const el = $(`[name="${k}"]`);
+                                if (k.startsWith('checkpoints')) toastr.error(errs[k][0]);
+                                const el = $(`#edit-customer-voice [name="${k}"]`);
                                 if (el.length) {
                                     el.addClass('is-invalid');
                                     const target = $(`#edit-${(el.attr('id')||k)}-error`);

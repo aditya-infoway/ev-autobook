@@ -499,6 +499,7 @@ class UseraccountController extends Controller
             ->select('id', 'accountName','currentBalance','currentDrOrCr')
             ->where('companyId', $companyId)
             ->where('groupId', $groupId)
+            ->where('status', 1)
             ->where('delete', false)
             ->get();
 
@@ -512,8 +513,9 @@ class UseraccountController extends Controller
         $rows = Useraccount::leftJoin('city as ct', 'useraccount.cityId', '=', 'ct.id')
             ->whereIn('useraccount.groupId', [31, 35])
             ->where('useraccount.companyId', $companyId)
-            ->orderBy('useraccount.accountName')
+            ->where('useraccount.status', 1)
             ->where('useraccount.delete', false)
+            ->orderBy('useraccount.accountName')
             ->get(['useraccount.id', 'useraccount.accountName','useraccount.mobileNo','ct.cityName']);
 
         return response()->json($rows);
@@ -525,8 +527,9 @@ class UseraccountController extends Controller
 
         $rows = Useraccount::whereIn('groupId', [30, 34])
             ->where('companyId', $companyId)
-            ->orderBy('accountName')
+            ->where('status', 1)
             ->where('delete', false)
+            ->orderBy('accountName')
             ->get(['id', 'accountName', 'currentBalance', 'currentDrOrCr']);
 
         return response()->json($rows);
@@ -538,6 +541,7 @@ class UseraccountController extends Controller
 
         $query = Useraccount::whereIn('groupId', [31, 35, 40, 41])
             ->where('companyId', $companyId)
+            ->where('status', 1)
             ->where('delete', false);
 
         // B2C / B2B select hone par sirf usi type ke customer

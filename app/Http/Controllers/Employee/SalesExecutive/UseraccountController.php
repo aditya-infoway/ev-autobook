@@ -502,6 +502,7 @@ class UseraccountController extends Controller
             ->select('id', 'accountName','currentBalance','currentDrOrCr')
             ->where('companyId', $companyId)
             ->where('groupId', $groupId)
+            ->where('status', 1)
             ->where('delete', false)
             ->get();
 
@@ -517,8 +518,9 @@ class UseraccountController extends Controller
             ->where('companyId', $companyId)
             ->where('createdBy', $employeeId)
             ->where('createdType', 'Sales Executive')
-            ->orderBy('accountName')
+            ->where('status', 1)
             ->where('delete', false)
+            ->orderBy('accountName')
             ->get(['id', 'accountName','mobileNo', 'currentBalance', 'currentDrOrCr']);
 
         return response()->json($rows);
@@ -530,8 +532,9 @@ class UseraccountController extends Controller
 
         $rows = Useraccount::whereIn('groupId', [30, 34])
             ->where('companyId', $companyId)
-            ->orderBy('accountName')
+            ->where('status', 1)
             ->where('delete', false)
+            ->orderBy('accountName')
             ->get(['id', 'accountName', 'currentBalance', 'currentDrOrCr']);
 
         return response()->json($rows);

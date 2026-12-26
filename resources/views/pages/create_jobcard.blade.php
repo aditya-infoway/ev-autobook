@@ -35,6 +35,36 @@
 
     #customerResults { max-height: 300px; overflow-y: auto; }
 
+    /* ── Documents / check point images ── */
+    .file-list { display: flex; flex-wrap: wrap; gap: 10px; }
+    .file-card { position: relative; display: flex; flex-direction: column; width: 96px; flex: 0 0 96px; text-align: center; }
+    .file-card .file-preview {
+        width: 96px; height: 78px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc;
+        display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .file-card .file-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .file-card .file-preview i { font-size: 32px; color: #dc2626; }
+    .file-card .file-name { font-size: 11px; color: #64748b; line-height: 1.2; margin: 4px 0; }
+    .file-card .file-actions { display: flex; gap: 6px; margin-top: auto; }
+    .file-card .file-actions a {
+        flex: 1; padding: 3px 0; border-radius: 6px; background: #eef2ff; color: #003399; font-size: 15px;
+    }
+    .file-card .file-actions a:hover { background: #dbe6ff; }
+    .file-card .remove-new {
+        position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border: none; border-radius: 50%;
+        background: #dc2626; color: #fff; font-size: 12px; line-height: 1; padding: 0;
+    }
+    .cp-item { padding: 8px 0; border-bottom: 1px dashed #e2e8f0; }
+    .cp-item:last-child { border-bottom: 0; }
+
+    /* ── Party select + add button ── */
+    .party-field { display: flex; align-items: stretch; gap: 8px; }
+    .party-select { flex: 1 1 auto; min-width: 0; }
+    .party-add {
+        flex: 0 0 40px; width: 40px; min-height: 38px; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+
     select.jc-locked + .select2-container { cursor: not-allowed; }
     select.jc-locked + .select2-container .select2-selection { background: #e9ecef !important; pointer-events: none; }
 
@@ -54,6 +84,70 @@
 
     .select2-container { z-index: 1; }
     .modal .select2-container { z-index: 2000; }
+
+    /* ═══════════ TABLET + MOBILE (desktop par koi asar nahi) ═══════════ */
+    @media (max-width: 1199.98px) {
+        .main-wrapper.purchase-entry { width: 100%; max-width: 100%; min-width: 0; }
+        #jobcardForm .card, #jobcardForm .card-body { min-width: 0; max-width: 100%; }
+        #jobcardForm input[type="file"] { max-width: 100%; }
+        #customerResults .list-group-item, .jc-data { overflow-wrap: anywhere; }
+        .field-section-label { gap: 8px; }
+        .field-section-label > button { flex-shrink: 0; }
+
+        /* theme ki CSS row ko ek column bana deti hai, isliye wapas row */
+        #jobcardForm .row { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; }
+
+        /* fixed Back button steps ke upar aa jata tha */
+        #backBtn { position: static; flex-shrink: 0; }
+
+        /* Service table -> har service ek card */
+        .custom-table-container { max-height: none !important; overflow: visible !important; border: 0; }
+        #serviceDetailsTable, #serviceDetailsTable tbody, #serviceDetailsTable tr, #serviceDetailsTable td {
+            display: block; width: 100% !important; min-width: 0 !important;
+        }
+        #serviceDetailsTable { border: 0; }
+        #serviceDetailsTable thead { display: none; }
+        #serviceDetailsTable tr {
+            border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 12px; overflow: hidden;
+        }
+        #serviceDetailsTable td {
+            border: 0; border-bottom: 1px solid #eef2f7; padding: 10px 12px;
+            white-space: normal !important; text-align: left; overflow-wrap: anywhere;
+        }
+        #serviceDetailsTable td:last-child { border-bottom: 0; }
+        #serviceDetailsTable td[data-label]::before {
+            content: attr(data-label); display: block; margin-bottom: 4px;
+            font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .05em;
+        }
+        #serviceDetailsTable td.svc-action { display: flex; justify-content: flex-end; gap: 6px; background: #f8fafc; }
+    }
+
+    /* Tablet : Party card 2 x 2 */
+    @media (min-width: 768px) and (max-width: 1199.98px) {
+        .party-row > [class*="col-"] { flex: 0 0 auto; width: 50%; }
+    }
+
+    /* Mobile */
+    @media (max-width: 767.98px) {
+        #backBtn { padding: 6px 14px !important; }
+
+        .jc-steps { flex-wrap: nowrap; gap: 6px; }
+        .jc-step {
+            min-width: 0; flex-direction: column; justify-content: flex-start; gap: 4px;
+            padding: 8px 4px; font-size: 11.5px; line-height: 1.25; text-align: center;
+        }
+
+        #jobcardForm .card-body { padding: 14px 12px; }
+
+        .file-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
+        .file-card { width: auto; }
+        .file-card .file-preview { width: 100%; }
+        #gpImages { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px !important; }
+        .jc-thumb, .jc-thumb img { width: 100%; }
+
+        .jc-footer { gap: 8px; }
+        .jc-footer > button { flex: 1; justify-content: center; }
+    }
 </style>
 
 <div class="page-wrapper bg-light-blue">
@@ -150,22 +244,51 @@
                         <button type="button" class="btn btn-sm btn-outline-danger" id="clearCustomer">Remove</button>
                     </div>
                     <div class="row g-2" id="customerInfo"></div>
+
+                    <div id="customerDocsWrapper" class="hidden">
+                        <div class="field-section-label mt-4"><i class="ti ti-files me-1"></i>Images &amp; Documents</div>
+                        <div class="file-list" id="customerDocs"></div>
+                    </div>
                 </div>
             </div>
 
             <div class="card mb-3">
                 <div class="card-body">
                     <div class="field-section-label"><i class="ti ti-users me-1"></i>Party</div>
-                    <div class="row">
-                        <div class="col-lg-4 col-md-6">
-                            <label class="form-label fw-bold">Party Name</label>
-                            <div class="d-flex gap-2">
-                                <select class="form-select" name="useraccountId" id="useraccountId" style="width:100%">
-                                    <option value="">Select Party</option>
-                                </select>
-                                <button type="button" class="btn btn-outline-secondary flex-shrink-0" id="addPartyBtn"
-                                        data-bs-toggle="modal" data-bs-target="#create-account">+</button>
+                    <div class="row party-row">
+                        <div class="col-lg-5 col-md-6 mb-3">
+                            <label class="form-label fw-bold">Party Name <span class="text-danger">*</span></label>
+                            <div class="party-field">
+                                <div class="party-select">
+                                    <select class="form-select" name="useraccountId" id="useraccountId" style="width:100%">
+                                        <option value="">Select Party</option>
+                                    </select>
+                                </div>
+                                <button type="button" class="btn btn-primary party-add" id="addPartyBtn" title="Add Party"
+                                        data-bs-toggle="modal" data-bs-target="#create-account">
+                                    <i class="ti ti-plus"></i>
+                                </button>
                             </div>
+                        </div>
+                        <div class="col-lg-2 col-md-6 mb-3">
+                            <label class="form-label fw-bold" for="dmsNo">DMS No <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control dms-input" name="dmsNo" id="dmsNo" maxlength="100"
+                                   placeholder="Enter DMS No">
+                        </div>
+                        <div class="col-lg-2 col-md-6 mb-3">
+                            <label class="form-label fw-bold" for="dmsDate">DMS Date <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="text" class="form-control datepicker dms-input" name="dmsDate" id="dmsDate"
+                                       placeholder="Select Date">
+                                <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            <label class="form-label fw-bold" for="dmsProof">DMS Proof <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control dms-input" name="dmsProof" id="dmsProof"
+                                   accept=".jpg,.jpeg,.png,.webp,.pdf">
+                            <small class="text-muted">Max 5 MB</small>
+                            <div class="file-list mt-2" id="dmsPreview"></div>
                         </div>
                     </div>
                 </div>
@@ -183,11 +306,12 @@
                         </button>
                     </div>
 
-                    <div class="table-responsive custom-table-container" style="max-height:380px;">
+                    <div class="table-responsive custom-table-container" style="max-height:600px;">
                         <table class="table table-bordered align-middle mb-0 custom-table" id="serviceDetailsTable">
                             <thead class="custom-thead">
                                 <tr>
-                                    <th style="min-width:220px;">Customer Voice</th>
+                                    <th style="min-width:200px;">Customer Voice</th>
+                                    <th style="min-width:320px;">Check Point Type</th>
                                     <th style="min-width:200px;">Complaint</th>
                                     <th style="min-width:200px;">Solution</th>
                                     <th class="text-center" style="min-width:110px;">Action</th>
@@ -367,6 +491,23 @@ $(function () {
     let searchTimer = null;
     let searchSeq = 0;
     let customerSeq = 0;
+    let checkpoints = {};   // voiceId => [{key, type, images}]
+    let cpFiles = {};       // "voiceId|key" => [File] (job card me upload hone wali)
+
+    // image / pdf card : neeche view aur download icon
+    function fileCard(url, label) {
+        const isPdf = /\.pdf$/i.test(url);
+        return `<div class="file-card">
+                    <div class="file-preview">${isPdf
+                        ? '<i class="ti ti-file-type-pdf"></i>'
+                        : `<img src="${esc(url)}" alt="${esc(label)}">`}</div>
+                    <div class="file-name">${esc(label)}</div>
+                    <div class="file-actions">
+                        <a href="${esc(url)}" target="_blank" title="View"><i class="ti ti-eye"></i></a>
+                        <a href="${esc(url)}" download title="Download"><i class="ti ti-download"></i></a>
+                    </div>
+                </div>`;
+    }
 
     $('#gatepassId').select2({ width: '100%', placeholder: 'Select Gate Pass', allowClear: true });
     $('#useraccountId').select2({ width: '100%', placeholder: 'Select Party' });
@@ -396,6 +537,16 @@ $(function () {
         if (n === 2 && !$('#useraccountId').val()) {
             toastr.error('Please select a party.');
             return false;
+        }
+        if (n === 2) {
+            const required = [['#dmsNo', 'Please enter DMS No.'], ['#dmsDate', 'Please select DMS date.'], ['#dmsProof', 'Please upload DMS proof.']];
+            const missing = required.filter(([field]) => !$.trim($(field).val()));
+
+            missing.forEach(([field]) => $(field).addClass('is-invalid'));
+            if (missing.length) {
+                toastr.error(missing[0][1]);
+                return false;
+            }
         }
         return true;
     }
@@ -443,6 +594,49 @@ $(function () {
     getCustomerAccount();
 
     /* ═══════════════════════════════════════
+       DMS DETAILS
+    ═══════════════════════════════════════ */
+    let dmsUrl = null;
+
+    function clearDmsPreview() {
+        if (dmsUrl) URL.revokeObjectURL(dmsUrl);
+        dmsUrl = null;
+        $('#dmsPreview').empty();
+    }
+
+    $('.dms-input').on('input change dp.change', function () { $(this).removeClass('is-invalid'); });
+
+    $('#dmsProof').on('change', function () {
+        clearDmsPreview();
+        const file = this.files[0];
+        if (!file) return;
+
+        if (!/\.(jpe?g|png|webp|pdf)$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
+            toastr.error('DMS proof must be an image or PDF up to 5 MB.');
+            $(this).val('');
+            return;
+        }
+
+        dmsUrl = URL.createObjectURL(file);
+        $('#dmsPreview').html(`
+            <div class="file-card">
+                <div class="file-preview">${/\.pdf$/i.test(file.name)
+                    ? '<i class="ti ti-file-type-pdf"></i>'
+                    : `<img src="${dmsUrl}" alt="DMS Proof">`}</div>
+                <div class="file-name">DMS Proof</div>
+                <div class="file-actions">
+                    <a href="${dmsUrl}" target="_blank" title="View"><i class="ti ti-eye"></i></a>
+                </div>
+                <button type="button" class="remove-new" id="removeDmsProof" title="Remove">&times;</button>
+            </div>`);
+    });
+
+    $(document).on('click', '#removeDmsProof', function () {
+        $('#dmsProof').val('');
+        clearDmsPreview();
+    });
+
+    /* ═══════════════════════════════════════
        STEP 1 : GATE PASS
     ═══════════════════════════════════════ */
     function box(label, value, col) {
@@ -453,7 +647,8 @@ $(function () {
         customerSeq++;
         searchSeq++;
         $('#customerSource, #customerId, #customerSearch').val('');
-        $('#customerResults, #customerInfo').empty();
+        $('#customerResults, #customerInfo, #customerDocs').empty();
+        $('#customerDocsWrapper').addClass('hidden');
         $('#customerCard').addClass('hidden');
         if ($('#useraccountId').hasClass('jc-locked')) {
             lockParty(false);
@@ -469,7 +664,11 @@ $(function () {
         $('#gatePassData').addClass('hidden');
         $('#gpInfo, #gpChecklist, #gpVoices, #gpImages').empty();
         $('.vehicle-input').val('').prop('readonly', false);
+        $('.dms-input').val('').removeClass('is-invalid');
+        clearDmsPreview();
         services = [];
+        checkpoints = {};
+        cpFiles = {};
         renderServices();
     }
 
@@ -508,6 +707,7 @@ $(function () {
                     setParty(pendingPartyId);
                 }
 
+                checkpoints = res.checkpoints || {};
                 services = res.voices.map(function (v) {
                     return {
                         customervoiceId: v.customervoiceId, voiceText: v.voiceText,
@@ -583,6 +783,12 @@ $(function () {
                     .text(res.source === 'booking' ? 'Booking' : 'Customer Data')
                     .removeClass('bg-success bg-info')
                     .addClass(res.source === 'booking' ? 'bg-success' : 'bg-info');
+
+                const docs = res.documents || [];
+                $('#customerDocs').html(docs.length
+                    ? docs.map(d => fileCard(d.url, d.label)).join('')
+                    : '<span class="text-muted">No images / documents</span>');
+                $('#customerDocsWrapper').toggleClass('hidden', res.source !== 'booking');
                 $('#customerCard').removeClass('hidden');
 
                 if (res.party) {            // booking : party auto + readonly
@@ -608,7 +814,7 @@ $(function () {
         if (!services.length) {
             $tbody.html(`
                 <tr>
-                    <td colspan="4" class="text-center text-muted py-3">
+                    <td colspan="5" class="text-center text-muted py-3">
                         No service added. Use Add Service.
                     </td>
                 </tr>`);
@@ -617,10 +823,11 @@ $(function () {
                 const incomplete = (!s.customervoiceId || !s.complaintId || !s.solutionId);
                 $tbody.append(`
                     <tr class="${incomplete ? 'table-warning' : ''}">
-                        <td>${esc(s.voiceText)}</td>
-                        <td>${s.complaintText ? esc(s.complaintText) : '<span class="text-muted">—</span>'}</td>
-                        <td>${s.solutionText ? esc(s.solutionText) : '<span class="text-muted">—</span>'}</td>
-                        <td class="text-center">
+                        <td data-label="Customer Voice">${esc(s.voiceText)}</td>
+                        <td data-label="Check Point Type">${checkpointCell(s.customervoiceId, i)}</td>
+                        <td data-label="Complaint">${s.complaintText ? esc(s.complaintText) : '<span class="text-muted">—</span>'}</td>
+                        <td data-label="Solution">${s.solutionText ? esc(s.solutionText) : '<span class="text-muted">—</span>'}</td>
+                        <td class="text-center svc-action">
                             <button type="button" class="btn btn-sm btn-primary btn-edit-service" data-idx="${i}" title="Edit">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
@@ -635,6 +842,66 @@ $(function () {
 
         rebuildServiceHidden();
     }
+
+    // Ek voice ke check point sirf uski pehli row me dikhte hain
+    function checkpointCell(voiceId, rowIndex) {
+        if (!voiceId) return '<span class="text-muted">Select customer voice</span>';
+
+        const first = services.findIndex(s => String(s.customervoiceId) === String(voiceId));
+        if (first !== rowIndex) return '<span class="text-muted">Same as above</span>';
+
+        const list = checkpoints[voiceId] || [];
+        if (!list.length) return '<span class="text-muted">No check point type added</span>';
+
+        return list.map(function (cp) {
+            const id = `${voiceId}|${cp.key}`;
+            let body = '';
+
+            if (cp.images.length) {
+                // gate pass wali images : view / download
+                body = cp.images.map((url, n) => fileCard(url, 'Image ' + (n + 1))).join('');
+            } else {
+                body = (cpFiles[id] || []).map(function (f, n) {
+                    return `<div class="file-card">
+                                <div class="file-preview"><img src="${f.previewUrl}" alt=""></div>
+                                <div class="file-name">New</div>
+                                <button type="button" class="remove-new" data-id="${id}" data-n="${n}" title="Remove">&times;</button>
+                            </div>`;
+                }).join('');
+            }
+
+            return `<div class="cp-item">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <span class="fw-semibold">${esc(cp.type)}</span>
+                            ${cp.images.length ? '' : `
+                            <label class="btn btn-sm btn-outline-primary mb-0">
+                                <i class="ti ti-camera-plus me-1"></i>Upload
+                                <input type="file" class="d-none cp-file" data-id="${id}" multiple
+                                       accept=".jpg,.jpeg,.png,.webp">
+                            </label>`}
+                        </div>
+                        <div class="file-list">${body}</div>
+                    </div>`;
+        }).join('');
+    }
+
+    $(document).on('change', '.cp-file', function () {
+        const id = $(this).data('id');
+        const list = cpFiles[id] || (cpFiles[id] = []);
+
+        Array.from(this.files).forEach(function (file) {
+            if (!/\.(jpe?g|png|webp)$/i.test(file.name)) { toastr.error(file.name + ' is not a valid image'); return; }
+            if (file.size > 10 * 1024 * 1024) { toastr.error(file.name + ' is larger than 10 MB'); return; }
+            file.previewUrl = URL.createObjectURL(file);
+            list.push(file);
+        });
+        renderServices();
+    });
+
+    $(document).on('click', '.remove-new', function () {
+        cpFiles[$(this).data('id')].splice(Number($(this).data('n')), 1);
+        renderServices();
+    });
 
     function rebuildServiceHidden() {
         $('#jobcardForm input[name^="services["]').remove();
@@ -807,6 +1074,18 @@ $(function () {
         return true;
     }
 
+    function buildFormData(form) {
+        const fd = new FormData(form);
+        const used = services.map(s => String(s.customervoiceId));
+
+        $.each(cpFiles, function (id, files) {
+            const [voiceId, key] = id.split('|');
+            if (!used.includes(voiceId)) return;   // hata di gayi service ki images nahi bhejni
+            files.forEach(f => fd.append(`checkpointImages[${voiceId}][${key}][]`, f));
+        });
+        return fd;
+    }
+
     $('#jobcardForm').on('submit', function (e) {
         e.preventDefault();
 
@@ -819,7 +1098,7 @@ $(function () {
         $.ajax({
             url: "{{ route('job-card.store') }}",
             method: 'POST',
-            data: new FormData(this),
+            data: buildFormData(this),
             contentType: false,
             processData: false,
             success: function (res) {

@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\ImageUploader;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Models\Complaint;
 use App\Models\Country;
 use App\Models\Customervoice;
 use App\Models\Employee;
 use App\Models\Gatepass;
+use App\Models\Gatepasscheckpoint;
 use App\Models\Gatepassvoice;
 use App\Models\Jobcard;
 use App\Models\Jobcarddetails;
@@ -16,6 +19,7 @@ use App\Support\CustomerDataFields;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
 
 class JobCardController extends Controller
@@ -168,6 +172,7 @@ class JobCardController extends Controller
             'checklist'     => $checklist,
             'images'        => $images,
             'voices'        => $voices,
+            'checkpoints'   => $this->checkpointMap($gp->id, $companyId),
             'useraccountId' => $gp->useraccountId,
         ]);
     }
@@ -228,7 +233,155 @@ class JobCardController extends Controller
             'source'  => $source,
             'details' => $details,
             'party'   => $party,
+            'documents' => $source === 'booking' ? $this->bookingDocuments($id) : [],
         ]);
+    }
+
+    // Booking se jude saare images / documents
+    private function bookingDocuments(int $bookingId): array
+    {
+        $companyId = Session::get('companyId');
+
+        $row = DB::table('booking as b')
+            ->join('lead as l', 'l.id', '=', 'b.leadId')
+            ->leftJoin('useraccount as ua', 'ua.id', '=', 'l.useraccountId')
+            ->where('b.id', $bookingId)
+            ->where('b.delete', 0)
+            ->where('l.companyId', $companyId)
+            ->where('l.delete', 0)
+            ->select(
+                'b.*',
+                'ua.panImage', 'ua.aadharImage',
+                'l.rcBookImage as exRcBook', 'l.leftImage as exLeft', 'l.rightImage as exRight',
+                'l.topImage as exTop', 'l.bottomImage as exBottom', 'l.meterImage as exMeter'
+            )
+            ->first();
+
+        if (!$row) return [];
+
+        $labels = [
+            'panImage' => 'PAN Card', 'aadharImage' => 'Aadhar Card', 'doLetter' => 'DO Letter',
+
+            // Delivery challan
+            'chassisImage' => 'Chassis', 'batteryImage' => 'Battery', 'motorImage' => 'Motor',
+            'chargerImage' => 'Charger', 'keyImage' => 'Key', 'warrantyBookImage' => 'Warranty Book',
+            'odoMeterImage' => 'ODO Meter', 'vehicleLeftImage' => 'Vehicle Left',
+            'vehicleRightImage' => 'Vehicle Right', 'vehicleTopImage' => 'Vehicle Top',
+            'vehicleBottomImage' => 'Vehicle Bottom', 'vehicleDeliveryImage' => 'Vehicle Delivery',
+            'pmeImage' => 'PME',
+
+            // RTO documents
+            'dmsInvoiceFile' => 'DMS Invoice', 'insurancePDF' => 'Insurance', 'rcBook' => 'RC Book',
+            'extendedWarrantyBatteryImage' => 'Ext. Warranty Battery',
+            'extendedWarrantyCertificate' => 'Ext. Warranty Certificate',
+            'subsidyAcknowledge' => 'Subsidy Acknowledge',
+            'frontNumberPlateImage' => 'Front Number Plate', 'rearNumberPlateImage' => 'Rear Number Plate',
+
+            // Exchange vehicle
+            'exRcBook' => 'Exchange RC Book', 'exLeft' => 'Exchange Left', 'exRight' => 'Exchange Right',
+            'exTop' => 'Exchange Top', 'exBottom' => 'Exchange Bottom', 'exMeter' => 'Exchange Meter',
+        ];
+
+        $documents = [];
+        foreach ($labels as $field => $label) {
+            if (!empty($row->$field)) {
+                $documents[] = ['label' => $label, 'url' => asset($row->$field)];
+            }
+        }
+
+        $proofs = DB::table('payment')
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('managePayment', 'Lead')
+            ->where('leadId', $row->leadId)
+            ->where('paymentProof', '<>', '')
+            ->pluck('paymentProof');
+
+        foreach ($proofs as $i => $path) {
+            $documents[] = ['label' => 'Payment Proof ' . ($i + 1), 'url' => asset($path)];
+        }
+
+        return $documents;
+    }
+
+    // [voiceId => [ {key, type, images[]} ]] : gate pass me saved + master ke check point
+    private function checkpointMap(int $gatepassId, $companyId): array
+    {
+        $items = [];
+
+        foreach (Gatepasscheckpoint::where('gatepassId', $gatepassId)->orderBy('id')->get() as $row) {
+            $key = md5(trim($row->checkPointType));
+            $items[$row->customervoiceId][$key] = [
+                'key'    => $key,
+                'type'   => $row->checkPointType,
+                'images' => array_map(fn($p) => asset($p), $row->images ?? []),
+            ];
+        }
+
+        $masters = Customervoice::with('checkpoints')
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->get();
+
+        foreach ($masters as $master) {
+            foreach ($master->checkpoints as $cp) {
+                $key = md5(trim($cp->checkPointType));
+                if (!isset($items[$master->id][$key])) {
+                    $items[$master->id][$key] = ['key' => $key, 'type' => $cp->checkPointType, 'images' => []];
+                }
+            }
+        }
+
+        return array_map('array_values', $items);
+    }
+
+    // Job card se upload hui images usi gate pass ke check point me save hoti hain
+    private function saveCheckpointImages(Request $request, Gatepass $gatepass, array $voiceIds, array &$newFiles): void
+    {
+        foreach ($voiceIds as $voiceId) {
+            $uploads = (array) $request->file("checkpointImages.$voiceId", []);
+            if (!$uploads) continue;
+
+            $rows = Gatepasscheckpoint::where('gatepassId', $gatepass->id)
+                ->where('customervoiceId', $voiceId)
+                ->get()
+                ->keyBy(fn($r) => md5(trim($r->checkPointType)));
+
+            $master = Customervoice::with('checkpoints')
+                ->where('companyId', $gatepass->companyId)
+                ->find($voiceId);
+
+            $masterTypes = $master
+                ? $master->checkpoints->keyBy(fn($c) => md5(trim($c->checkPointType)))
+                : collect();
+
+            foreach ($uploads as $key => $files) {
+                $row  = $rows->get($key);
+                $type = $row->checkPointType ?? optional($masterTypes->get($key))->checkPointType;
+                if ($type === null) continue;   // galat / purana key
+
+                $images = $row->images ?? [];
+                foreach ((array) $files as $file) {
+                    if (!$file->isValid()) continue;
+
+                    $path       = ImageUploader::store($file, 'upload/gate_pass', 'checkpoint_' . uniqid());
+                    $images[]   = $path;
+                    $newFiles[] = public_path($path);
+                }
+
+                if ($row) {
+                    $row->update(['images' => $images]);
+                } else {
+                    Gatepasscheckpoint::create([
+                        'companyId'       => $gatepass->companyId,
+                        'gatepassId'      => $gatepass->id,
+                        'customervoiceId' => $voiceId,
+                        'checkPointType'  => $type,
+                        'images'          => $images,
+                    ]);
+                }
+            }
+        }
     }
 
     // booking ke lead wala useraccount
@@ -372,7 +525,20 @@ class JobCardController extends Controller
                 Rule::exists('complaint', 'id')->where(fn($q) => $q->where('companyId', $companyId)->where('delete', 0)),
             ],
             'services.*.solutionId'      => 'required|integer|exists:solution,id',
+
+            'dmsNo'    => 'required|string|max:100',
+            'dmsDate'  => 'required|date_format:d-m-Y',
+            'dmsProof' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+
+            'checkpointImages'       => 'nullable|array',
+            'checkpointImages.*.*.*' => 'image|mimes:jpg,jpeg,png,webp|max:10240',
         ], [
+            'dmsNo.required'                      => 'Please enter DMS No.',
+            'dmsDate.required'                    => 'Please select DMS date.',
+            'dmsDate.date_format'                 => 'DMS date must be in dd-mm-yyyy format.',
+            'dmsProof.required'                   => 'Please upload DMS proof.',
+            'dmsProof.mimes'                      => 'DMS proof must be an image (jpg, png, webp) or PDF.',
+            'dmsProof.max'                        => 'DMS proof must not be larger than 5 MB.',
             'gatepassId.required'                 => 'Please select a gate pass.',
             'gatepassId.unique'                   => 'Job card already created for this gate pass.',
             'useraccountId.required'              => 'Please select a party.',
@@ -382,6 +548,8 @@ class JobCardController extends Controller
             'services.*.complaintId.required'     => 'Complaint is required for each service row.',
             'services.*.solutionId.required'      => 'Solution is required for each service row.',
         ]);
+
+        $newFiles = [];
 
         DB::beginTransaction();
 
@@ -429,6 +597,12 @@ class JobCardController extends Controller
             }
             if ($missing) $gatepass->update($missing);
 
+            // DMS proof (image / pdf)
+            $proof     = $request->file('dmsProof');
+            $proofName = 'dms_' . uniqid('', true) . '.' . $proof->extension();
+            $proof->move(public_path('upload/jobcard'), $proofName);
+            $newFiles[] = public_path('upload/jobcard/' . $proofName);
+
             $jobcard = Jobcard::create([
                 'companyId'         => $companyId,
                 'companyyearId'     => $companyyearId,
@@ -453,6 +627,10 @@ class JobCardController extends Controller
                 'registrationNo'    => $gatepass->registrationNo,
                 'kms'               => $gatepass->kms,
 
+                'dmsNo'             => trim($request->dmsNo),
+                'dmsDate'           => Carbon::createFromFormat('d-m-Y', $request->dmsDate)->format('Y-m-d'),
+                'dmsProof'          => 'upload/jobcard/' . $proofName,
+
                 'createdBy'         => $companyId,
                 'createdType'       => 'Super Admin',
             ]);
@@ -467,6 +645,8 @@ class JobCardController extends Controller
                 ]);
             }
 
+            $this->saveCheckpointImages($request, $gatepass, $postedVoiceIds, $newFiles);
+
             DB::commit();
 
             return response()->json([
@@ -477,6 +657,7 @@ class JobCardController extends Controller
 
         } catch (\Throwable $e) {
             DB::rollBack();
+            File::delete($newFiles);
 
             return response()->json([
                 'status'  => false,

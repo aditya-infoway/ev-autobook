@@ -506,6 +506,7 @@ class UseraccountController extends Controller
             )
             ->where('companyId', $companyId)
             ->where('groupId', 1)
+            ->where('status', 1)
             ->where('delete', false);
 
         if ($type == 'Branch') {
@@ -534,6 +535,7 @@ class UseraccountController extends Controller
             )
             ->where('companyId', $companyId)
             ->where('groupId', 4)
+            ->where('status', 1)
             ->where('delete', false);
 
         if ($type == 'Branch') {
@@ -557,6 +559,7 @@ class UseraccountController extends Controller
             ->select('id', 'accountName','currentBalance','currentDrOrCr')
             ->where('companyId', $companyId)
             ->where('groupId', $groupId)
+            ->where('status', 1)
             ->where('delete', false)
             ->get();
 
@@ -571,8 +574,9 @@ class UseraccountController extends Controller
         $rows = Useraccount::whereIn('groupId', [31, 35])
             ->where('companyId', $companyId)
             ->where('branchId', $branchId)
-            ->orderBy('accountName')
+            ->where('status', 1)
             ->where('delete', false)
+            ->orderBy('accountName')
             ->get(['id', 'accountName','mobileNo']);
 
         return response()->json($rows);
@@ -584,8 +588,9 @@ class UseraccountController extends Controller
 
         $rows = Useraccount::whereIn('groupId', [30, 34])
             ->where('companyId', $companyId)
-            ->orderBy('accountName')
+            ->where('status', 1)
             ->where('delete', false)
+            ->orderBy('accountName')
             ->get(['id', 'accountName', 'currentBalance', 'currentDrOrCr']);
 
         return response()->json($rows);
@@ -599,6 +604,7 @@ class UseraccountController extends Controller
         $query = Useraccount::whereIn('groupId', [31, 35, 40, 41])
             ->where('companyId', $companyId)
             ->where('branchId', $branchId)
+            ->where('status', 1)
             ->where('delete', false);
 
         // B2C / B2B select hone par sirf usi type ke customer
@@ -618,6 +624,7 @@ class UseraccountController extends Controller
         $branchId  = Session::get('branchId');
 
         $query = Useraccount::where('companyId', $companyId)
+            ->where('status', 1)
             ->where('delete', false);
 
         // Stock Transfer me saare branches ka data aayega, baaki me sirf current branch ka

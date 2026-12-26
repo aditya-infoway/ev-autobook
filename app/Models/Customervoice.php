@@ -20,4 +20,9 @@ class Customervoice extends Model
         'status' => 'integer',
         'delete' => 'boolean',
     ];
+
+    public function checkpoints()
+    {
+        return $this->hasMany(CustomervoiceCheckpoint::class, 'customerVoiceId')->orderBy('id');
+    }
 }

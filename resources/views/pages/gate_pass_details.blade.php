@@ -54,15 +54,30 @@
 .out-no  { background:#fdecea; color:#dc2626; padding:3px 14px; border-radius:20px; font-size:12px; font-weight:700; }
 
 /* Voice */
-.voice-item {
-    display:flex; gap:12px; align-items:flex-start; padding:10px 14px;
-    background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:10px;
-}
+.voice-table { width:100%; margin:0; font-size:13.5px; }
+.voice-table th { background:#f8fafc; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; }
+.voice-table td { vertical-align:top; }
 .voice-no {
     background:var(--brand); color:#fff; border-radius:50%; width:24px; height:24px;
-    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0;
+    display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;
 }
-.voice-item .voice-status { margin-left:auto; flex-shrink:0; }
+.cp-row { padding:8px 0; border-bottom:1px dashed #e2e8f0; }
+.cp-row:first-child { padding-top:0; }
+.cp-row:last-child { border-bottom:0; padding-bottom:0; }
+.cp-title { font-weight:600; color:#1e293b; }
+.cp-images { display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; }
+.cp-image { display:flex; flex-direction:column; gap:6px; width:96px; flex:0 0 96px; }
+.cp-image img {
+    display:block; width:96px; height:84px; object-fit:cover;
+    border-radius:8px; border:2px solid #e2e8f0; cursor:pointer;
+}
+.cp-image img:hover { border-color:var(--brand); }
+.cp-image a {
+    display:flex; align-items:center; justify-content:center; gap:4px; width:100%;
+    padding:5px 0; border-radius:6px; background:#eef2ff; color:#003399;
+    font-size:11px; font-weight:600; line-height:1.2; white-space:nowrap; text-decoration:none;
+}
+.cp-image a:hover { background:#dbe6ff; color:#003399; }
 
 /* Gallery */
 .img-gallery { display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:14px; }
@@ -254,24 +269,71 @@
                 <h5>Customer Voice</h5>
             </div>
             <div class="gpd-card-body">
-                @forelse($voices as $i => $v)
-                    <div class="voice-item">
-                        <div class="voice-no">{{ $i + 1 }}</div>
-                        <div>{{ $v->voiceText }}</div>
+                @php $voiceList = $voices->where('delete', 0)->values(); @endphp
 
-                        @if($isOut && !empty($v->outStatus))
-                            <div class="voice-status">
-                                <span class="{{ $v->outStatus === 'Yes' ? 'out-yes' : 'out-no' }}">
-                                    {{ $v->outStatus }}
-                                </span>
-                            </div>
-                        @endif
-                    </div>
-                @empty
+                @if($voiceList->isEmpty())
                     <div class="text-center text-muted py-3">
                         <i class="ti ti-inbox me-1"></i> No customer voice found
                     </div>
-                @endforelse
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-bordered voice-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:60px;" class="text-center">#</th>
+                                    <th style="width:28%; min-width:180px;">Customer Voice</th>
+                                    <th style="min-width:260px;">Check Point Type / Images</th>
+                                    @if($isOut)
+                                        <th style="width:90px;" class="text-center">Status</th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($voiceList as $v)
+                                    <tr>
+                                        <td class="text-center"><span class="voice-no">{{ $loop->iteration }}</span></td>
+                                        <td>{{ $v->voiceText }}</td>
+                                        <td>
+                                            @forelse($voiceCheckpoints->get($v->customervoiceId, collect()) as $cp)
+                                                <div class="cp-row">
+                                                    <div class="cp-title">{{ $cp->checkPointType }}</div>
+
+                                                    @if(!empty($cp->images))
+                                                        <div class="cp-images">
+                                                            @foreach($cp->images as $img)
+                                                                <div class="cp-image">
+                                                                    <img src="{{ asset($img) }}" alt="{{ $cp->checkPointType }}" loading="lazy"
+                                                                         data-caption="{{ $cp->checkPointType }}"
+                                                                         onclick="openLightbox(this.src, this.dataset.caption)">
+                                                                    <a href="{{ asset($img) }}" download>
+                                                                        <i class="ti ti-download"></i> Download
+                                                                    </a>
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
+                                                    @else
+                                                        <small class="text-muted">No image</small>
+                                                    @endif
+                                                </div>
+                                            @empty
+                                                <span class="text-muted">—</span>
+                                            @endforelse
+                                        </td>
+                                        @if($isOut)
+                                            <td class="text-center">
+                                                @if(!empty($v->outStatus))
+                                                    <span class="{{ $v->outStatus === 'Yes' ? 'out-yes' : 'out-no' }}">{{ $v->outStatus }}</span>
+                                                @else
+                                                    —
+                                                @endif
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
             </div>
         </div>
 

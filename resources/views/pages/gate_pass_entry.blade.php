@@ -91,8 +91,16 @@ $chkVal = fn($k) => ($preset['checklist'][$k] ?? 'Yes');
     .yn-radio-group .form-check-input.no-radio:checked  { background-color: #dc2626; border-color: #dc2626; }
 
     /* ── Customer Voice ── */
-    .voice-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .voice-row .btn-remove-voice { flex-shrink: 0; }
+    .voice-table td, .voice-table th { vertical-align: top; }
+    .cp-item { padding: 8px 0; border-bottom: 1px dashed #e2e8f0; }
+    .cp-item:last-child { border-bottom: 0; }
+    .cp-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .cp-thumb { position: relative; width: 70px; height: 70px; }
+    .cp-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
+    .cp-thumb button {
+        position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border: none; border-radius: 50%;
+        background: #dc2626; color: #fff; font-size: 12px; line-height: 1; padding: 0;
+    }
     .btn-add-voice {
         background: #eef2ff; border: 1px dashed #003399; color: #003399; border-radius: 8px;
         padding: 6px 16px; font-size: 13px; font-weight: 600;
@@ -143,7 +151,7 @@ $chkVal = fn($k) => ($preset['checklist'][$k] ?? 'Yes');
         </a>
     </div>
 
-    <form id="gatepassForm" enctype="multipart/form-data" autocomplete="off">
+    <form id="gatepassForm" method="POST" enctype="multipart/form-data" autocomplete="off">
         @csrf
     
         @php $gpType = $isEdit ? ($gatepass->type ?: 'Custom') : 'Appointment'; @endphp
@@ -368,7 +376,18 @@ $chkVal = fn($k) => ($preset['checklist'][$k] ?? 'Yes');
         <div class="card mb-3">
             <div class="card-body">
                 <div class="field-section-label"><i class="ti ti-message-2 me-1"></i>Customer Voice</div>
-                <div id="voiceRowsWrapper"></div>
+                <div class="table-responsive">
+                    <table class="table table-bordered voice-table">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width:30%; min-width:220px;">Customer Voice</th>
+                                <th style="min-width:280px;">Check Point Type</th>
+                                <th style="width:70px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="voiceRowsWrapper"></tbody>
+                    </table>
+                </div>
 
                 <div id="customerVoiceError" class="text-danger" style="display:none; font-size:12px; margin-top:5px;">
                     Please select at least one customer voice.
@@ -694,17 +713,20 @@ $(function () {
         const idx = voiceCounter;
 
         const $row = $(`
-            <div class="voice-row" data-index="${idx}">
-                <div style="flex:1; min-width:0;">
+            <tr class="voice-row" data-index="${idx}">
+                <td>
                     <select class="form-select customer-voice-input" name="customerVoices[${idx}]" style="width:100%;">
                         <option value="">Select Customer Voice</option>
                         ${voiceOptionsHtml}
                     </select>
-                </div>
-                <button type="button" class="btn btn-sm btn-danger btn-remove-voice" data-index="${idx}">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
-            </div>
+                </td>
+                <td class="checkpoint-cell"><span class="text-muted">Select customer voice</span></td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-danger btn-remove-voice" data-index="${idx}">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
         `);
 
         $('#voiceRowsWrapper').append($row);
@@ -713,6 +735,102 @@ $(function () {
 
         toggleFirstVoiceRemove();
     }
+
+    /* ── Check Point Type + multiple images (optional) ── */
+    const voiceCheckpoints = @json($voiceCheckpoints);
+
+    function thumb(url) {
+        const $t = $('<div class="cp-thumb"><a target="_blank"><img alt=""></a><button type="button" title="Remove">&times;</button></div>');
+        $t.find('img').attr('src', url);
+        $t.find('a').attr('href', url);
+        return $t;
+    }
+
+    function renderCheckpoints($row, voiceId) {
+        const $cell = $row.find('.checkpoint-cell').empty();
+
+        if (!voiceId) {
+            $cell.html('<span class="text-muted">Select customer voice</span>');
+            return;
+        }
+
+        // Edit: saved check points pehle, phir master ke naye
+        const saved = (preset && preset.checkpoints && preset.checkpoints[voiceId]) || [];
+        const list = saved.slice();
+        (voiceCheckpoints[voiceId] || []).forEach(function (m) {
+            if (!list.some(c => c.key === m.key)) list.push(m);
+        });
+
+        if (!list.length) {
+            $cell.html('<span class="text-muted">No check point type added</span>');
+            return;
+        }
+
+        list.forEach(function (cp) {
+            const $item = $(`
+                <div class="cp-item">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="fw-semibold cp-name"></span>
+                        <label class="btn btn-sm btn-outline-primary mb-0">
+                            <i class="ti ti-camera-plus me-1"></i>Upload Images
+                            <input type="file" class="d-none cp-file" accept=".jpg,.jpeg,.png,.webp" multiple
+                                   name="checkpointImages[${voiceId}][${cp.key}][]">
+                        </label>
+                    </div>
+                    <div class="cp-previews"></div>
+                </div>`);
+
+            $item.find('.cp-name').text(cp.type);
+
+            (cp.images || []).forEach(function (img) {
+                const $t = thumb(img.url).addClass('cp-old');
+                $('<input type="hidden">')
+                    .attr('name', `keepImages[${voiceId}][${cp.key}][]`)
+                    .val(img.path)
+                    .appendTo($t);
+                $item.find('.cp-previews').append($t);
+            });
+
+            $cell.append($item);
+        });
+    }
+
+    // input.files ko selected list ke saath sync karo
+    function syncFiles(input, files) {
+        const dt = new DataTransfer();
+        files.forEach(f => dt.items.add(f));
+        input.files = dt.files;
+        $(input).data('files', files);
+    }
+
+    // Baar baar choose karne par images judti jaati hain
+    $(document).on('change', '.cp-file', function () {
+        const input = this;
+        const files = ($(input).data('files') || []).slice();
+        const $previews = $(input).closest('.cp-item').find('.cp-previews');
+
+        Array.from(input.files).forEach(function (file) {
+            if (file.size > 10 * 1024 * 1024) {
+                toastr.error(file.name + ' is larger than 10 MB');
+                return;
+            }
+            files.push(file);
+            thumb(URL.createObjectURL(file)).data('file', file).appendTo($previews);
+        });
+
+        syncFiles(input, files);
+    });
+
+    $(document).on('click', '.cp-thumb button', function () {
+        const $t = $(this).closest('.cp-thumb');
+        const file = $t.data('file');
+
+        if (file) {
+            const input = $t.closest('.cp-item').find('.cp-file')[0];
+            syncFiles(input, ($(input).data('files') || []).filter(f => f !== file));
+        }
+        $t.remove();   // purani image ka hidden input bhi hat jata hai
+    });
 
     function showVoiceError(msg) {
         $('#customerVoiceError').text(msg).show();
@@ -735,6 +853,8 @@ $(function () {
     }
 
     $(document).on('change', '.customer-voice-input', function () {
+        renderCheckpoints($(this).closest('.voice-row'), $(this).val());
+
         if (($(this).val() || '') !== '') {
             $('#customerVoiceError').hide();
             $('#voiceRowsWrapper').removeClass('customer-voice-error');
@@ -802,8 +922,17 @@ $(function () {
     /* ═══════════════════════════════════════
        VALIDATION + SUBMIT
     ═══════════════════════════════════════ */
+    // JS me koi error aaye to bhi page reload / URL me data na jaye
+    $('#gatepassForm').on('submit', function (e) { e.preventDefault(); });
+
+    // Name me [ ] hone par $('#...') selector crash karta hai, isliye getElementById
+    function errorBox(id) {
+        return $(document.getElementById('add-' + id + '-error'));
+    }
+
     $('#gatepassForm').validate({
-        ignore: [],
+        // Customer voice ka validation alag se hota hai, check point images optional hain
+        ignore: '.cp-file, .customer-voice-input, [name^="keepImages"]',
         rules: {
             gatePassNo:   { required: true },
             gatePassDate: { required: true },
@@ -857,7 +986,7 @@ $(function () {
         errorElement: 'span',
         errorPlacement: function (error, element) {
             const id = element.attr('id') || element.attr('name');
-            const target = $(`#add-${id}-error`);
+            const target = errorBox(id);
 
             if (target.length) {
                 target.removeClass('d-none').addClass('show').html(error.text());
@@ -882,7 +1011,7 @@ $(function () {
             else $el.removeClass('is-valid');
 
             const id = el.id || el.name;
-            $(`#add-${id}-error`).addClass('d-none').removeClass('show').text('');
+            errorBox(id).addClass('d-none').removeClass('show').text('');
 
             if (el.type === 'file') {
                 $el.closest('.img-upload-item').removeClass('has-error');
@@ -928,6 +1057,11 @@ $(function () {
                         const errs = xhr.responseJSON.errors;
 
                         Object.keys(errs).forEach(function (field) {
+                            if (field.startsWith('checkpointImages')) {
+                                toastr.error(errs[field][0]);
+                                return;
+                            }
+
                             const el = $(`[name="${field}"]`);
                             if (!el.length) return;
 

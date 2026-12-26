@@ -1061,3 +1061,12 @@ ALTER TABLE `employeeregister`
 
     employeesalaryrecords table create
 ========================================================================================================================================================
+=======================================================================================================================================================
+
+26-12-2026
+customervoice_checkpoint table create
+
+gatepasscheckpoint table create
+
+ALTER TABLE `jobcard` ADD `dmsNo` VARCHAR(100) NULL DEFAULT NULL AFTER `kms`, ADD `dmsDate` DATE NULL DEFAULT NULL AFTER `dmsNo`, ADD `dmsProof` TEXT NULL DEFAULT NULL AFTER `dmsDate`;
+

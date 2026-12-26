@@ -15,7 +15,7 @@ class Jobcard extends Model
     protected $fillable = [
         'companyId','companyyearId','branchId','type','gatepassId','jobCardNo','jobCardDate','jobCardTime','leadId','useraccountId',
         'modelsId','variantId','colourId','invoiceNo','invoiceDate','chassisNo','batteryNo','motorNo','chargerNo',
-        'keyNo','registrationNo','kms','status','closedOn','closedBy','closedType',
+        'keyNo','registrationNo','kms','dmsNo','dmsDate','dmsProof','status','closedOn','closedBy','closedType',
         'jcInvoiceNo','jcInvoiceDate','jcInvoiceTerms','jcInvoiceDueDate','jcInvoiceNarration','jcSameState',
         'jcPartAmount','jcLabourAmount','jcTaxableValue','jcCgstAmount','jcSgstAmount','jcIgstAmount',
         'jcGstAmount','jcActualTotal','jcRoundAmount','jcGrandTotal','jcInvoicedOn','jcInvoicedBy','jcInvoicedType',

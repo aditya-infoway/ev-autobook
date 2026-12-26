@@ -19,7 +19,7 @@ class CustomerVoiceController extends Controller
 {
     public function index()
     {
-        return view('pages.customer_voice ');
+        return view('pages.customer_voice');
     }
 
     public function getData(Request $request)
@@ -57,7 +57,7 @@ class CustomerVoiceController extends Controller
         // ordering (simple)
         $orderIndex = $request->input('order.0.column', null);
         $orderDir = $request->input('order.0.dir', 'desc') === 'asc' ? 'asc' : 'desc';
-        $columnsMap = [0=>'cv.id', 1=>'cv.customerVoice', 2=>'cv.created', 3=>'cv.status'];
+        $columnsMap = [0=>'cv.id', 2=>'cv.customerVoice', 3=>'cv.status'];
         $orderBy = $columnsMap[$orderIndex] ?? 'cv.id';
 
         $rows = $base->orderBy($orderBy, $orderDir)
@@ -86,11 +86,13 @@ class CustomerVoiceController extends Controller
         ]);
     }
 
-    // store new labour code
+    // store new customer voice
     public function store(Request $request)
     {
         $companyId = Session::get('companyId');
         if (!$companyId) return response()->json(['error' => 'Unauthenticated'], 401);
+
+        $this->validateData($request);
 
         $data = $request->only([
             'customerVoice'
@@ -99,12 +101,15 @@ class CustomerVoiceController extends Controller
         $data['companyId'] = $companyId;
         $data['status'] = $request->has('status') ? (int)$request->status : 1;
 
-        Customervoice::create($data);
+        DB::transaction(function () use ($data, $request) {
+            $customervoice = Customervoice::create($data);
+            $this->saveCheckpoints($customervoice, $request->input('checkpoints', []));
+        });
 
         return response()->json(['success' => 'Customer voice added successfully.']);
     }
 
-    // get single labour code for edit
+    // get single customer voice (edit + view)
     public function edit($encryptedId)
     {
         try {
@@ -114,7 +119,7 @@ class CustomerVoiceController extends Controller
         }
 
         $companyId = Session::get('companyId');
-        $customervoice = Customervoice::where('id', $id)->where('companyId', $companyId)->where('delete', false)->first();
+        $customervoice = Customervoice::with('checkpoints')->where('id', $id)->where('companyId', $companyId)->where('delete', false)->first();
         if (!$customervoice) return response()->json(['error' => 'Not found'], 404);
 
         return response()->json([
@@ -136,13 +141,21 @@ class CustomerVoiceController extends Controller
         $customervoice = Customervoice::where('id', $id)->where('companyId', $companyId)->where('delete', false)->first();
         if (!$customervoice) return response()->json(['error' => 'Not found'], 404);
 
+        $this->validateData($request);
+
         $data = $request->only([
             'customerVoice'
         ]);
 
-        $customervoice->fill($data);
-        $customervoice->status = $request->has('status') ? (int)$request->status : $customervoice->status;
-        $customervoice->save();
+        DB::transaction(function () use ($customervoice, $data, $request) {
+            $customervoice->fill($data);
+            $customervoice->status = $request->has('status') ? (int)$request->status : $customervoice->status;
+            $customervoice->save();
+
+            // purane checkpoint hata ke naye save
+            $customervoice->checkpoints()->delete();
+            $this->saveCheckpoints($customervoice, $request->input('checkpoints', []));
+        });
 
         return response()->json(['success' => 'Customer voice updated successfully.']);
     }
@@ -164,5 +177,28 @@ class CustomerVoiceController extends Controller
         $customervoice->save();
 
         return response()->json(['success' => 'Customer voice deleted successfully.']);
+    }
+
+    private function validateData(Request $request)
+    {
+        $request->validate([
+            'customerVoice' => 'required|string|max:255',
+            'checkpoints'   => 'required|array',
+            'checkpoints.0' => 'required|string|max:255',
+            'checkpoints.*' => 'nullable|string|max:255',
+        ], [
+            'checkpoints.required'   => 'Please enter check point type',
+            'checkpoints.0.required' => 'Please enter check point type',
+        ]);
+    }
+
+    private function saveCheckpoints(Customervoice $customervoice, $checkpoints)
+    {
+        foreach ((array) $checkpoints as $type) {
+            $type = trim((string) $type);
+            if ($type === '') continue; // khali row skip
+
+            $customervoice->checkpoints()->create(['checkPointType' => $type]);
+        }
     }
 }

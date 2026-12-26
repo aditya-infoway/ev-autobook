@@ -9,6 +9,7 @@ use App\Models\Country;
 use App\Models\Customervoice;
 use App\Models\Employee;
 use App\Models\Gatepass;
+use App\Models\Gatepasscheckpoint;
 use App\Models\Gatepassvoice;
 use App\Models\ModelItem;
 use App\Models\UserCompany;
@@ -62,15 +63,18 @@ class GatepassController extends Controller
                         ->where('roleId', 16)
                         ->get();
 
-        $customerVoiceList = Customervoice::where('companyId', $companyId)
+        $customerVoiceList = Customervoice::with('checkpoints')
+            ->where('companyId', $companyId)
             ->where('delete', 0)
             ->where('status', 1)
             ->orderBy('customerVoice')
             ->get();
 
+        $voiceCheckpoints = $this->voiceCheckpointMap($customerVoiceList);
+
         $gatePassNo = $this->generateGatePassNo($companyId);
  
-        return view('pages.gate_pass_entry', compact('gatePassNo','modelList','countries','usercompany','workshopManagerList','customerVoiceList'));
+        return view('pages.gate_pass_entry', compact('gatePassNo','modelList','countries','usercompany','workshopManagerList','customerVoiceList','voiceCheckpoints'));
     }
 
     public function getData(Request $request)
@@ -297,7 +301,7 @@ class GatepassController extends Controller
             'kmReadingImage'      => 'required_with:kms|nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
         ];
  
-        $rules = array_merge($rules, $this->appointmentRules());
+        $rules = array_merge($rules, $this->appointmentRules(), $this->checkpointRules());
 
         $request->validate($rules, [
             'gatePassDate.required'  => 'Please select gate pass date.',
@@ -423,7 +427,8 @@ class GatepassController extends Controller
                 ->values();
 
             if ($voiceIds->isNotEmpty()) {
-                $masterVoices = Customervoice::where('companyId', $companyId)
+                $masterVoices = Customervoice::with('checkpoints')
+                    ->where('companyId', $companyId)
                     ->where('delete', 0)
                     ->whereIn('id', $voiceIds)
                     ->get()
@@ -440,6 +445,9 @@ class GatepassController extends Controller
                         'voiceText'       => $master->customerVoice,
                     ]);
                 }
+
+                // Check point type + images
+                $this->saveVoiceCheckpoints($request, $gatepass, $masterVoices, $voiceIds, collect(), $savedFiles);
             }
             DB::commit();
  
@@ -463,6 +471,79 @@ class GatepassController extends Controller
                 'message' => 'Something went wrong: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    private function checkpointRules(): array
+    {
+        return [
+            'checkpointImages'       => 'nullable|array',
+            'checkpointImages.*.*.*' => 'image|mimes:jpg,jpeg,png,webp|max:10240',
+            'keepImages'             => 'nullable|array',
+        ];
+    }
+
+    // [voiceId => [ {key, type}, ... ]]
+    private function voiceCheckpointMap($voices): array
+    {
+        $map = [];
+        foreach ($voices as $voice) {
+            $map[$voice->id] = $voice->checkpoints->map(fn($c) => [
+                'key'  => md5(trim($c->checkPointType)),
+                'type' => $c->checkPointType,
+            ])->values()->all();
+        }
+        return $map;
+    }
+
+    // Har voice ke check point save karta hai, aur rakhi gayi purani images return karta hai
+    private function saveVoiceCheckpoints(Request $request, Gatepass $gatepass, $masterVoices, $voiceIds, $savedRows, array &$newFiles): array
+    {
+        $kept = [];
+
+        foreach ($voiceIds as $voiceId) {
+            $master = $masterVoices->get($voiceId);
+            if (!$master) continue;
+
+            $items = [];
+
+            // Is gate pass me pehle se saved
+            foreach ($savedRows->where('customervoiceId', $voiceId) as $row) {
+                $items[md5(trim($row->checkPointType))] = ['type' => $row->checkPointType, 'images' => $row->images ?? []];
+            }
+
+            // Master me jo naye hain
+            foreach ($master->checkpoints as $cp) {
+                $key = md5(trim($cp->checkPointType));
+                if (!isset($items[$key])) $items[$key] = ['type' => $cp->checkPointType, 'images' => []];
+            }
+
+            foreach ($items as $key => $item) {
+                // sirf wahi purani image jo DB me thi aur form se wapas aayi
+                $images = array_values(array_intersect(
+                    $item['images'],
+                    (array) $request->input("keepImages.$voiceId.$key", [])
+                ));
+                $kept = array_merge($kept, $images);
+
+                foreach ((array) $request->file("checkpointImages.$voiceId.$key", []) as $file) {
+                    if (!$file->isValid()) continue;
+
+                    $path       = ImageUploader::store($file, 'upload/gate_pass', 'checkpoint_' . uniqid());
+                    $images[]   = $path;
+                    $newFiles[] = public_path($path);
+                }
+
+                Gatepasscheckpoint::create([
+                    'companyId'       => $gatepass->companyId,
+                    'gatepassId'      => $gatepass->id,
+                    'customervoiceId' => $voiceId,
+                    'checkPointType'  => $item['type'],
+                    'images'          => $images,
+                ]);
+            }
+        }
+
+        return $kept;
     }
 
     private array $checklistKeys = [
@@ -555,8 +636,31 @@ class GatepassController extends Controller
         $workshopManagerList = Employee::where('delete', 0)
             ->where('companyId', $companyId)->where('roleId', 16)->get();
 
-        $customerVoiceList = Customervoice::where('companyId', $companyId)
-            ->where('delete', 0)->where('status', 1)->orderBy('customerVoice')->get();
+        $savedVoiceIds = Gatepassvoice::where('gatepassId', $gatepass->id)
+            ->where('delete', 0)->pluck('customervoiceId');
+
+        // Active voices + is gate pass me pehle se saved voices (inactive ho to bhi)
+        $customerVoiceList = Customervoice::with('checkpoints')
+            ->where('companyId', $companyId)
+            ->where(function ($q) use ($savedVoiceIds) {
+                $q->where(function ($a) {
+                    $a->where('delete', 0)->where('status', 1);
+                })->orWhereIn('id', $savedVoiceIds);
+            })
+            ->orderBy('customerVoice')->get();
+
+        $voiceCheckpoints = $this->voiceCheckpointMap($customerVoiceList);
+
+        // Saved check points + images
+        $savedCheckpoints = [];
+        foreach (Gatepasscheckpoint::where('gatepassId', $gatepass->id)->orderBy('id')->get() as $row) {
+            $savedCheckpoints[$row->customervoiceId][] = [
+                'key'    => md5(trim($row->checkPointType)),
+                'type'   => $row->checkPointType,
+                'images' => collect($row->images ?? [])
+                                ->map(fn($p) => ['path' => $p, 'url' => asset($p)])->values(),
+            ];
+        }
 
         $gatePassNo = $gatepass->gatePassNo;
 
@@ -587,15 +691,15 @@ class GatepassController extends Controller
             'customColourName'  => $gatepass->customColourName,
             'images'            => $images,
             'checklist'         => $checklist,
-            'voiceIds'          => Gatepassvoice::where('gatepassId', $gatepass->id)
-                                        ->where('delete', 0)->pluck('customervoiceId')->values(),
+            'voiceIds'          => $savedVoiceIds->values(),
+            'checkpoints'       => $savedCheckpoints,
         ];
 
         $encId = $id;
 
         return view('pages.gate_pass_entry', compact(
             'gatePassNo','modelList','countries','usercompany','workshopManagerList',
-            'customerVoiceList','gatepass','gpDate','gpTime','preset','encId'
+            'customerVoiceList','voiceCheckpoints','gatepass','gpDate','gpTime','preset','encId'
         ));
     }
 
@@ -623,7 +727,7 @@ class GatepassController extends Controller
             return response()->json(['status' => false, 'message' => 'Only pending gate pass can be edited.'], 422);
         }
 
-        $request->validate(array_merge($this->validationRules($gatepass), $this->appointmentRules()), [
+        $request->validate(array_merge($this->validationRules($gatepass), $this->appointmentRules(), $this->checkpointRules()), [
             'gatePassDate.required' => 'Please select gate pass date.',
         ]);
 
@@ -708,15 +812,26 @@ class GatepassController extends Controller
                 'workshopManager'=> $request->workshopManager ?: null,
             ], $checklistData, $newPaths, $this->appointmentFields($request)));
 
+            // Purane check points (images) delete karne se pehle yaad rakho
+            $savedRows     = Gatepasscheckpoint::where('gatepassId', $gatepass->id)->get();
+            $savedVoiceIds = Gatepassvoice::where('gatepassId', $gatepass->id)->pluck('customervoiceId');
+
             // Customer voices: purani hata ke nayi bana do (Out abhi hua nahi, to outStatus nahi hai)
             Gatepassvoice::where('gatepassId', $gatepass->id)->delete();
 
             $voiceIds = collect($request->customerVoices ?? [])
                 ->filter()->map(fn($v) => (int) $v)->unique()->values();
 
+            Gatepasscheckpoint::where('gatepassId', $gatepass->id)->delete();
+            $keptImages = [];
+
             if ($voiceIds->isNotEmpty()) {
-                $masterVoices = Customervoice::where('companyId', $companyId)
-                    ->where('delete', 0)->whereIn('id', $voiceIds)->get()->keyBy('id');
+                $masterVoices = Customervoice::with('checkpoints')
+                    ->where('companyId', $companyId)
+                    ->where(function ($q) use ($savedVoiceIds) {
+                        $q->where('delete', 0)->orWhereIn('id', $savedVoiceIds);
+                    })
+                    ->whereIn('id', $voiceIds)->get()->keyBy('id');
 
                 foreach ($voiceIds as $voiceId) {
                     $master = $masterVoices->get($voiceId);
@@ -729,6 +844,14 @@ class GatepassController extends Controller
                         'voiceText'       => $master->customerVoice,
                     ]);
                 }
+
+                $keptImages = $this->saveVoiceCheckpoints($request, $gatepass, $masterVoices, $voiceIds, $savedRows, $newFiles);
+            }
+
+            // Jo purani images hata di gayi, unki files commit ke baad delete hongi
+            $allOld = $savedRows->flatMap(fn($r) => $r->images ?? [])->all();
+            foreach (array_diff($allOld, $keptImages) as $path) {
+                $oldFiles[] = public_path($path);
             }
 
             DB::commit();
@@ -862,8 +985,11 @@ class GatepassController extends Controller
         // Customer voices
         $voices = Gatepassvoice::where('gatepassId', $decryptedId)->get();
 
+        $voiceCheckpoints = Gatepasscheckpoint::where('gatepassId', $decryptedId)
+            ->orderBy('id')->get()->groupBy('customervoiceId');
+
         $encId = $id;
-        return view('pages.gate_pass_details', compact('gatepass', 'voices', 'encId'));
+        return view('pages.gate_pass_details', compact('gatepass', 'voices', 'voiceCheckpoints', 'encId'));
     }
 
     private array $allowedImageFields = [
