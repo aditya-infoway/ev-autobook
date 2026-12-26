@@ -79,12 +79,20 @@ class EmployeeRegisterController extends Controller
 
         $count = EmployeeRegister::where('companyId', $companyId)
             ->whereBetween('created', [$year->startDate, $year->endDate])
-            ->count() + 1;
+            ->count();
 
-        $sequence = str_pad($count, 3, '0', STR_PAD_LEFT);
+        do {
+            $count++;
+            $sequence = str_pad($count, 3, '0', STR_PAD_LEFT);
+            $generatedId = $yearString . '/' . $sequence;
+
+            $exists = EmployeeRegister::where('companyId', $companyId)
+                ->where('employeeCode', $generatedId)
+                ->exists();
+        } while ($exists);
 
         return response()->json([
-            'generatedId' => $yearString . '/' . $sequence
+            'generatedId' => $generatedId
         ]);
     }
 
@@ -122,9 +130,19 @@ class EmployeeRegisterController extends Controller
             'accountNumber'      => 'required|string',
             'ifscCode'           => 'required|string',
             'bankBranchName'     => 'required|string',
-            // 'workingDays'        => 'required|array|min:1',
+            'basicSalary'        => 'nullable|numeric|min:0|max:99999999.99',
             'weeklyOff'          => 'required|string',
             'shiftId'            => 'required|integer',
+            'permanentAddress'   => 'required_if:isPermanentSame,0|nullable|string',
+            'permanentCountryId' => 'required_if:isPermanentSame,0|nullable|integer',
+            'permanentStateId'   => 'required_if:isPermanentSame,0|nullable|integer',
+            'permanentCityId'    => 'required_if:isPermanentSame,0|nullable|integer',
+            'permanentPincode'   => 'required_if:isPermanentSame,0|nullable|digits:6',
+            'employeePhoto'      => 'nullable|file|mimes:jpg,jpeg,png|max:2048',
+            'aadharCardFile'     => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'drivingLicenceFile' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'panCardFile'        => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'voterIdFile'        => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);
 
         // Verify that the selected shift is active and belongs to this company
@@ -140,23 +158,76 @@ class EmployeeRegisterController extends Controller
             ]);
         }
 
-        $data = $request->all();
+        // Build data explicitly from validated keys (no _token, no UploadedFile objects)
+        $data = $request->only([
+            'employeeId',
+            'employeeCode',
+            'employeeSource',
+            'firstName',
+            'lastName',
+            'middleName',
+            'dob',
+            'gender',
+            'maritalStatus',
+            'bloodGroup',
+            'personalMobile',
+            'personalEmail',
+            'nomineeName',
+            'nomineeMobile',
+            'nomineeEmail',
+            'nomineeAddress',
+            'aadharCardNo',
+            'drivingLicenceNo',
+            'panCardNo',
+            'voterIdNo',
+            'currentAddress',
+            'currentCountryId',
+            'currentStateId',
+            'currentCityId',
+            'currentPincode',
+            'permanentAddress',
+            'permanentCountryId',
+            'permanentStateId',
+            'permanentCityId',
+            'permanentPincode',
+            'joiningDate',
+            'employeeType',
+            'designation',
+            'branchLocation',
+            'employeeStatus',
+            'noticePeriod',
+            'assets',
+            'accountHolderName',
+            'bankName',
+            'accountNumber',
+            'ifscCode',
+            'bankBranchName',
+            'basicSalary',
+            'weeklyOff',
+        ]);
 
         $data['companyId'] = $companyId;
-        $data['shiftId'] = $shift->id;
+        $data['shiftId']   = $shift->id;
 
-        // $data['workingDays'] = implode(',', $request->workingDays);
+        // Normalize isPermanentSame + copy current → permanent when checked
+        $isPermanentSame = $request->boolean('isPermanentSame') ? 1 : 0;
+        $data['isPermanentSame'] = $isPermanentSame;
 
-        $data['dob'] = Carbon::createFromFormat('d-m-Y', $request->dob)
-            ->format('Y-m-d');
+        if ($isPermanentSame) {
+            $data['permanentAddress']   = $request->currentAddress;
+            $data['permanentCountryId'] = $request->currentCountryId;
+            $data['permanentStateId']   = $request->currentStateId;
+            $data['permanentCityId']    = $request->currentCityId;
+            $data['permanentPincode']   = $request->currentPincode;
+        }
 
-        $data['joiningDate'] = Carbon::createFromFormat('d-m-Y', $request->joiningDate)
-            ->format('Y-m-d');
+        $data['dob']         = Carbon::createFromFormat('d-m-Y', $request->dob)->format('Y-m-d');
+        $data['joiningDate'] = Carbon::createFromFormat('d-m-Y', $request->joiningDate)->format('Y-m-d');
 
         // Shift Master is the source of truth for working hours and shift name
-        $data['workingShift'] = $shift->shiftName;
+        $data['workingShift']     = $shift->shiftName;
         $data['workingHoursFrom'] = Carbon::parse($shift->shiftStartTime)->format('H:i:s');
-        $data['workingHoursTo'] = Carbon::parse($shift->shiftEndTime)->format('H:i:s');
+        $data['workingHoursTo']   = Carbon::parse($shift->shiftEndTime)->format('H:i:s');
 
         // File uploads
         $fileFields = [
@@ -170,34 +241,26 @@ class EmployeeRegisterController extends Controller
         foreach ($fileFields as $field => $prefix) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-
                 $filename = time() . '_' . $prefix . '_' . $file->getClientOriginalName();
-
                 $file->move(public_path('upload/employeeregister'), $filename);
-
                 $data[$field] = 'upload/employeeregister/' . $filename;
             }
         }
 
-        // Save or update
         $existing = EmployeeRegister::where('employeeId', $request->employeeId)
             ->where('employeeSource', $request->employeeSource)
             ->where('companyId', $companyId)
             ->first();
 
         if ($existing) {
-
             if (empty($data['employeeCode'])) {
                 $data['employeeCode'] = $existing->employeeCode;
             }
-
             $existing->update($data);
-
         } else {
-
-            $data['createdBy'] = Session::get('employeeId', 0);
+            $data['createdBy']   = Session::get('employeeId', 0);
             $data['createdType'] = 'Employee';
-
+            $data['delete']      = 0;
             EmployeeRegister::create($data);
         }
 
@@ -226,6 +289,7 @@ class EmployeeRegisterController extends Controller
 
         $base = DB::table('employeeregister as er')
             ->leftJoin('employee as e', 'e.id', '=', 'er.employeeId')
+            ->leftJoin('employeeinterview as ei', 'ei.id', '=', 'er.employeeId')
             ->where('er.companyId', $companyId)
             ->where('er.delete', 0);
 
@@ -238,7 +302,8 @@ class EmployeeRegisterController extends Controller
                     ->orWhere('er.designation', 'like', "%{$search}%")
                     ->orWhere('er.employeeType', 'like', "%{$search}%")
                     ->orWhere('e.departmentType', 'like', "%{$search}%")
-                    ->orWhere('e.name', 'like', "%{$search}%");
+                    ->orWhere('e.name', 'like', "%{$search}%")
+                    ->orWhere('ei.name', 'like', "%{$search}%");
             });
         }
 
@@ -269,6 +334,7 @@ class EmployeeRegisterController extends Controller
                 'er.created',
                 'e.departmentType',
                 'e.name as employeeName',
+                'ei.name as interviewName',
             ])
             ->orderBy('er.id', 'desc')
             ->offset($start)
@@ -277,18 +343,19 @@ class EmployeeRegisterController extends Controller
 
         $data = $rows->map(function ($r) {
             return [
-                'id'             => $r->id,
-                'employeeId'     => $r->employeeId,
-                'displayId'      => date('y', strtotime($r->created)) . '-' . date('y', strtotime($r->created . ' +1 year')) . '/' . str_pad($r->id, 3, '0', STR_PAD_LEFT),
-                'name'           => trim($r->firstName . ' ' . $r->lastName) ?: $r->employeeName,
-                'mobile'         => $r->personalMobile,
-                'email'          => $r->personalEmail,
-                'employeePhoto'  => $r->employeePhoto,
-                'department'     => $r->departmentType,
-                'designation'    => $r->designation,
-                'employeeType'   => $r->employeeType,
-                'joiningDate'    => $r->joiningDate ? date('d-m-Y', strtotime($r->joiningDate)) : '',
-                'status'         => $r->employeeStatus,
+                'id'            => $r->id,
+                'employeeId'    => $r->employeeId,
+                'displayId'     => $r->employeeCode
+                    ?: date('y', strtotime($r->created)) . '-' . date('y', strtotime($r->created . ' +1 year')) . '/' . str_pad($r->id, 3, '0', STR_PAD_LEFT),
+                'name'          => trim($r->firstName . ' ' . $r->lastName) ?: ($r->employeeName ?: $r->interviewName),
+                'mobile'        => $r->personalMobile,
+                'email'         => $r->personalEmail,
+                'employeePhoto' => $r->employeePhoto,
+                'department'    => $r->departmentType,
+                'designation'   => $r->designation,
+                'employeeType'  => $r->employeeType,
+                'joiningDate'   => $r->joiningDate ? date('d-m-Y', strtotime($r->joiningDate)) : '',
+                'status'        => $r->employeeStatus,
             ];
         });
 
@@ -307,10 +374,11 @@ class EmployeeRegisterController extends Controller
 
         $row = DB::table('employeeregister as er')
             ->leftJoin('employee as e', 'e.id', '=', 'er.employeeId')
+            ->leftJoin('employeeinterview as ei', 'ei.id', '=', 'er.employeeId')
             ->where('er.id', $id)
             ->where('er.companyId', $companyId)
             ->where('er.delete', 0)
-            ->select('er.*', 'e.departmentType', 'e.name as empName')
+            ->select('er.*', 'e.departmentType', 'e.name as empName', 'ei.name as interviewName')
             ->first();
 
         if (!$row) {

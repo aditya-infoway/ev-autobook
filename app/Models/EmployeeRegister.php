@@ -76,9 +76,9 @@ class EmployeeRegister extends Model
         'accountNumber',
         'ifscCode',
         'bankBranchName',
+        'basicSalary',
 
         // Work Information
-        'workingDays',
         'weeklyOff',
         'workingHoursFrom',
         'workingHoursTo',
@@ -88,5 +88,13 @@ class EmployeeRegister extends Model
         'createdBy',
         'createdType',
         'delete',
+    ];
+
+    protected $casts = [
+        'dob'              => 'date:Y-m-d',
+        'joiningDate'      => 'date:Y-m-d',
+        'isPermanentSame'  => 'boolean',
+        'delete'           => 'boolean',
+        'basicSalary'      => 'float',
     ];
 }

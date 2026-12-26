@@ -30,6 +30,8 @@ class EmployeeAttendanceController extends Controller
         $weeklyOff = DB::table('employeeregister')
             ->where('companyId', $companyId)
             ->where('employeeId', $employeeId)
+            ->where('employeeSource', 'employee')
+            ->where('delete', 0)
             ->orderByDesc('id')
             ->value('weeklyOff') ?: 'Sunday';
 

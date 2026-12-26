@@ -145,7 +145,7 @@
                     </div>
 
                     {{-- <form id="registerForm" enctype="multipart/form-data" autocomplete="off"> --}}
-                        <form id="registerForm" enctype="multipart/form-data" autocomplete="off" novalidate>
+                    <form id="registerForm" enctype="multipart/form-data" autocomplete="off" novalidate>
                         @csrf
                         <input type="hidden" name="employeeId" id="employeeId" value="">
                         <input type="hidden" name="employeeSource" id="employeeSource" value="">
@@ -195,7 +195,7 @@
                                     </div>
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Gender <span class="text-danger">*</span></label>
-                                        <select class="form-select select 2" name="gender" id="gender">
+                                        <select class="form-select select2" name="gender" id="gender">
                                             <option value="">Select gender</option>
                                             <option value="Male">Male</option>
                                             <option value="Female">Female</option>
@@ -206,7 +206,7 @@
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Marital Status <span
                                                 class="text-danger">*</span></label>
-                                        <select class="form-select select 2" name="maritalStatus" id="maritalStatus">
+                                        <select class="form-select select2" name="maritalStatus" id="maritalStatus">
                                             <option value="">Select status</option>
                                             <option value="Single">Single</option>
                                             <option value="Married">Married</option>
@@ -217,7 +217,7 @@
                                     </div>
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Blood Group</label>
-                                        <select class="form-select select 2" name="bloodGroup" id="bloodGroup">
+                                        <select class="form-select select2" name="bloodGroup" id="bloodGroup">
                                             <option value="">Select blood group</option>
                                             <option value="A+">A+</option>
                                             <option value="A-">A-</option>
@@ -625,7 +625,7 @@
                                     <!-- Weekly Off -->
                                     <div class="col-md-4 mb-3">
                                         <label class="form-label">Weekly Off <span class="text-danger">*</span></label>
-                                        <select class="form-select select 2" name="weeklyOff" id="weeklyOff">
+                                        <select class="form-select select2" name="weeklyOff" id="weeklyOff">
                                             <option value="">Select weekly off</option>
                                             <option value="Monday">Monday</option>
                                             <option value="Tuesday">Tuesday</option>
@@ -645,7 +645,7 @@
                                             Working Shift <span class="text-danger">*</span>
                                         </label>
 
-                                        <select class="form-select select 2" name="shiftId" id="shiftId">
+                                        <select class="form-select select2" name="shiftId" id="shiftId">
                                             <option value="">Select working shift</option>
 
                                             @foreach ($shifts as $shift)
@@ -690,6 +690,20 @@
                                                 <i class="ti ti-clock"></i>
                                             </span>
                                         </div>
+                                    </div>
+
+                                    <!-- Basic Salary -->
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">
+                                            Basic Salary <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control" name="basicSalary"
+                                                id="basicSalary" placeholder="Enter basic salary" step="0.01"
+                                                min="0">
+                                            <span class="input-group-text">₹</span>
+                                        </div>
+                                        <div id="basicSalary-error" class="invalid-feedback d-none"></div>
                                     </div>
 
                                     <!-- Shift Timing Information -->
@@ -805,10 +819,15 @@
 
             // Initialize Flatpickr for Step 4
             if (typeof flatpickr !== 'undefined') {
-                flatpickr("#joiningDate", {
-                    dateFormat: "d-m-Y",
-                    allowInput: true,
-                    clickOpens: true
+                ['#dob', '#joiningDate'].forEach(function(sel) {
+                    if ($(sel).length) {
+                        flatpickr(sel, {
+                            dateFormat: "d-m-Y",
+                            allowInput: true,
+                            clickOpens: true,
+                            maxDate: sel === '#dob' ? "today" : null
+                        });
+                    }
                 });
             }
 
@@ -819,7 +838,7 @@
             // 1. INITIALIZE SELECT2
             // ==========================================
             if ($.fn.select2) {
-                $('#selectEmployee').select2();
+                $('.select2').select2();
             }
 
             // ==========================================
@@ -975,23 +994,37 @@
             // 3. Same as Current Address Toggle
             $('#isPermanentSame').on('change', function() {
                 if ($(this).is(':checked')) {
-                    // Copy values from current to permanent
+                    // Mirror current → permanent in UI
                     $('#permanentAddress').val($('#currentAddress').val());
-                    $('#permanentCountryId').val($('#currentCountryId').val()).trigger('change');
-
-                    setTimeout(() => {
-                        $('#permanentStateId').val($('#currentStateId').val()).trigger('change');
-                        setTimeout(() => {
-                            $('#permanentCityId').val($('#currentCityId').val());
-                        }, 500);
-                    }, 500);
-
                     $('#permanentPincode').val($('#currentPincode').val());
 
-                    // Hide permanent fields
+                    const countryId = $('#currentCountryId').val();
+                    const stateId = $('#currentStateId').val();
+                    const cityId = $('#currentCityId').val();
+
+                    $('#permanentCountryId').val(countryId).trigger('change');
+
+                    if (countryId) {
+                        $.getJSON("{{ url('/api/states') }}/" + countryId, function(states) {
+                            let html = '<option value="">Select State</option>';
+                            states.forEach(s => html +=
+                                `<option value="${s.id}">${s.stateName}</option>`);
+                            $('#permanentStateId').html(html).val(stateId).trigger('change');
+
+                            if (stateId) {
+                                $.getJSON("{{ url('/api/cities') }}/" + stateId, function(cities) {
+                                    let cityHtml = '<option value="">Select City</option>';
+                                    cities.forEach(c => cityHtml +=
+                                        `<option value="${c.id}">${c.cityName}</option>`
+                                    );
+                                    $('#permanentCityId').html(cityHtml).val(cityId);
+                                });
+                            }
+                        });
+                    }
+
                     $('#permanentAddressFields').addClass('d-none');
                 } else {
-                    // Show permanent fields
                     $('#permanentAddressFields').removeClass('d-none');
                 }
             });
@@ -1316,30 +1349,36 @@
                 let isValid = true;
 
                 // Clear previous Step 5 errors
-                $('#step5 .is-invalid').removeClass('is-invalid');
-                $('#step5 .invalid-feedback').addClass('d-none').removeClass('d-block').html('');
+                $('#registerForm .is-invalid').removeClass('is-invalid');
+                $('#registerForm .invalid-feedback').addClass('d-none').removeClass('d-block').html('');
 
                 // Weekly Off validation
                 if (!$('#weeklyOff').val()) {
                     $('#weeklyOff').addClass('is-invalid');
-
                     $('#weeklyOff-error')
                         .removeClass('d-none')
                         .addClass('d-block')
                         .html('<span class="text-danger fs-12">Please select weekly off</span>');
-
                     isValid = false;
                 }
 
                 // Shift Master validation
                 if (!$('#shiftId').val()) {
                     $('#shiftId').addClass('is-invalid');
-
                     $('#shiftId-error')
                         .removeClass('d-none')
                         .addClass('d-block')
                         .html('<span class="text-danger fs-12">Please select a working shift</span>');
+                    isValid = false;
+                }
 
+                // Basic Salary validation  <-- ADDED HERE
+                if (!$('#basicSalary').val() || parseFloat($('#basicSalary').val()) <= 0) {
+                    $('#basicSalary').addClass('is-invalid');
+                    $('#basicSalary-error')
+                        .removeClass('d-none')
+                        .addClass('d-block')
+                        .html('<span class="text-danger fs-12">Please enter basic salary</span>');
                     isValid = false;
                 }
 
@@ -1370,12 +1409,29 @@
                         if (xhr.status === 422 && xhr.responseJSON?.errors) {
                             const errs = xhr.responseJSON.errors;
                             Object.keys(errs).forEach(k => {
-                                const field = k.replace(/\./g, '');
-                                $(`#${k.split('.')[0]}-error`).removeClass('d-none')
-                                    .addClass('d-block').html(
-                                        `<span class="text-danger fs-12">${errs[k][0]}</span>`
-                                    );
+                                const field = k.split('.')[0];
+                                const $field = $('#' + field);
+                                const $err = $('#' + field + '-error');
+
+                                if ($field.length) {
+                                    $field.addClass('is-invalid');
+                                }
+                                if ($err.length) {
+                                    $err.removeClass('d-none').addClass('d-block')
+                                        .html(
+                                            `<span class="text-danger fs-12">${errs[k][0]}</span>`
+                                        );
+                                }
                             });
+
+                            // Scroll to first invalid field
+                            const $first = $('.is-invalid').first();
+                            if ($first.length) {
+                                $first[0].scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'center'
+                                });
+                            }
                         } else {
                             window.toastr?.error('Error saving data') || alert(
                                 'Error saving data');
@@ -1504,7 +1560,8 @@
                     setVal('accountNumber', EDIT.accountNumber);
                     setVal('ifscCode', EDIT.ifscCode);
                     setVal('bankBranchName', EDIT.bankBranchName);
-                    setVal('weeklyOff', EDIT.weeklyOff);
+                    $('#weeklyOff').val(EDIT.weeklyOff).trigger('change');
+                    setVal('basicSalary', EDIT.basicSalary);
                     // Restore previously assigned Shift Master
                     if (EDIT.shiftId) {
                         $('#shiftId').val(EDIT.shiftId).trigger('change');
@@ -1528,6 +1585,12 @@
                     $('#employeeId').val(EDIT.employeeId);
                     $('#display_employeeId').val(EDIT.employeeCode || '');
                     $('#employeeCode').val(EDIT.employeeCode || '');
+
+                    // Reflect permanent-same state in edit mode
+                    if (EDIT.isPermanentSame == 1) {
+                        $('#isPermanentSame').prop('checked', true);
+                        $('#permanentAddressFields').addClass('d-none');
+                    }
                 });
             @endif
 

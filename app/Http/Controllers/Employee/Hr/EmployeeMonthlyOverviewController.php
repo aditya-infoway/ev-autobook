@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Employee\Hr;
 
+use App\Models\EmployeeSalaryRecord;
+use App\Services\SalaryCalculationService;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\Festival;
@@ -21,8 +23,9 @@ class EmployeeMonthlyOverviewController extends Controller
 
         abort_unless($companyId, 401);
 
-        // Active employees belonging to the logged-in company
-        $employees = Employee::where('companyId', $companyId)
+        // Get all active employees of the company
+        $employees = DB::table('employee')
+            ->where('companyId', $companyId)
             ->where('delete', 0)
             ->where('status', 1)
             ->orderBy('name')
@@ -88,6 +91,29 @@ class EmployeeMonthlyOverviewController extends Controller
             $endDate = today()->copy();
         }
 
+        // Calculate and save daily salary records
+        $salaryService = app(SalaryCalculationService::class);
+
+        $salaryService->calculateAndSaveEmployeeMonth(
+            $companyId,
+            $employeeId,
+            $month
+        );
+
+        // Fetch saved daily salary records
+        $salaryRecords = EmployeeSalaryRecord::where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
+            ->where('employeeSource', 'employee')
+            ->where('delete', 0)
+            ->whereBetween('date', [
+                $startDate->toDateString(),
+                $endDate->toDateString(),
+            ])
+            ->get()
+            ->keyBy(function ($record) {
+                return Carbon::parse($record->date)->toDateString();
+            });
+
         // Employee's registered Weekly Off
         $weeklyOff = DB::table('employeeregister')
             ->where('companyId', $companyId)
@@ -122,6 +148,45 @@ class EmployeeMonthlyOverviewController extends Controller
             $startDate->toDateString(),
             $endDate->toDateString()
         );
+
+        // Approved leave dates for selected employee
+        $approvedLeaveDates = [];
+
+        $approvedLeaves = DB::table('leaveapplication')
+            ->where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
+            ->where('delete', 0)
+            ->where('status', 'Approved')
+            ->whereDate('fromDate', '<=', $endDate->toDateString())
+            ->whereDate('toDate', '>=', $startDate->toDateString())
+            ->get(['fromDate', 'toDate']);
+
+        foreach ($approvedLeaves as $leave) {
+            $leaveStart = Carbon::parse($leave->fromDate)->startOfDay();
+            $leaveEnd = Carbon::parse($leave->toDate)->startOfDay();
+
+            if ($leaveStart->lt($startDate)) {
+                $leaveStart = $startDate->copy();
+            }
+
+            if ($leaveEnd->gt($endDate)) {
+                $leaveEnd = $endDate->copy();
+            }
+
+            for ($day = $leaveStart->copy(); $day->lte($leaveEnd); $day->addDay()) {
+                $dateKey = $day->toDateString();
+
+                if ($day->format('l') === $weeklyOff) {
+                    continue;
+                }
+
+                if (($festivalMap[$dateKey]['day_type'] ?? null) === 'full') {
+                    continue;
+                }
+
+                $approvedLeaveDates[$dateKey] = true;
+            }
+        }
 
         // Attendance records for selected employee
         $rows = DB::table('attendance as a')
@@ -281,9 +346,9 @@ class EmployeeMonthlyOverviewController extends Controller
                         ? max(
                             0,
                             now()->timestamp -
-                            Carbon::parse(
-                                "{$dateRaw} {$record->checkIn}"
-                            )->timestamp
+                                Carbon::parse(
+                                    "{$dateRaw} {$record->checkIn}"
+                                )->timestamp
                         )
                         : null,
 
@@ -314,9 +379,13 @@ class EmployeeMonthlyOverviewController extends Controller
                     'festivalPaid' => $festival['is_paid'] ?? null,
 
                     'festivalHalfDay' =>
-                        $festival && $festival['day_type'] === 'half',
+                    $festival && $festival['day_type'] === 'half',
 
                     'status' => $record->status ?: 'Present',
+                    'dailySalary' => (float) (
+                        $salaryRecords->get($dateRaw)?->earnedSalary ?? 0
+                    ),
+                    'leaveApproved' => isset($approvedLeaveDates[$dateRaw]),
                 ];
 
                 continue;
@@ -327,13 +396,10 @@ class EmployeeMonthlyOverviewController extends Controller
                 $status = $festival['is_paid']
                     ? 'Paid Holiday'
                     : 'Unpaid Holiday';
-
             } elseif ($date->format('l') === $weeklyOff) {
                 $status = 'Week Off';
-
-            } elseif ($date->isToday()) {
+            } elseif ($date->isToday() && !isset($approvedLeaveDates[$dateRaw])) {
                 $status = 'Not Checked In';
-
             } else {
                 $status = 'Absent';
             }
@@ -375,9 +441,10 @@ class EmployeeMonthlyOverviewController extends Controller
                 'festivalPaid' => $festival['is_paid'] ?? null,
 
                 'festivalHalfDay' =>
-                    $festival && $festival['day_type'] === 'half',
+                $festival && $festival['day_type'] === 'half',
 
                 'status' => $status,
+                'leaveApproved' => isset($approvedLeaveDates[$dateRaw]),
             ];
         }
 

@@ -1430,8 +1430,12 @@
 
                     // Festival Half Day
                     if (r.festivalHalfDay) {
-                        stats.festivalHalfDay += 0.5;
+                        stats.festivalHalfDay++;
                     }
+                    // it will show 0.5 instead of 1
+                    // if (r.festivalHalfDay) {
+                    //     stats.festivalHalfDay += 0.5;
+                    // } 
 
                     // Full-Day Festival
                     if (r.festivalDayType === 'full') {

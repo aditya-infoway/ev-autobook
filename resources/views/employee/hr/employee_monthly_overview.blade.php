@@ -308,6 +308,38 @@
             white-space: nowrap;
         }
 
+        .emo-calendar-salary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 5px;
+            margin-top: auto;
+            padding-top: 7px;
+            border-top: 1px dashed #cbd5e1;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .emo-calendar-salary strong {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f766e;
+            white-space: nowrap;
+        }
+
+        @media(max-width:767px) {
+            .emo-calendar-salary {
+                font-size: 7px;
+                padding-top: 3px;
+                gap: 1px;
+            }
+
+            .emo-calendar-salary strong {
+                font-size: 8px;
+            }
+        }
+
         .emo-calendar-number {
             font-size: 25px;
             line-height: 1;
@@ -335,7 +367,7 @@
         .emo-calendar-status {
             display: inline-block;
             width: fit-content;
-            max-width: 75%;
+            max-width: 100%;
             padding: 0;
             border-radius: 0;
             background: transparent;
@@ -343,7 +375,10 @@
             line-height: 1.4;
             font-weight: 700;
             text-transform: uppercase;
-            overflow-wrap: anywhere;
+            white-space: nowrap;
+            word-break: keep-all;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .emo-status-present {
@@ -853,29 +888,46 @@
                     $calendar.append(`
                     <div class="${cardClass}">
                         <div class="emo-calendar-date">
-                            ${item ? `
-                                                    <span class="emo-calendar-status emo-status-${item.festivalName ? 'holiday' : statusClass(item.status)}">
-                                                        ${escapeHtml(
-                                                            item.festivalName
-                                                                ? item.festivalName
-                                                                : ['present', 'checked in', 'checked out'].includes(String(item.status || '').toLowerCase())
-                                                                    ? (item.halfDay ? 'Half Day' : 'Full Day')
-                                                                    : (item.status || 'Unknown')
-                                                        )}
-                                                    </span>
-                                                ` : '<span></span>'}
+                           ${item ? `
+                                <div style="display:flex; flex-direction:column; align-items:flex-start;">
+                                    <span class="emo-calendar-status emo-status-${item.festivalName ? 'holiday' : statusClass(item.status)}">
+                                        ${escapeHtml(
+                                            item.festivalName
+                                                ? item.festivalName
+                                                : ['present', 'checked in', 'checked out'].includes(String(item.status || '').toLowerCase())
+                                                    ? (item.halfDay ? 'Half Day' : 'Full Day')
+                                                    : (item.status || 'Unknown')
+                                        )}
+                                    </span>
+
+                                    ${item.leaveApproved ? '<span style="color:#198754;font-size:15px;font-weight:600;margin-top:12px;">Leave Approved</span>' : ''}
+                                </div>
+                            ` : '<span></span>'}
 
                             <span class="emo-calendar-number">${day}</span>
                         </div>
 
                         ${item && !item.festivalName ? `
-                                                <div class="emo-calendar-details">
-                                                    <div class="emo-calendar-line">
-                                                        Work Hrs <strong>${escapeHtml(item.duration || '-')}</strong>
-                                                    </div>
-                                                    ${body.replace(/<span class="emo-calendar-status[^>]*>.*?<\/span>/s, '')}
-                                                </div>
-                                            ` : (!item ? body : '')}
+                            <div class="emo-calendar-details">
+                                <div class="emo-calendar-line">
+                                    Work Hrs <strong>${escapeHtml(item.duration || '-')}</strong>
+                                </div>
+                                ${body.replace(/<span class="emo-calendar-status[^>]*>.*?<\/span>/s, '')}
+                            </div>
+                        ` : (!item ? body : '')}
+
+                        ${item ? `
+                            <div class="emo-calendar-salary">
+                                <span>Salary</span>
+                                <strong>
+                                    ${new Intl.NumberFormat('en-IN', {
+                                        style: 'currency',
+                                        currency: 'INR',
+                                        maximumFractionDigits: 2
+                                    }).format(Number(item.dailySalary || 0))}
+                                </strong>
+                            </div>
+                        ` : ''}
                     </div>
                 `);
                 }
