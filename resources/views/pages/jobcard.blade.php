@@ -42,6 +42,7 @@
                                 <th>Job Card Date</th>
                                 <th>Job Card Time</th>
                                 <th>Gate Pass No</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -93,10 +94,16 @@
                     className: 'text-center action-table-data',
                     render: (data, type, row) => {
                         const enc = row.encrypted_id;
-                        const pdfUrl = "{{ route('job-card.pdf', ':id') }}";
-                        const url = pdfUrl.replace(':id', enc);
-                        return `<div class="edit-delete-action">
-                                    
+                        const viewUrl = "{{ route('job-card.view', ':id') }}".replace(':id', enc);
+                        const editUrl = "{{ route('job-card.edit', ':id') }}".replace(':id', enc);
+                        const pdfUrl  = "{{ route('job-card.pdf', ':id') }}".replace(':id', enc);
+
+                        return `<div class="edit-delete-action d-flex justify-content-center gap-1">
+                                    <a class="btn p-2" href="${viewUrl}" title="View"><i class="ti ti-eye"></i></a>
+                                    ${row.canEdit
+                                        ? `<a class="btn p-2" href="${editUrl}" title="Edit"><i class="ti ti-edit"></i></a>`
+                                        : ''}
+                                    <a class="btn p-2" href="${pdfUrl}" target="_blank" title="Print"><i class="ti ti-printer"></i></a>
                                 </div>`;
                     }
                 },
@@ -128,6 +135,13 @@
                     data: 'gatePassNo',
                     name: 'gatePassNo'
                 },
+                {
+                    data: 'status',
+                    orderable: false,
+                    render: (status) => status
+                        ? $('<span class="badge">').addClass(status === 'Closed' ? 'bg-success' : 'bg-warning text-dark').text(status)[0].outerHTML
+                        : ''
+                },
             ],
             order: [
                 [0, 'desc']
@@ -147,6 +161,10 @@
                 if (typeof feather !== 'undefined') feather.replace();
             }
         });
+
+        @if(session('error'))
+            toastr.error(@json(session('error')));
+        @endif
 
         // refresh
         $('#refreshBtn').on('click', function() {

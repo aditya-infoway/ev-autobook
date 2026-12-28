@@ -208,7 +208,9 @@ class CustomerDataController extends Controller
     {
         $keys = array_values(array_unique(array_merge(CustomerDataFields::keys(), self::SEARCH_COLUMNS)));
 
-        $imported = $this->baseQuery()->toBase()
+        $table = (new CustomerData)->getTable();
+
+        $imported = $this->onlyVisible($this->baseQuery(), $table)->toBase()
             ->select(array_merge(
                 ['id', DB::raw("'import' as rowSource")],
                 $keys,
@@ -392,6 +394,8 @@ class CustomerDataController extends Controller
                     ->where('cd.companyId', $companyId)
                     ->where('cd.companyyearId', $companyyearId)
                     ->where('cd.delete', 0);
+
+                $this->onlyVisible($q, 'cd');
             })
             ->select($select);
     }
@@ -467,5 +471,20 @@ class CustomerDataController extends Controller
             $name,
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
         );
+    }
+
+    /** Job card se bana customer tabhi dikhe jab us job card ka invoice ban chuka ho */
+    private function onlyVisible($query, string $table)
+    {
+        return $query->where(function ($q) use ($table) {
+            $q->whereNull("{$table}.jobcardId")
+            ->orWhereExists(function ($sub) use ($table) {
+                $sub->select(DB::raw(1))
+                    ->from('jobcard as vjc')
+                    ->whereColumn('vjc.id', "{$table}.jobcardId")
+                    ->where('vjc.delete', 0)
+                    ->whereNotNull('vjc.jcInvoiceNo');
+            });
+        });
     }
 }

@@ -846,6 +846,9 @@ Route::middleware([
                 Route::get('/job-card/{id}', [JobCardController::class, 'show'])->name('job-card.show');
                 Route::get('/job-card/pdf/{id}', [JobCardController::class, 'jobCardPDF'])->name('job-card.pdf');
                 Route::get('/get-job-card-details{id}', [JobCardController::class, 'getJobCardDetails'])->name('get-job-card-details');
+                Route::get('job-card/view/{id}',    [JobCardController::class, 'show'])->name('job-card.view');
+                Route::get('job-card/edit/{id}',    [JobCardController::class, 'edit'])->name('job-card.edit');
+                Route::post('job-card/update/{id}', [JobCardController::class, 'update'])->name('job-card.update');
 
                 Route::prefix('job-card-solution')->group(function () {
                     Route::get('/',                    [JobCardSolutionController::class, 'index'])->name('job-card-solution');

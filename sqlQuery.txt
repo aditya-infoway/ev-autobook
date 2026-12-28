@@ -1072,3 +1072,7 @@ ALTER TABLE `jobcard` ADD `dmsNo` VARCHAR(100) NULL DEFAULT NULL AFTER `kms`, AD
 
 =======================================================================================================================================================
 
+28-12-2026
+ALTER TABLE customerdata
+    ADD COLUMN jobcardId BIGINT UNSIGNED NULL;
+

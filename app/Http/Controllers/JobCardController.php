@@ -16,6 +16,7 @@ use App\Models\Jobcard;
 use App\Models\Jobcarddetails;
 use App\Models\UserCompany;
 use App\Support\CustomerDataFields;
+use App\Models\CustomerData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Crypt;
@@ -64,9 +65,165 @@ class JobCardController extends Controller
 
         $usercompany = UserCompany::where('companyId', $companyId)->first();
 
+        $customerGroups = CustomerDataFields::groups();
+
+        $edit = null;   // edit() isi page ko data ke saath kholta hai
+
         return view('pages.create_jobcard', compact(
-            'gatePassList', 'complaintList', 'customervoiceList', 'countries', 'usercompany'
+            'gatePassList', 'complaintList', 'customervoiceList', 'countries', 'usercompany', 'customerGroups', 'edit'
         ));
+    }
+
+    // ───────────────────────── EDIT PAGE ─────────────────────────
+    public function edit($encId)
+    {
+        $jobcard = $this->jobcardFromEncrypted($encId);
+
+        if ($reason = $this->lockReason($jobcard)) {
+            return redirect()->route('job-card')->with('error', $reason);
+        }
+
+        $gatepass = Gatepass::where('id', $jobcard->gatepassId)
+            ->where('companyId', $jobcard->companyId)
+            ->where('delete', 0)
+            ->first();
+
+        if (!$gatepass) {
+            return redirect()->route('job-card')->with('error', 'This job card has no gate pass, so it cannot be edited here.');
+        }
+
+        $party = DB::table('useraccount')->where('id', $jobcard->useraccountId)
+            ->first(['id', 'accountName', 'mobileNo']);
+
+        $customer = $this->jobcardCustomer($jobcard->id);
+        $newCustomer = [];
+
+        if ($customer) {
+            foreach (CustomerDataFields::all() as $key => [$label, $type]) {
+                $value = (string) $customer->getAttribute($key);
+                if ($type === 'date') $value = $this->viewDate($value);
+                $newCustomer[$key] = $value;
+            }
+        }
+
+        $edit = [
+            'id'            => $jobcard->id,
+            'jobCardNo'     => $jobcard->jobCardNo,
+            'gatepassId'    => $gatepass->id,
+            'useraccountId' => $jobcard->useraccountId,
+            'party'         => $party,
+            'dmsNo'         => $jobcard->dmsNo ?? '',
+            'dmsDate'       => $this->viewDate($jobcard->dmsDate),
+            'dmsProof'      => $jobcard->dmsProof ? asset($jobcard->dmsProof) : '',
+            'isNewCustomer' => (bool) $customer,
+            'newCustomer'   => $newCustomer,
+            'services'      => $this->editServices($jobcard),
+            'updateUrl'     => route('job-card.update', $encId),
+        ];
+
+        // create page ka hi data, sirf gate pass list me yahi gate pass
+        return $this->add()->with([
+            'edit'         => $edit,
+            'gatePassList' => collect([$gatepass]),
+        ]);
+    }
+
+    private function jobcardFromEncrypted($encId): Jobcard
+    {
+        try {
+            $id = (int) Crypt::decryptString($encId);
+        } catch (\Exception $e) {
+            abort(404);
+        }
+
+        return Jobcard::where('id', $id)
+            ->where('companyId', Session::get('companyId'))
+            ->where('delete', 0)
+            ->firstOrFail();
+    }
+
+    // null = edit ho sakta hai
+    private function lockReason($jobcard): ?string
+    {
+        if ($jobcard->status === 'Closed') return 'Closed job card cannot be edited.';
+        if (!empty($jobcard->jcInvoiceNo)) return 'Invoice is already generated, job card cannot be edited.';
+        if (session('companyYearStatus') == 1) return 'The current financial year is closed. Edit is not allowed.';
+        if ((int) $jobcard->companyyearId !== (int) Session::get('companyyearId')) {
+            return 'This job card belongs to another financial year.';
+        }
+
+        return null;
+    }
+
+    // is job card se bana New Customer (nahi to null)
+    private function jobcardCustomer(int $jobcardId): ?CustomerData
+    {
+        return CustomerData::where('jobcardId', $jobcardId)
+            ->where('companyId', Session::get('companyId'))
+            ->where('delete', 0)
+            ->first();
+    }
+
+    private function viewDate($value): string
+    {
+        $value = (string) $value;
+        if ($value === '' || str_starts_with($value, '0000')) return '';
+
+        return date('d-m-Y', strtotime($value));
+    }
+
+    // saved services + gate pass me baad me judi voices
+    private function editServices(Jobcard $jobcard): array
+    {
+        $gpVoices = Gatepassvoice::where('gatepassId', $jobcard->gatepassId)
+            ->where('delete', 0)
+            ->get(['customervoiceId', 'voiceText'])
+            ->filter(fn ($v) => $v->customervoiceId)
+            ->keyBy(fn ($v) => (int) $v->customervoiceId);
+
+        $rows = DB::table('jobcarddetails as jd')
+            ->leftJoin('customervoice as cv', 'jd.customervoiceId', '=', 'cv.id')
+            ->leftJoin('complaint as cmp',    'jd.complaintId',     '=', 'cmp.id')
+            ->leftJoin('solution as sol',     'jd.solutionId',      '=', 'sol.id')
+            ->where('jd.jobcardId', $jobcard->id)
+            ->where('jd.delete', 0)
+            ->orderBy('jd.id')
+            ->get(['jd.id', 'jd.customervoiceId', 'jd.complaintId', 'jd.solutionId',
+                   'cv.customerVoice', 'cmp.complaintName', 'sol.solutionName']);
+
+        $seen = [];
+        $services = [];
+
+        foreach ($rows as $r) {
+            $voiceId = (int) $r->customervoiceId;
+            // gate pass voice ki pehli row delete nahi hogi
+            $fromGatePass = $gpVoices->has($voiceId) && !isset($seen[$voiceId]);
+            $seen[$voiceId] = true;
+
+            $services[] = [
+                'id'              => $r->id,
+                'customervoiceId' => $voiceId,
+                'voiceText'       => $r->customerVoice ?? optional($gpVoices->get($voiceId))->voiceText ?? '',
+                'pickVoice'       => false,
+                'complaintId'     => $r->complaintId,
+                'complaintText'   => $r->complaintName ?? '',
+                'solutionId'      => $r->solutionId,
+                'solutionText'    => $r->solutionName ?? '',
+                'fromGatePass'    => $fromGatePass,
+            ];
+        }
+
+        foreach ($gpVoices as $voiceId => $voice) {
+            if (isset($seen[$voiceId])) continue;
+
+            $services[] = [
+                'id' => '', 'customervoiceId' => $voiceId, 'voiceText' => $voice->voiceText, 'pickVoice' => false,
+                'complaintId' => '', 'complaintText' => '', 'solutionId' => '', 'solutionText' => '',
+                'fromGatePass' => true,
+            ];
+        }
+
+        return $services;
     }
 
     // Gate pass me khali hon to Job Card se bhare ja sakte hain
@@ -98,7 +255,9 @@ class JobCardController extends Controller
             return response()->json(['status' => false, 'message' => 'Gate pass not found.'], 404);
         }
 
-        if (Jobcard::where('gatepassId', $gp->id)->where('delete', 0)->exists()) {
+        // edit / view me apna job card chalega
+        if (Jobcard::where('gatepassId', $gp->id)->where('delete', 0)
+                ->where('id', '!=', (int) $request->jobcardId)->exists()) {
             return response()->json(['status' => false, 'message' => 'Job card already created for this gate pass.'], 422);
         }
 
@@ -424,6 +583,9 @@ class JobCardController extends Controller
                 'ua.accountName',
                 'ua.mobileNo',
                 'ct.cityName',
+                'jc.status',
+                'jc.jcInvoiceNo',
+                'jc.companyyearId',
             ])
             ->where('jc.companyId', $companyId)
             ->where('jc.companyyearId', $companyyearId)
@@ -444,11 +606,16 @@ class JobCardController extends Controller
 
         $orderIndex = $request->input('order.0.column', null);
         $orderDir   = $request->input('order.0.dir', 'desc') === 'asc' ? 'asc' : 'desc';
+        // list page ke column number ke hisab se
         $columnsMap = [
             0 => 'jc.id',
-            1 => 'jc.jobCardNo',
-            2 => 'jc.jobCardDate',
-            3 => 'jc.jobCardTime',
+            2 => 'ua.accountName',
+            3 => 'ua.mobileNo',
+            4 => 'ct.cityName',
+            5 => 'jc.jobCardNo',
+            6 => 'jc.jobCardDate',
+            7 => 'jc.jobCardTime',
+            8 => 'gp.gatePassNo',
         ];
         $orderBy = $columnsMap[$orderIndex] ?? 'jc.id';
 
@@ -468,6 +635,8 @@ class JobCardController extends Controller
                 'jobCardNo'    => $r->jobCardNo,
                 'jobCardDate'  => $r->jobCardDate,
                 'jobCardTime'  => $r->jobCardTime,
+                'status'       => $r->status ?? '',
+                'canEdit'      => $this->lockReason($r) === null,
             ];
         });
 
@@ -479,16 +648,24 @@ class JobCardController extends Controller
         ]);
     }
 
-    // ───────────────────────── STORE ─────────────────────────
-    public function store(Request $request)
+    // ───────────────────── STORE / UPDATE ke common kaam ─────────────────────
+    private function validateJobcard(Request $request, $companyId, bool $isNewCustomer, ?Jobcard $jobcard = null): void
     {
-        $companyId     = session('companyId');
-        $companyyearId = session('companyyearId');
-
-        // booking wala customer chuna ho to party wahi rahegi (browser ki value par bharosa nahi)
-        if ($request->customerSource === 'booking') {
+        // booking wala customer chuna ho to party wahi rahegi
+        if (!$isNewCustomer && $request->customerSource === 'booking') {
             $party = $this->bookingParty((int) $request->customerId);
             if ($party) $request->merge(['useraccountId' => $party->id]);
+        }
+
+        if ($isNewCustomer) {
+            $this->validateNewCustomer($request);
+
+            // step 1 me number khali ho aur new customer form me bhara ho to wahi use karo
+            foreach (self::VEHICLE_FIELDS as $f) {
+                if (!$request->filled($f) && $request->filled("newCustomer.$f")) {
+                    $request->merge([$f => $request->input("newCustomer.$f")]);
+                }
+            }
         }
 
         // is gate pass ki voices master se delete ho chuki hon to bhi valid rahengi
@@ -497,6 +674,17 @@ class JobCardController extends Controller
             ->where('delete', 0)
             ->pluck('customervoiceId')
             ->all();
+
+        // edit me pehle se saved voice / complaint master se delete ho to bhi valid
+        $savedComplaintIds = [];
+        if ($jobcard) {
+            $saved = Jobcarddetails::where('jobcardId', $jobcard->id)->where('delete', 0)->get();
+            $gatePassVoiceIds  = array_merge($gatePassVoiceIds, $saved->pluck('customervoiceId')->all());
+            $savedComplaintIds = $saved->pluck('complaintId')->all();
+        }
+
+        $dmsRule   = $isNewCustomer ? 'nullable' : 'required';
+        $proofRule = $isNewCustomer || !empty($jobcard?->dmsProof) ? 'nullable' : 'required';
 
         $request->validate([
             'chassisNo' => 'nullable|string|max:100',
@@ -507,7 +695,7 @@ class JobCardController extends Controller
             'gatepassId' => [
                 'required', 'integer',
                 Rule::exists('gatepass', 'id')->where(fn($q) => $q->where('companyId', $companyId)->where('delete', 0)),
-                Rule::unique('jobcard', 'gatepassId')->where(fn($q) => $q->where('delete', 0)),
+                Rule::unique('jobcard', 'gatepassId')->ignore($jobcard?->id)->where(fn($q) => $q->where('delete', 0)),
             ],
             'useraccountId' => [
                 'required', 'integer',
@@ -515,6 +703,7 @@ class JobCardController extends Controller
             ],
 
             'services'                   => 'required|array|min:1',
+            'services.*.id'              => 'nullable|integer',
             'services.*.customervoiceId' => [
                 'required', 'integer',
                 Rule::exists('customervoice', 'id')->where(fn($q) => $q->where('companyId', $companyId)
@@ -522,13 +711,14 @@ class JobCardController extends Controller
             ],
             'services.*.complaintId'     => [
                 'required', 'integer',
-                Rule::exists('complaint', 'id')->where(fn($q) => $q->where('companyId', $companyId)->where('delete', 0)),
+                Rule::exists('complaint', 'id')->where(fn($q) => $q->where('companyId', $companyId)
+                    ->where(fn($w) => $w->where('delete', 0)->orWhereIn('id', $savedComplaintIds))),
             ],
             'services.*.solutionId'      => 'required|integer|exists:solution,id',
 
-            'dmsNo'    => 'required|string|max:100',
-            'dmsDate'  => 'required|date_format:d-m-Y',
-            'dmsProof' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+            'dmsNo'    => [$dmsRule, 'string', 'max:100'],
+            'dmsDate'  => [$dmsRule, 'date_format:d-m-Y'],
+            'dmsProof' => [$proofRule, 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
 
             'checkpointImages'       => 'nullable|array',
             'checkpointImages.*.*.*' => 'image|mimes:jpg,jpeg,png,webp|max:10240',
@@ -548,6 +738,17 @@ class JobCardController extends Controller
             'services.*.complaintId.required'     => 'Complaint is required for each service row.',
             'services.*.solutionId.required'      => 'Solution is required for each service row.',
         ]);
+    }
+
+    // ───────────────────────── STORE ─────────────────────────
+    public function store(Request $request)
+    {
+        $companyId     = session('companyId');
+        $companyyearId = session('companyyearId');
+
+        $isNewCustomer = $request->input('customerType') === 'new';
+
+        $this->validateJobcard($request, $companyId, $isNewCustomer);
 
         $newFiles = [];
 
@@ -567,6 +768,18 @@ class JobCardController extends Controller
                     'status'  => false,
                     'message' => 'Job card already created for this gate pass.',
                 ], 422);
+            }
+
+            if ($isNewCustomer) {
+                $chassis = trim((string) ($gatepass->chassisNo ?: $request->chassisNo));
+
+                if ($chassis !== '' && $this->chassisExists($chassis)) {
+                    DB::rollBack();
+                    return response()->json([
+                        'status'  => false,
+                        'message' => "Chassis No {$chassis} already exists. Please use Old Customer.",
+                    ], 422);
+                }
             }
 
             // Gate pass ki saari customer voices services me honi chahiye (hata nahi sakte)
@@ -597,11 +810,16 @@ class JobCardController extends Controller
             }
             if ($missing) $gatepass->update($missing);
 
-            // DMS proof (image / pdf)
-            $proof     = $request->file('dmsProof');
-            $proofName = 'dms_' . uniqid('', true) . '.' . $proof->extension();
-            $proof->move(public_path('upload/jobcard'), $proofName);
-            $newFiles[] = public_path('upload/jobcard/' . $proofName);
+            // DMS proof (image / pdf) - New Customer me optional
+            $proofPath = null;
+            if ($request->hasFile('dmsProof')) {
+                $proof     = $request->file('dmsProof');
+                $proofName = 'dms_' . uniqid('', true) . '.' . $proof->extension();
+                $proof->move(public_path('upload/jobcard'), $proofName);
+
+                $proofPath  = 'upload/jobcard/' . $proofName;
+                $newFiles[] = public_path($proofPath);
+            }
 
             $jobcard = Jobcard::create([
                 'companyId'         => $companyId,
@@ -627,9 +845,11 @@ class JobCardController extends Controller
                 'registrationNo'    => $gatepass->registrationNo,
                 'kms'               => $gatepass->kms,
 
-                'dmsNo'             => trim($request->dmsNo),
-                'dmsDate'           => Carbon::createFromFormat('d-m-Y', $request->dmsDate)->format('Y-m-d'),
-                'dmsProof'          => 'upload/jobcard/' . $proofName,
+                'dmsNo'             => $request->filled('dmsNo') ? trim($request->dmsNo) : null,
+                'dmsDate'           => $request->filled('dmsDate')
+                                        ? Carbon::createFromFormat('d-m-Y', $request->dmsDate)->format('Y-m-d')
+                                        : null,
+                'dmsProof'          => $proofPath,
 
                 'createdBy'         => $companyId,
                 'createdType'       => 'Super Admin',
@@ -643,6 +863,10 @@ class JobCardController extends Controller
                     'complaintId'     => (int) $service['complaintId'],
                     'solutionId'      => (int) $service['solutionId'],
                 ]);
+            }
+
+            if ($isNewCustomer) {
+                $this->saveNewCustomer($request, $gatepass, $jobcard->id, $companyyearId);
             }
 
             $this->saveCheckpointImages($request, $gatepass, $postedVoiceIds, $newFiles);
@@ -663,6 +887,150 @@ class JobCardController extends Controller
                 'status'  => false,
                 'message' => 'Something went wrong: ' . $e->getMessage(),
             ], 500);
+        }
+    }
+
+    // ───────────────────────── UPDATE ─────────────────────────
+    public function update(Request $request, $encId)
+    {
+        $companyId = Session::get('companyId');
+        $jobcard   = $this->jobcardFromEncrypted($encId);
+
+        if ($reason = $this->lockReason($jobcard)) {
+            return response()->json(['status' => false, 'message' => $reason], 422);
+        }
+
+        // gate pass aur customer type edit me badalte nahi
+        $isNewCustomer = (bool) $this->jobcardCustomer($jobcard->id);
+        $request->merge([
+            'gatepassId'   => $jobcard->gatepassId,
+            'customerType' => $isNewCustomer ? 'new' : 'old',
+        ]);
+
+        $this->validateJobcard($request, $companyId, $isNewCustomer, $jobcard);
+
+        $newFiles = [];
+        $oldProof = null;
+
+        DB::beginTransaction();
+
+        try {
+            // lock ke baad dobara check: beech me close ho sakta hai
+            $jobcard = Jobcard::where('id', $jobcard->id)->lockForUpdate()->first();
+
+            if ($reason = $this->lockReason($jobcard)) {
+                DB::rollBack();
+                return response()->json(['status' => false, 'message' => $reason], 422);
+            }
+
+            $gatepass = Gatepass::where('id', $jobcard->gatepassId)
+                ->where('companyId', $companyId)
+                ->where('delete', 0)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($isNewCustomer) {
+                $chassis = trim((string) ($gatepass->chassisNo ?: $request->chassisNo));
+
+                if ($chassis !== '' && strcasecmp($chassis, (string) $jobcard->chassisNo) !== 0
+                        && $this->chassisExists($chassis, $jobcard->id)) {
+                    DB::rollBack();
+                    return response()->json(['status' => false, 'message' => "Chassis No {$chassis} already exists."], 422);
+                }
+            }
+
+            $gpVoiceIds = Gatepassvoice::where('gatepassId', $gatepass->id)
+                ->where('delete', 0)
+                ->pluck('customervoiceId')
+                ->map(fn($v) => (int) $v)
+                ->filter()->unique()->values()->all();
+
+            $postedVoiceIds = collect($request->services)
+                ->pluck('customervoiceId')
+                ->map(fn($v) => (int) $v)
+                ->unique()->values()->all();
+
+            if (array_diff($gpVoiceIds, $postedVoiceIds)) {
+                DB::rollBack();
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'All gate pass customer voices must be included in services.',
+                ], 422);
+            }
+
+            $missing = [];
+            foreach (self::VEHICLE_FIELDS as $f) {
+                if (blank($gatepass->$f) && $request->filled($f)) $missing[$f] = trim($request->input($f));
+            }
+            if ($missing) $gatepass->update($missing);
+
+            $data = [
+                'useraccountId' => (int) $request->useraccountId,
+                'chassisNo'     => $gatepass->chassisNo,
+                'batteryNo'     => $gatepass->batteryNo,
+                'motorNo'       => $gatepass->motorNo,
+                'chargerNo'     => $gatepass->chargerNo,
+                'dmsNo'         => $request->filled('dmsNo') ? trim($request->dmsNo) : null,
+                'dmsDate'       => $request->filled('dmsDate')
+                                    ? Carbon::createFromFormat('d-m-Y', $request->dmsDate)->format('Y-m-d')
+                                    : null,
+            ];
+
+            // nayi DMS proof upload ki ho tabhi badlo
+            if ($request->hasFile('dmsProof')) {
+                $proof     = $request->file('dmsProof');
+                $proofName = 'dms_' . uniqid('', true) . '.' . $proof->extension();
+                $proof->move(public_path('upload/jobcard'), $proofName);
+
+                $data['dmsProof'] = 'upload/jobcard/' . $proofName;
+                $newFiles[]       = public_path($data['dmsProof']);
+                $oldProof         = $jobcard->dmsProof;
+            }
+
+            $jobcard->update($data);
+
+            // services : purani row update, nayi add, hatayi hui delete = 1
+            $existing = Jobcarddetails::where('jobcardId', $jobcard->id)->where('delete', 0)->pluck('id')->all();
+            $kept = [];
+
+            foreach ($request->services as $service) {
+                $row = [
+                    'customervoiceId' => (int) $service['customervoiceId'],
+                    'complaintId'     => (int) $service['complaintId'],
+                    'solutionId'      => (int) $service['solutionId'],
+                ];
+                $detailId = (int) ($service['id'] ?? 0);
+
+                if (in_array($detailId, $existing)) {
+                    Jobcarddetails::where('id', $detailId)->update($row);
+                    $kept[] = $detailId;
+                } else {
+                    Jobcarddetails::create($row + ['companyId' => $companyId, 'jobcardId' => $jobcard->id]);
+                }
+            }
+
+            if ($removed = array_diff($existing, $kept)) {
+                Jobcarddetails::whereIn('id', $removed)->update(['delete' => 1]);
+            }
+
+            if ($isNewCustomer) {
+                $this->saveNewCustomer($request, $gatepass, $jobcard->id, $jobcard->companyyearId);
+            }
+
+            $this->saveCheckpointImages($request, $gatepass, $postedVoiceIds, $newFiles);
+
+            DB::commit();
+
+            if ($oldProof) File::delete(public_path($oldProof));
+
+            return response()->json(['status' => true, 'success' => 'Job card updated successfully.']);
+
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            File::delete($newFiles);
+            report($e);
+
+            return response()->json(['status' => false, 'message' => 'Something went wrong: ' . $e->getMessage()], 500);
         }
     }
 
@@ -742,21 +1110,110 @@ class JobCardController extends Controller
             ->get();
     }
 
-    public function show(Request $request, $id)
+    private function validateNewCustomer(Request $request): void
     {
-        try {
-            $decryptedId = (int) Crypt::decryptString($id);
-        } catch (\Exception $e) {
-            abort(404);
+        $rules = [];
+        $names = [];
+
+        foreach (CustomerDataFields::all() as $key => [$label, $type]) {
+            $rule = [in_array($key, CustomerDataFields::REQUIRED) ? 'required' : 'nullable'];
+
+            if ($type === 'date')        $rule[] = 'date_format:d-m-Y';
+            elseif ($type === 'money')   $rule[] = 'numeric';
+            elseif ($type === 'mobile')  $rule[] = 'digits:10';
+            elseif ($type === 'yesno')   $rule[] = 'in:Yes,No';
+            elseif (str_starts_with($type, 'select:')) $rule[] = 'in:' . substr($type, 7);
+            else array_push($rule, 'string', $type === 'long' ? 'max:1000' : 'max:255');
+
+            $rules["newCustomer.$key"] = $rule;
+            $names["newCustomer.$key"] = $label;
         }
 
-        $jobcard = $this->findJobcard($decryptedId, Session::get('companyId'));
-        if (!$jobcard) abort(404);
+        $request->validate($rules, [], $names);
+    }
 
-        $services    = $this->jobcardServices($decryptedId);
-        $encryptedId = $id;
+    private function chassisExists(string $chassis, int $ignoreJobcardId = 0): bool
+    {
+        // list me dikhne wale (customer data + booking)
+        if (app(CustomerDataController::class)->combinedQuery()->where('chassisNo', $chassis)->exists()) {
+            return true;
+        }
 
-        return view('pages.jobcard_details', compact('jobcard', 'services', 'encryptedId'));
+        // abhi hidden (job card bana hai, invoice baaki)
+        return CustomerData::where('companyId', Session::get('companyId'))
+            ->where('companyyearId', Session::get('companyyearId'))
+            ->where('delete', 0)
+            ->where('chassisNo', $chassis)
+            ->where('jobcardId', '!=', $ignoreJobcardId)
+            ->whereIn('jobcardId', Jobcard::where('delete', 0)->select('id'))
+            ->exists();
+    }
+
+    private function saveNewCustomer(Request $request, Gatepass $gatepass, int $jobcardId, $companyyearId): void
+    {
+        $input = (array) $request->input('newCustomer', []);
+        $data  = [];
+
+        // sari field, khali = null (edit me value hata sakte hain)
+        foreach (CustomerDataFields::all() as $key => [$label, $type]) {
+            $value = $input[$key] ?? null;
+            if ($value === '') $value = null;
+            if ($type === 'date' && $value !== null) {
+                $value = Carbon::createFromFormat('d-m-Y', $value)->format('Y-m-d');
+            }
+            $data[$key] = $value;
+        }
+
+        // vehicle number job card / gate pass wale hi rahenge
+        foreach (self::VEHICLE_FIELDS as $f) {
+            if (filled($gatepass->$f)) $data[$f] = $gatepass->$f;
+        }
+
+        if ($existing = $this->jobcardCustomer($jobcardId)) {
+            CustomerData::where('id', $existing->id)->update($data);
+            return;
+        }
+
+        CustomerData::create(array_filter($data, fn ($v) => $v !== null) + [
+            'companyId'     => $gatepass->companyId,
+            'companyyearId' => $companyyearId,
+            'delete'        => 0,
+            'jobcardId'     => $jobcardId,
+        ]);
+    }
+
+    // ───────────────────────── VIEW PAGE ─────────────────────────
+    public function show($encId)
+    {
+        $record  = $this->jobcardFromEncrypted($encId);
+        $jobcard = $this->findJobcard($record->id, $record->companyId);
+
+        // gate pass ka data wahi jo create page par dikhta hai
+        $gatePass = $record->gatepassId
+            ? $this->gatePassDetails(new Request(['gatepassId' => $record->gatepassId, 'jobcardId' => $record->id]))->getData(true)
+            : [];
+        if (empty($gatePass['status'])) $gatePass = [];
+
+        $customerDetails = [];
+        if ($customer = $this->jobcardCustomer($record->id)) {
+            foreach (CustomerDataFields::all() as $key => [$label, $type]) {
+                $value = (string) $customer->getAttribute($key);
+                if ($type === 'date') $value = $this->viewDate($value);
+                if ($value !== '') $customerDetails[$label] = $value;
+            }
+        }
+
+        return view('pages.jobcard_view', [
+            'jobcard'         => $jobcard,
+            'record'          => $record,
+            'gatePass'        => $gatePass,
+            'services'        => $this->jobcardServices($record->id),
+            'voiceRows'       => $this->editServices($record),
+            'customerDetails' => $customerDetails,
+            'dmsDate'         => $this->viewDate($record->dmsDate),
+            'canEdit'         => $this->lockReason($record) === null,
+            'encryptedId'     => $encId,
+        ]);
     }
 
     public function jobCardPDF($encId)

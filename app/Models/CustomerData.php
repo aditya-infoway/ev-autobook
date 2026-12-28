@@ -20,7 +20,7 @@ class CustomerData extends Model
     public function getFillable()
     {
         return array_merge(
-            ['companyId', 'companyyearId', 'delete'],
+            ['companyId', 'companyyearId', 'delete','jobcardId'],
             CustomerDataFields::keys()
         );
     }

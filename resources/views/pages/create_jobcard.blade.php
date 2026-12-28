@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Create Job Card')
+@section('title', $edit ? 'Edit Job Card' : 'Create Job Card')
 
 @section('content')
 
@@ -154,7 +154,7 @@
 <div class="main-wrapper purchase-entry">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="section-title mb-0">Create Job Card</div>
+        <div class="section-title mb-0">{{ $edit ? 'Edit Job Card - ' . $edit['jobCardNo'] : 'Create Job Card' }}</div>
         <a href="{{ route('job-card') }}" id="backBtn" class="btn btn-primary px-4">
             <i class="ti ti-arrow-left"></i> Back
         </a>
@@ -179,14 +179,17 @@
                     <div class="row g-3">
                         <div class="col-lg-4 col-md-6">
                             <label class="form-label fw-bold">Gate Pass No</label>
-                            <select class="form-select" name="gatepassId" id="gatepassId" style="width:100%">
+                            <select class="form-select" name="gatepassId" id="gatepassId" style="width:100%" {{ $edit ? 'disabled' : '' }}>
                                 <option value=""></option>
                                 @foreach($gatePassList as $gp)
-                                    <option value="{{ $gp->id }}">
+                                    <option value="{{ $gp->id }}" {{ $edit ? 'selected' : '' }}>
                                         {{ $gp->gatePassNo }}{{ $gp->customerName ? ' — ' . $gp->customerName : '' }}
                                     </option>
                                 @endforeach
                             </select>
+                            @if($edit)
+                                <input type="hidden" name="gatepassId" value="{{ $edit['gatepassId'] }}">
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -230,25 +233,25 @@
         <div class="jc-pane hidden" data-step="2">
             <div class="card mb-3">
                 <div class="card-body">
-                    <div class="field-section-label"><i class="ti ti-search me-1"></i>Search Customer</div>
-                    <input type="text" class="form-control" id="customerSearch"
-                           placeholder="Customer Name, Mobile No, Chassis No, Battery No, Motor No, Charger No">
-                    <div class="list-group mt-2" id="customerResults"></div>
+                    <div class="d-flex gap-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="customerType" id="typeOld" value="old" checked {{ $edit ? 'disabled' : '' }}>
+                            <label class="form-check-label fw-bold" for="typeOld">Old Customer</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="customerType" id="typeNew" value="new" {{ $edit ? 'disabled' : '' }}>
+                            <label class="form-check-label fw-bold" for="typeNew">New Customer</label>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="card mb-3 hidden" id="customerCard">
+            <div class="card mb-3" id="oldCustomerBox">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center field-section-label">
-                        <span><i class="ti ti-user me-1"></i>Customer Details <span class="badge ms-2" id="customerBadge"></span></span>
-                        <button type="button" class="btn btn-sm btn-outline-danger" id="clearCustomer">Remove</button>
-                    </div>
-                    <div class="row g-2" id="customerInfo"></div>
-
-                    <div id="customerDocsWrapper" class="hidden">
-                        <div class="field-section-label mt-4"><i class="ti ti-files me-1"></i>Images &amp; Documents</div>
-                        <div class="file-list" id="customerDocs"></div>
-                    </div>
+                    <div class="field-section-label"><i class="ti ti-search me-1"></i>Search Customer</div>
+                    <input type="text" class="form-control" id="customerSearch"
+                        placeholder="Customer Name, Mobile No, Chassis No, Battery No, Motor No, Charger No">
+                    <div class="list-group mt-2" id="customerResults"></div>
                 </div>
             </div>
 
@@ -271,12 +274,18 @@
                             </div>
                         </div>
                         <div class="col-lg-2 col-md-6 mb-3">
-                            <label class="form-label fw-bold" for="dmsNo">DMS No <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold" for="dmsNo">DMS No
+                                <span class="text-danger dms-star">*</span>
+                                <small class="text-muted dms-optional hidden">(Optional)</small>
+                            </label>
                             <input type="text" class="form-control dms-input" name="dmsNo" id="dmsNo" maxlength="100"
                                    placeholder="Enter DMS No">
                         </div>
                         <div class="col-lg-2 col-md-6 mb-3">
-                            <label class="form-label fw-bold" for="dmsDate">DMS Date <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold" for="dmsDate">DMS Date
+                                <span class="text-danger dms-star">*</span>
+                                <small class="text-muted dms-optional hidden">(Optional)</small>
+                            </label>
                             <div class="input-group">
                                 <input type="text" class="form-control datepicker dms-input" name="dmsDate" id="dmsDate"
                                        placeholder="Select Date">
@@ -284,15 +293,89 @@
                             </div>
                         </div>
                         <div class="col-lg-3 col-md-6 mb-3">
-                            <label class="form-label fw-bold" for="dmsProof">DMS Proof <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold" for="dmsProof">DMS Proof
+                                <span class="text-danger dms-star">*</span>
+                                <small class="text-muted dms-optional hidden">(Optional)</small>
+                            </label>
                             <input type="file" class="form-control dms-input" name="dmsProof" id="dmsProof"
                                    accept=".jpg,.jpeg,.png,.webp,.pdf">
                             <small class="text-muted">Max 5 MB</small>
+                            @if($edit && $edit['dmsProof'])
+                                <div class="small mt-1">
+                                    Saved proof:
+                                    <a href="{{ $edit['dmsProof'] }}" target="_blank">View</a> |
+                                    <a href="{{ $edit['dmsProof'] }}" download>Download</a>
+                                    <div class="text-muted">Choose a file only to replace it.</div>
+                                </div>
+                            @endif
                             <div class="file-list mt-2" id="dmsPreview"></div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <div class="card mb-3 hidden" id="customerCard">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center field-section-label">
+                        <span><i class="ti ti-user me-1"></i>Customer Details <span class="badge ms-2" id="customerBadge"></span></span>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="clearCustomer">Remove</button>
+                    </div>
+                    <div class="row g-2" id="customerInfo"></div>
+
+                    <div id="customerDocsWrapper" class="hidden">
+                        <div class="field-section-label mt-4"><i class="ti ti-files me-1"></i>Images &amp; Documents</div>
+                        <div class="file-list" id="customerDocs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3 hidden" id="newCustomerBox">
+                <div class="card-body">
+                    @foreach($customerGroups as $group => $groupFields)
+                        <div class="field-section-label mt-3">{{ $group }}</div>
+                        <div class="row g-3">
+                            @foreach($groupFields as $key => [$label, $type])
+                                @php
+                                    $required = in_array($key, \App\Support\CustomerDataFields::REQUIRED);
+                                    $options = $type === 'yesno' ? ['Yes', 'No']
+                                        : (str_starts_with($type, 'select:') ? explode(',', substr($type, 7)) : []);
+                                @endphp
+                                <div class="{{ $type === 'long' ? 'col-lg-6 col-12' : 'col-lg-3 col-md-6' }}">
+                                    <label class="form-label fw-bold" for="nc_{{ $key }}">
+                                        {{ $label }} @if($required)<span class="text-danger">*</span>@endif
+                                    </label>
+
+                                    @if($options)
+                                        <select class="form-select nc-input" name="newCustomer[{{ $key }}]" id="nc_{{ $key }}" disabled>
+                                            <option value="">Select</option>
+                                            @foreach($options as $option)
+                                                <option value="{{ $option }}">{{ $option }}</option>
+                                            @endforeach
+                                        </select>
+                                    @elseif($type === 'long')
+                                        <textarea class="form-control nc-input" name="newCustomer[{{ $key }}]" id="nc_{{ $key }}"
+                                                rows="2" maxlength="1000" disabled></textarea>
+                                    @elseif($type === 'date')
+                                        <div class="input-group">
+                                            <input type="text" class="form-control datepicker nc-input" name="newCustomer[{{ $key }}]"
+                                                id="nc_{{ $key }}" placeholder="Select Date" disabled>
+                                            <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
+                                        </div>
+                                    @else
+                                        <input class="form-control nc-input" name="newCustomer[{{ $key }}]" id="nc_{{ $key }}"
+                                            type="{{ $type === 'money' ? 'number' : 'text' }}"
+                                            @if($type === 'money') step="0.01" @endif
+                                            @if($type === 'mobile') maxlength="10" inputmode="numeric" @endif
+                                            @if($required) data-required="{{ $label }}" @endif
+                                            disabled>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
         </div>
 
         {{-- ═══════════ STEP 3 : SERVICE DETAILS ═══════════ --}}
@@ -328,7 +411,7 @@
             <button type="button" class="btn btn-secondary px-4 hidden" id="prevBtn">Previous</button>
             <button type="button" class="btn btn-primary px-4" id="nextBtn">Next</button>
             <button type="submit" id="jobcardSubmit" class="btn-jc-submit hidden">
-                <i class="ti ti-device-floppy me-1"></i> Submit
+                <i class="ti ti-device-floppy me-1"></i> {{ $edit ? 'Update' : 'Submit' }}
             </button>
         </div>
     </form>
@@ -480,6 +563,7 @@
 $(function () {
 
     const UC = {!! json_encode($usercompany ?? null) !!};
+    const EDIT = @json($edit);      // create me null
 
     function esc(v) { return $('<div>').text(v ?? '').html().replace(/"/g, '&quot;'); }
 
@@ -491,6 +575,7 @@ $(function () {
     let searchTimer = null;
     let searchSeq = 0;
     let customerSeq = 0;
+    let gatePassInfo = {};
     let checkpoints = {};   // voiceId => [{key, type, images}]
     let cpFiles = {};       // "voiceId|key" => [File] (job card me upload hone wali)
 
@@ -538,9 +623,24 @@ $(function () {
             toastr.error('Please select a party.');
             return false;
         }
-        if (n === 2) {
+        if (n === 2 && customerType() === 'new') {
+            const $empty = $('.nc-input[data-required]').filter(function () { return !$.trim($(this).val()); });
+            if ($empty.length) {
+                $empty.addClass('is-invalid');
+                toastr.error('Please enter ' + $empty.first().data('required') + '.');
+                return false;
+            }
+            if (!/^\d{10}$/.test($.trim($('#nc_mobileNo').val()))) {
+                $('#nc_mobileNo').addClass('is-invalid');
+                toastr.error('Mobile number must be 10 digits.');
+                return false;
+            }
+        }
+        if (n === 2 && customerType() === 'old') {
             const required = [['#dmsNo', 'Please enter DMS No.'], ['#dmsDate', 'Please select DMS date.'], ['#dmsProof', 'Please upload DMS proof.']];
-            const missing = required.filter(([field]) => !$.trim($(field).val()));
+            // edit me proof pehle se saved ho to dobara zaruri nahi
+            const missing = required.filter(([field]) => !$.trim($(field).val())
+                && !(field === '#dmsProof' && EDIT && EDIT.dmsProof));
 
             missing.forEach(([field]) => $(field).addClass('is-invalid'));
             if (missing.length) {
@@ -587,6 +687,7 @@ $(function () {
                 if ($locked && !$('#useraccountId option[value="' + $locked.val() + '"]').length) {
                     $('#useraccountId').append($locked);
                 }
+                if (EDIT && EDIT.party) addPartyOption(EDIT.party);
                 setParty(current);
             })
             .fail(function () { toastr.error('Failed to load party list.'); });
@@ -670,6 +771,10 @@ $(function () {
         checkpoints = {};
         cpFiles = {};
         renderServices();
+        gatePassInfo = {};
+        $('.nc-input').val('').prop('readonly', false).removeClass('is-invalid');
+        $('#typeOld').prop('checked', true);
+        setCustomerType('old');
     }
 
     $('#gatepassId').on('change', function () {
@@ -677,7 +782,7 @@ $(function () {
         clearGatePass();
         if (!gatepassId) return;
 
-        $.getJSON("{{ route('job-card.gatepass-details') }}", { gatepassId })
+        $.getJSON("{{ route('job-card.gatepass-details') }}", { gatepassId, jobcardId: EDIT ? EDIT.id : '' })
             .done(function (res) {
                 if (gatepassId !== $('#gatepassId').val()) return;   // purana response
 
@@ -686,6 +791,7 @@ $(function () {
                     $('#' + name).val(value || '').prop('readonly', !!value);
                 });
 
+                gatePassInfo = res.info;
                 $('#gpInfo').html($.map(res.info, (v, k) => box(k, v)).join(''));
                 $('#gpChecklist').html($.map(res.checklist, (v, k) => box(k, v, 'col-lg-2 col-md-3 col-6')).join(''));
 
@@ -717,6 +823,7 @@ $(function () {
                     };
                 });
                 renderServices();
+                if (EDIT) applyEdit();
 
                 gatePassLoaded = true;
                 $('#gatePassData').removeClass('hidden');
@@ -727,6 +834,73 @@ $(function () {
                 clearGatePass();
             });
     });
+
+    /* ═══════════ EDIT : saved data wapas bharo ═══════════ */
+    function applyEdit() {
+        pendingPartyId = EDIT.useraccountId;
+        if (EDIT.party) addPartyOption(EDIT.party);
+        setParty(pendingPartyId);
+
+        $('#dmsNo').val(EDIT.dmsNo);
+        $('#dmsDate').val(EDIT.dmsDate);
+
+        if (EDIT.isNewCustomer) {
+            $.each(EDIT.newCustomer, function (key, value) { $('#nc_' + key).val(value); });
+            $('#typeNew').prop('checked', true);
+            setCustomerType('new');
+        }
+
+        services = EDIT.services.map(s => ({ ...s }));
+        renderServices();
+    }
+
+    /* ═══════════ OLD / NEW CUSTOMER ═══════════ */
+    function customerType() {
+        return $('input[name="customerType"]:checked').val();
+    }
+
+    function setCustomerType(type) {
+        const isNew = type === 'new';
+        if (isNew) clearCustomer();
+
+        $('#oldCustomerBox').toggleClass('hidden', isNew);
+        $('#newCustomerBox').toggleClass('hidden', !isNew);
+        $('.nc-input').prop('disabled', !isNew);
+
+        // New Customer me DMS optional
+        $('.dms-star').toggleClass('hidden', isNew);
+        $('.dms-optional').toggleClass('hidden', !isNew);
+        if (isNew) $('.dms-input').removeClass('is-invalid');
+
+        if (isNew) prefillNewCustomer();
+    }
+
+    // gate pass me jo data hai wo pehle se bhar do
+    function prefillNewCustomer() {
+        const values = {
+            customerName: gatePassInfo['Customer Name'],
+            mobileNo: gatePassInfo['Mobile No'],
+            address: gatePassInfo['Address'],
+            modelName: gatePassInfo['Model'],
+            variantName: gatePassInfo['Variant'],
+            colourName: gatePassInfo['Colour']
+        };
+        // edit me saved data hi rahega, gate pass se dobara nahi bharna
+        if (!EDIT) {
+            $.each(values, function (key, value) {
+                const $el = $('#nc_' + key);
+                if (!$el.val()) $el.val(value || '');
+            });
+        }
+
+        $('.vehicle-input').each(function () {
+            $('#nc_' + this.id).val(this.value).prop('readonly', this.readOnly);
+        });
+    }
+
+    $('input[name="customerType"]').on('change', function () { setCustomerType(this.value); });
+    $('.vehicle-input').on('input', function () { $('#nc_' + this.id).val(this.value); });
+    $('.nc-input').on('input change dp.change', function () { $(this).removeClass('is-invalid'); });
 
     /* ═══════════════════════════════════════
        STEP 2 : CUSTOMER SEARCH
@@ -907,6 +1081,7 @@ $(function () {
         $('#jobcardForm input[name^="services["]').remove();
         services.forEach(function (s, i) {
             $('#jobcardForm').append(`
+                <input type="hidden" name="services[${i}][id]"              value="${s.id || ''}">
                 <input type="hidden" name="services[${i}][customervoiceId]" value="${s.customervoiceId}">
                 <input type="hidden" name="services[${i}][complaintId]"     value="${s.complaintId}">
                 <input type="hidden" name="services[${i}][solutionId]"      value="${s.solutionId}">
@@ -990,6 +1165,10 @@ $(function () {
             .prop('disabled', !!s.fromGatePass && !s.pickVoice)
             .trigger('change.select2');
 
+        $('#svcComplaintId .tmp-complaint').remove();
+        if (s.complaintId && !$('#svcComplaintId option[value="' + s.complaintId + '"]').length) {
+            $('#svcComplaintId').append($(new Option(s.complaintText, s.complaintId)).addClass('tmp-complaint'));
+        }
         $('#svcComplaintId').val(s.complaintId ? String(s.complaintId) : '').trigger('change.select2');
         loadSolutions(s.complaintId, s.solutionId);
 
@@ -1019,6 +1198,7 @@ $(function () {
         if (dup) { toastr.error('This service is already added.'); return; }
 
         const row = {
+            id: isNew ? '' : services[editIdx].id,
             customervoiceId: vId,
             voiceText: fromList ? $('#svcVoiceId option:selected').text().trim() : services[editIdx].voiceText,
             pickVoice: isNew ? false : services[editIdx].pickVoice,
@@ -1096,7 +1276,7 @@ $(function () {
         $btn.prop('disabled', true);
 
         $.ajax({
-            url: "{{ route('job-card.store') }}",
+            url: EDIT ? EDIT.updateUrl : "{{ route('job-card.store') }}",
             method: 'POST',
             data: buildFormData(this),
             contentType: false,
@@ -1285,6 +1465,9 @@ $(function () {
             });
         }
     });
+
+    // edit me gate pass apne aap load ho
+    if (EDIT) $('#gatepassId').trigger('change');
 
 });
 </script>
