@@ -825,7 +825,7 @@
                             dateFormat: "d-m-Y",
                             allowInput: true,
                             clickOpens: true,
-                            maxDate: sel === '#dob' ? "today" : null
+                            // maxDate: sel === '#dob' ? "today" : null
                         });
                     }
                 });

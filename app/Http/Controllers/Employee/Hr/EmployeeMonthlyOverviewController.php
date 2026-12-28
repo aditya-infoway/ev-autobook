@@ -11,9 +11,19 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
+use App\Http\Controllers\Concerns\ExportsExcel;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 
 class EmployeeMonthlyOverviewController extends Controller
 {
+
+    use ExportsExcel;
     /**
      * Employee Monthly Overview page
      */
@@ -23,13 +33,34 @@ class EmployeeMonthlyOverviewController extends Controller
 
         abort_unless($companyId, 401);
 
-        // Get all active employees of the company
+        // Employees from employee table
         $employees = DB::table('employee')
             ->where('companyId', $companyId)
             ->where('delete', 0)
-            ->where('status', 1)
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name'])
+            ->map(function ($employee) {
+                $employee->employeeSource = 'employee';
+                return $employee;
+            });
+
+        // Selected candidates from employeeinterview table
+        $interviewees = DB::table('employeeinterview')
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 'Selected')
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(function ($interview) {
+                $interview->employeeSource = 'interview';
+                return $interview;
+            });
+
+        // Combine both sources
+        $employees = $employees
+            ->concat($interviewees)
+            ->sortBy('name')
+            ->values();
 
         return view(
             'employee.hr.employee_monthly_overview',
@@ -47,18 +78,24 @@ class EmployeeMonthlyOverviewController extends Controller
         abort_unless($companyId, 401);
 
         $input = $request->validate([
-            'employeeId' => 'required|integer',
-            'month'      => 'required|date_format:Y-m',
+            'employeeId'     => 'required|integer',
+            'employeeSource' => 'required|in:employee,interview',
+            'month'           => 'required|date_format:Y-m',
         ]);
 
         $employeeId = (int) $input['employeeId'];
+        $employeeSource = $input['employeeSource'];
         $month = $input['month'];
 
         // Verify employee belongs to the logged-in company
-        $employee = Employee::where('id', $employeeId)
+        $employeeTable = $employeeSource === 'interview'
+            ? 'employeeinterview'
+            : 'employee';
+
+        $employee = DB::table($employeeTable)
+            ->where('id', $employeeId)
             ->where('companyId', $companyId)
             ->where('delete', 0)
-            ->where('status', 1)
             ->first();
 
         if (!$employee) {
@@ -97,13 +134,14 @@ class EmployeeMonthlyOverviewController extends Controller
         $salaryService->calculateAndSaveEmployeeMonth(
             $companyId,
             $employeeId,
-            $month
+            $month,
+            $employeeSource
         );
 
         // Fetch saved daily salary records
         $salaryRecords = EmployeeSalaryRecord::where('companyId', $companyId)
             ->where('employeeId', $employeeId)
-            ->where('employeeSource', 'employee')
+            ->where('employeeSource', $employeeSource)
             ->where('delete', 0)
             ->whereBetween('date', [
                 $startDate->toDateString(),
@@ -114,10 +152,28 @@ class EmployeeMonthlyOverviewController extends Controller
                 return Carbon::parse($record->date)->toDateString();
             });
 
+        // Employee's Basic Salary
+        $basicSalary = (float) (
+            DB::table('employeeregister')
+            ->where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
+            ->where('employeeSource', $employeeSource)
+            ->where('delete', 0)
+            ->orderByDesc('id')
+            ->value('basicSalary') ?? 0
+        );
+
+        // Total Net Salary for selected month
+        // $netAmount = round(
+        //     $salaryRecords->sum('earnedSalary'),
+        //     2
+        // );            
+
         // Employee's registered Weekly Off
         $weeklyOff = DB::table('employeeregister')
             ->where('companyId', $companyId)
             ->where('employeeId', $employeeId)
+            ->where('employeeSource', $employeeSource)
             ->where('delete', 0)
             ->orderByDesc('id')
             ->value('weeklyOff') ?: 'Sunday';
@@ -127,6 +183,7 @@ class EmployeeMonthlyOverviewController extends Controller
             ->join('shift as s', 's.id', '=', 'er.shiftId')
             ->where('er.companyId', $companyId)
             ->where('er.employeeId', $employeeId)
+            ->where('er.employeeSource', $employeeSource)
             ->where('er.delete', 0)
             ->where('s.companyId', $companyId)
             ->where('s.delete', 0)
@@ -192,7 +249,7 @@ class EmployeeMonthlyOverviewController extends Controller
         $rows = DB::table('attendance as a')
             ->where('a.companyId', $companyId)
             ->where('a.employeeId', $employeeId)
-            ->where('a.employeeSource', 'employee')
+            ->where('a.employeeSource', $employeeSource)
             ->where('a.delete', 0)
             ->whereBetween('a.date', [
                 $startDate->toDateString(),
@@ -443,10 +500,20 @@ class EmployeeMonthlyOverviewController extends Controller
                 'festivalHalfDay' =>
                 $festival && $festival['day_type'] === 'half',
 
+                'festivalHalfDay' =>
+                $festival && $festival['day_type'] === 'half',
+
                 'status' => $status,
+                'dailySalary' => (float) ($salaryRecords->get($dateRaw)?->earnedSalary ?? 0),
                 'leaveApproved' => isset($approvedLeaveDates[$dateRaw]),
             ];
         }
+
+        // Total Net Amount from daily salaries displayed in calendar
+        $netAmount = round(
+            collect($data)->sum('dailySalary'),
+            2
+        );
 
         return response()->json([
             'employee' => [
@@ -454,7 +521,336 @@ class EmployeeMonthlyOverviewController extends Controller
                 'name' => $employee->name,
             ],
             'month' => $month,
+            'basicSalary' => $basicSalary,
+            'netAmount' => $netAmount,
             'data' => $data,
         ]);
+    }
+
+    /**
+     * Export Employee Monthly Overview as a formatted XLSX file
+     */
+    public function exportExcel(Request $request)
+    {
+        // Reuse existing monthly overview data
+        $response = $this->data($request);
+
+        if ($response->getStatusCode() !== 200) {
+            return $response;
+        }
+
+        $result = $response->getData(true);
+
+        $employeeName = $result['employee']['name'] ?? 'Employee';
+        $month = $result['month'] ?? now()->format('Y-m');
+
+        $safeName = preg_replace(
+            '/[^A-Za-z0-9_-]/',
+            '-',
+            $employeeName
+        );
+
+        $fileName = 'employee-monthly-overview-' .
+            $safeName . '-' . $month . '.xlsx';
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $sheet->setTitle('Monthly Overview');
+
+        // -------------------------------------------------
+        // TITLE
+        // -------------------------------------------------
+
+        $sheet->mergeCells('A1:P1');
+
+        $sheet->setCellValue(
+            'A1',
+            'EMPLOYEE MONTHLY ATTENDANCE OVERVIEW'
+        );
+
+        $sheet->getStyle('A1:P1')->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'size' => 16,
+                'color' => ['rgb' => 'FFFFFF'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '17365D'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+        ]);
+
+        $sheet->getRowDimension(1)->setRowHeight(32);
+
+        // -------------------------------------------------
+        // EMPLOYEE SUMMARY
+        // -------------------------------------------------
+
+        $sheet->setCellValue('A3', 'Employee Name');
+        $sheet->setCellValue('B3', $employeeName);
+
+        $sheet->setCellValue('D3', 'Month');
+        $sheet->setCellValue('E3', $month);
+
+        $sheet->setCellValue('G3', 'Basic Salary');
+        $sheet->setCellValue('H3', (float) ($result['basicSalary'] ?? 0));
+
+        $sheet->setCellValue('J3', 'Net Amount');
+        $sheet->setCellValue('K3', (float) ($result['netAmount'] ?? 0));
+
+        $sheet->getStyle('A3:K3')->applyFromArray([
+            'font' => [
+                'size' => 11,
+            ],
+            'alignment' => [
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+        ]);
+
+        foreach (['A3', 'D3', 'G3', 'J3'] as $cell) {
+            $sheet->getStyle($cell)->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'color' => ['rgb' => '17365D'],
+                ],
+            ]);
+        }
+
+        $sheet->getStyle('H3')->getNumberFormat()
+            ->setFormatCode('#,##0.00');
+
+        $sheet->getStyle('K3')->getNumberFormat()
+            ->setFormatCode('#,##0.00');
+
+        // -------------------------------------------------
+        // ATTENDANCE SECTION TITLE
+        // -------------------------------------------------
+
+        $sheet->mergeCells('A5:P5');
+
+        $sheet->setCellValue(
+            'A5',
+            'DAILY ATTENDANCE DETAILS'
+        );
+
+        $sheet->getStyle('A5:P5')->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'size' => 12,
+                'color' => ['rgb' => 'FFFFFF'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '305496'],
+            ],
+            'alignment' => [
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+        ]);
+
+        $sheet->getRowDimension(5)->setRowHeight(24);
+
+        // -------------------------------------------------
+        // TABLE HEADINGS
+        // -------------------------------------------------
+
+        $headings = [
+            '#',
+            'Date',
+            'Day',
+            'Check In',
+            'Check Out',
+            'Duration',
+            'Status',
+            'Late Mark',
+            'Early Departure',
+            'Half Day',
+            'Festival',
+            'Festival Type',
+            'Festival Day Type',
+            'Festival Paid',
+            'Approved Leave',
+            'Daily Salary',
+        ];
+
+        $headerRow = 6;
+
+        foreach ($headings as $index => $heading) {
+            $column = Coordinate::stringFromColumnIndex($index + 1);
+
+            $sheet->setCellValueExplicit(
+                $column . $headerRow,
+                $heading,
+                DataType::TYPE_STRING
+            );
+        }
+
+        $lastColumn = Coordinate::stringFromColumnIndex(
+            count($headings)
+        );
+
+        $sheet->getStyle("A{$headerRow}:{$lastColumn}{$headerRow}")
+            ->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'color' => ['rgb' => 'FFFFFF'],
+                ],
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => '4472C4'],
+                ],
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                    'wrapText' => true,
+                ],
+            ]);
+
+        $sheet->getRowDimension($headerRow)->setRowHeight(32);
+
+        // -------------------------------------------------
+        // ATTENDANCE DATA
+        // -------------------------------------------------
+
+        $rowNumber = 7;
+        $serialNumber = 1;
+
+        foreach ($result['data'] ?? [] as $row) {
+
+            $values = [
+                $serialNumber++,
+                $row['date'] ?? '-',
+                $row['dayName'] ?? '-',
+                $row['checkIn'] ?? '-',
+                $row['checkOut'] ?? '-',
+                $row['duration'] ?? '-',
+                $row['status'] ?? '-',
+
+                !empty($row['lateMark']) ? 'Yes' : 'No',
+                !empty($row['early']) ? 'Yes' : 'No',
+                !empty($row['halfDay']) ? 'Yes' : 'No',
+
+                $row['festivalName'] ?? '-',
+                $row['festivalType'] ?? '-',
+                $row['festivalDayType'] ?? '-',
+
+                isset($row['festivalPaid'])
+                    ? ($row['festivalPaid'] ? 'Yes' : 'No')
+                    : '-',
+
+                !empty($row['leaveApproved']) ? 'Yes' : 'No',
+
+                (float) ($row['dailySalary'] ?? 0),
+            ];
+
+            foreach ($values as $index => $value) {
+
+                $column = Coordinate::stringFromColumnIndex(
+                    $index + 1
+                );
+
+                $cell = $column . $rowNumber;
+
+                if (is_int($value) || is_float($value)) {
+                    $sheet->setCellValueExplicit(
+                        $cell,
+                        $value,
+                        DataType::TYPE_NUMERIC
+                    );
+                } else {
+                    $sheet->setCellValueExplicit(
+                        $cell,
+                        (string) $value,
+                        DataType::TYPE_STRING
+                    );
+                }
+            }
+
+            $rowNumber++;
+        }
+
+        // -------------------------------------------------
+        // TABLE FORMATTING
+        // -------------------------------------------------
+
+        $lastDataRow = max(6, $rowNumber - 1);
+
+        $sheet->getStyle("A7:P{$lastDataRow}")
+            ->applyFromArray([
+                'alignment' => [
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
+                'borders' => [
+                    'bottom' => [
+                        'borderStyle' => Border::BORDER_HAIR,
+                        'color' => ['rgb' => 'D9E2F3'],
+                    ],
+                ],
+            ]);
+
+        $sheet->getStyle("P7:P{$lastDataRow}")
+            ->getNumberFormat()
+            ->setFormatCode('#,##0.00');
+
+        // -------------------------------------------------
+        // COLUMN WIDTHS
+        // -------------------------------------------------
+
+        $widths = [
+            'A' => 7,
+            'B' => 15,
+            'C' => 15,
+            'D' => 17,
+            'E' => 17,
+            'F' => 14,
+            'G' => 20,
+            'H' => 13,
+            'I' => 20,
+            'J' => 13,
+            'K' => 22,
+            'L' => 20,
+            'M' => 20,
+            'N' => 15,
+            'O' => 17,
+            'P' => 16,
+        ];
+
+        foreach ($widths as $column => $width) {
+            $sheet->getColumnDimension($column)->setWidth($width);
+        }
+
+        // -------------------------------------------------
+        // FILTER AND FREEZE
+        // -------------------------------------------------
+
+        if ($rowNumber > 7) {
+            $sheet->setAutoFilter("A6:P{$lastDataRow}");
+        }
+
+        $sheet->freezePane('A7');
+
+        // -------------------------------------------------
+        // DOWNLOAD XLSX
+        // -------------------------------------------------
+
+        return response()->streamDownload(
+            function () use ($spreadsheet) {
+                $writer = new Xlsx($spreadsheet);
+                $writer->save('php://output');
+
+                $spreadsheet->disconnectWorksheets();
+            },
+            $fileName,
+            [
+                'Content-Type' =>
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Cache-Control' => 'max-age=0',
+            ]
+        );
     }
 }

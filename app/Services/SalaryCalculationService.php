@@ -19,7 +19,8 @@ class SalaryCalculationService
     public function calculateAndSaveEmployeeMonth(
         $companyId,
         $employeeId,
-        string $month
+        string $month,
+        string $employeeSource = 'employee'
     ): array {
         $startDate = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
         $endDate = $startDate->copy()->endOfMonth();
@@ -36,7 +37,7 @@ class SalaryCalculationService
         $profile = DB::table('employeeregister')
             ->where('companyId', $companyId)
             ->where('employeeId', $employeeId)
-            ->where('employeeSource', 'employee')
+            ->where('employeeSource', $employeeSource)
             ->where('delete', 0)
             ->orderByDesc('id')
             ->first();
@@ -86,7 +87,7 @@ class SalaryCalculationService
         $attendanceRecords = DB::table('attendance')
             ->where('companyId', $companyId)
             ->where('employeeId', $employeeId)
-            ->where('employeeSource', 'employee')
+            ->where('employeeSource', $employeeSource)
             ->where('delete', 0)
             ->whereBetween('date', [
                 $startDate->toDateString(),
@@ -131,12 +132,19 @@ class SalaryCalculationService
             // Preserve already finalized records.
             $existing = EmployeeSalaryRecord::where('companyId', $companyId)
                 ->where('employeeId', $employeeId)
-                ->where('employeeSource', 'employee')
+                ->where('employeeSource', $employeeSource)
                 ->where('date', $dateRaw)
                 ->where('delete', 0)
                 ->first();
 
-            if ($existing && $existing->calculationStatus === 'Finalized') {
+            $monthLocked = today()->gt($startDate->copy()->addMonth()->day(10));
+
+            if (
+                $monthLocked &&
+                $existing &&
+                $existing->calculationStatus === 'Finalized' &&
+                (float) $existing->basicSalary > 0
+            ) {
                 $savedRecords[] = $existing;
                 continue;
             }
@@ -281,7 +289,7 @@ class SalaryCalculationService
             } elseif ($leave) {
                 $isPaid = (bool) $leave->isPaid;
 
-                $leaveMinutes = $leave->dayType === 'half' ? 240 : 480;
+                $leaveMinutes = str_contains((string) $leave->dayType, 'half') ? 240 : 480;
 
                 $payableMinutes = $isPaid
                     ? min(
@@ -335,7 +343,7 @@ class SalaryCalculationService
                     ?? $profile->branchId
                     ?? null,
                 'employeeId' => $employeeId,
-                'employeeSource' => 'employee',
+                'employeeSource' => $employeeSource,
                 'date' => $dateRaw,
 
                 'basicSalary' => $basicSalary,
@@ -358,7 +366,7 @@ class SalaryCalculationService
                 [
                     'companyId' => $companyId,
                     'employeeId' => $employeeId,
-                    'employeeSource' => 'employee',
+                    'employeeSource' => $employeeSource,
                     'date' => $dateRaw,
                 ],
                 $recordData

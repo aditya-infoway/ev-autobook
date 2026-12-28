@@ -288,8 +288,14 @@ class EmployeeRegisterController extends Controller
         $search = trim($request->input('search.value', ''));
 
         $base = DB::table('employeeregister as er')
-            ->leftJoin('employee as e', 'e.id', '=', 'er.employeeId')
-            ->leftJoin('employeeinterview as ei', 'ei.id', '=', 'er.employeeId')
+            ->leftJoin('employee as e', function ($join) {
+                $join->on('e.id', '=', 'er.employeeId')
+                    ->where('er.employeeSource', '=', 'employee');
+            })
+            ->leftJoin('employeeinterview as ei', function ($join) {
+                $join->on('ei.id', '=', 'er.employeeId')
+                    ->where('er.employeeSource', '=', 'interview');
+            })
             ->where('er.companyId', $companyId)
             ->where('er.delete', 0);
 

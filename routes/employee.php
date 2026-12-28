@@ -111,6 +111,7 @@ use App\Http\Controllers\Employee\Hr\EmployeeInterviewController;
 use App\Http\Controllers\Employee\Hr\DashboardController as HrDashboard;
 use App\Http\Controllers\Employee\Hr\LeaveApprovalController;
 use App\Http\Controllers\Employee\Hr\LeaveTypeController;
+use App\Http\Controllers\Employee\Hr\PayrollController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSchemeController;
 use App\Http\Controllers\JobCardController;
@@ -126,6 +127,7 @@ use App\Http\Controllers\VehiclePurchaseOrderController;
 | Employee Login (NO middleware)
 |--------------------------------------------------------------------------
 */
+
 Route::prefix('employee')->group(function () {
 
     Route::get('/', [LoginController::class, 'showSigninForm'])
@@ -255,7 +257,7 @@ Route::middleware([
                 Route::get('/get-lead-data/{id}', [SalesManagerLeadController::class, 'getLeadData'])->name('get-lead-data');
                 Route::get('/get-quotation-data/{id}', [SalesManagerLeadController::class, 'getQuotationData'])->name('get-quotation-data');
                 Route::get('/send-brochure/{encId}', [SalesManagerLeadController::class, 'sendBrochure'])->name('send.brochure');
-                
+
                 Route::get('/quotation', [SalesManagerLeadController::class, 'quotation'])->name('quotation');
                 Route::get('/create-quotation', [SalesManagerLeadController::class, 'addQuotation'])->name('create-quotation');
                 Route::get('/quotation/data', [SalesManagerLeadController::class, 'quotationData'])->name('quotation.data');
@@ -272,7 +274,7 @@ Route::middleware([
                 Route::get('/test-drive/data', [SalesManagerLeadController::class, 'testDriveReportData'])->name('test-drive.data');
                 Route::get('/test-drive-details/data', [SalesManagerLeadController::class, 'testDriveDetailsData'])->name('test-drive-details.data');
                 Route::get('/test-drive-details/{id}', [SalesManagerLeadController::class, 'testDriveDetails'])->name('test-drive-details.index');
-                
+
                 // follow-up
                 Route::get('/followup/{id}', [SalesManagerFollowupController::class, 'index'])->name('followup.index');
                 Route::post('/followup-history/store', [SalesManagerFollowupController::class, 'followupHistorystore'])->name('followup-history.store');
@@ -334,13 +336,13 @@ Route::middleware([
                 Route::get('/accessories-stock-report/data', [SalesManagerAccessoriespurchaseController::class, 'accessoriesStockReportData'])->name('accessories-stock-report.data');
                 Route::get('/accessories-stock-report-details/data', [SalesManagerAccessoriespurchaseController::class, 'accessoriesStockReportDetailsData'])->name('accessories-stock-report-details.data');
                 Route::get('/accessories-stock-report-details/{id}', [SalesManagerAccessoriespurchaseController::class, 'accessoriesStockReportDetails'])->name('accessories-stock-report-details');
-                Route::get('/accessories-stock-details/modal',[SalesManagerAccessoriespurchaseController::class, 'accessoriesStockModalData'])->name('accessories-stock-details.modal');
+                Route::get('/accessories-stock-details/modal', [SalesManagerAccessoriespurchaseController::class, 'accessoriesStockModalData'])->name('accessories-stock-details.modal');
 
                 Route::get('/spare-part-stock-report', [SalesManagerSparepartpurchaseController::class, 'sparePartStockReport'])->name('spare-part-stock-report');
                 Route::get('/spare-part-stock-report/data', [SalesManagerSparepartpurchaseController::class, 'sparePartStockReportData'])->name('spare-part-stock-report.data');
                 Route::get('/spare-part-stock-report-details/data', [SalesManagerSparepartpurchaseController::class, 'sparePartStockReportDetailsData'])->name('spare-part-stock-report-details.data');
                 Route::get('/spare-part-stock-report-details/{id}', [SalesManagerSparepartpurchaseController::class, 'sparePartItemDetails'])->name('spare-part-stock-report-details');
-                Route::get('/spare-part-stock-details/modal',[SalesManagerSparepartpurchaseController::class, 'sparePartStockModalData'])->name('spare-part-stock-details.modal');
+                Route::get('/spare-part-stock-details/modal', [SalesManagerSparepartpurchaseController::class, 'sparePartStockModalData'])->name('spare-part-stock-details.modal');
 
                 // stock transfer
                 Route::get('/vehicle-stock-transfer', [SalesManagerVehicleStockTransferController::class, 'index'])->name('vehicle-stock-transfer');
@@ -350,7 +352,7 @@ Route::middleware([
                 Route::get('/vehicle-stock-transfer/items/{id}', [SalesManagerVehicleStockTransferController::class, 'getItems'])->name('vehicle-stock-transfer.items');
                 Route::get('/vehicle-stock-transfer/view/{id}', [SalesManagerVehicleStockTransferController::class, 'show'])->name('vehicle-stock-transfer.show');
                 Route::post('/vehicle-stock-transfer/verify-item/{encId}', [SalesManagerVehicleStockTransferController::class, 'verifyItem'])->name('vehicle-stock-transfer.verify-item');
-                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}',[SalesManagerVehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
+                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}', [SalesManagerVehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
                 Route::get('/vehicle-stock-transfer/sub-dealer-price-dates/{purchasedetailsId}', [SalesManagerVehicleStockTransferController::class, 'getSubDealerPriceDates'])->name('vehicle-stock-transfer.sub-dealer-price-dates');
                 Route::post('/purchase/check-duplicate-chassis-battery', [AccountantVehiclePurchaseController::class, 'checkDuplicateChassisBattery'])->name('purchase.check_duplicate_chassis_battery');
                 Route::get('/vehicle-stock-transfer/edit/{id}', [SalesManagerVehicleStockTransferController::class, 'edit'])->name('vehicle-stock-transfer.edit');
@@ -383,9 +385,7 @@ Route::middleware([
                 Route::post('/event/photo/store', [SalesManagerEventController::class, 'photoStore'])->name('event.photo.store');
                 Route::post('/event/video/store', [SalesManagerEventController::class, 'videoStore'])->name('event.video.store');
                 Route::post('/event/expanse/store', [SalesManagerEventController::class, 'expanseStore'])->name('event.expanse.store');
-            
-
-        });
+            });
 
         Route::middleware('employee.role:sales_executive')
             ->prefix('employee/sales-executive')
@@ -418,7 +418,7 @@ Route::middleware([
                 Route::get('/get-lead-data/{id}', [SalesExecutiveLeadController::class, 'getLeadData'])->name('get-lead-data');
                 Route::get('/get-quotation-data/{id}', [SalesExecutiveLeadController::class, 'getQuotationData'])->name('get-quotation-data');
                 Route::get('/send-brochure/{encId}', [SalesExecutiveLeadController::class, 'sendBrochure'])->name('send.brochure');
-                
+
                 Route::get('/quotation', [SalesExecutiveLeadController::class, 'quotation'])->name('quotation');
                 Route::get('/create-quotation', [SalesExecutiveLeadController::class, 'addQuotation'])->name('create-quotation');
                 Route::get('/quotation/data', [SalesExecutiveLeadController::class, 'quotationData'])->name('quotation.data');
@@ -500,7 +500,7 @@ Route::middleware([
                 Route::get('/vehicle-stock-transfer/items/{id}', [SalesExecutiveVehicleStockTransferController::class, 'getItems'])->name('vehicle-stock-transfer.items');
                 Route::get('/vehicle-stock-transfer/view/{id}', [SalesExecutiveVehicleStockTransferController::class, 'show'])->name('vehicle-stock-transfer.show');
                 Route::post('/vehicle-stock-transfer/verify-item/{encId}', [SalesExecutiveVehicleStockTransferController::class, 'verifyItem'])->name('vehicle-stock-transfer.verify-item');
-                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}',[SalesExecutiveVehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
+                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}', [SalesExecutiveVehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
                 Route::get('/vehicle-stock-transfer/sub-dealer-price-dates/{purchasedetailsId}', [SalesExecutiveVehicleStockTransferController::class, 'getSubDealerPriceDates'])->name('vehicle-stock-transfer.sub-dealer-price-dates');
                 Route::post('/purchase/check-duplicate-chassis-battery', [AccountantVehiclePurchaseController::class, 'checkDuplicateChassisBattery'])->name('purchase.check_duplicate_chassis_battery');
                 Route::get('/vehicle-stock-transfer/edit/{id}', [SalesExecutiveVehicleStockTransferController::class, 'edit'])->name('vehicle-stock-transfer.edit');
@@ -534,8 +534,7 @@ Route::middleware([
                 Route::post('/event/photo/store', [SalesExecutiveEventController::class, 'photoStore'])->name('event.photo.store');
                 Route::post('/event/video/store', [SalesExecutiveEventController::class, 'videoStore'])->name('event.video.store');
                 Route::post('/event/expanse/store', [SalesExecutiveEventController::class, 'expanseStore'])->name('event.expanse.store');
-
-        });
+            });
 
         Route::middleware('employee.role:vehicle_incharge')
             ->prefix('employee/vehicle-incharge')
@@ -552,8 +551,7 @@ Route::middleware([
                 Route::get('/vehicle-purchase-item/{id}', [VehicleInchargeVehiclePurchaseController::class, 'purchaseItemView'])->name('vehicle-purchase-item.view');
                 Route::post('/vehicle-purchase-item/update/{id}', [VehicleInchargeVehiclePurchaseController::class, 'purchaseDetailsUpdate'])->name('vehicle-purchase-item.update');
                 Route::get('vehicle-purchase-item/view/{id}', [VehicleInchargeVehiclePurchaseController::class, 'purchaseDetailsView'])->name('purchase-item.details.view');
-
-        });
+            });
 
         Route::middleware('employee.role:accountant')
             ->prefix('employee/accountant')
@@ -618,9 +616,9 @@ Route::middleware([
                 Route::get('/accessories-stock-report/data', [AccountantAccessoriespurchaseController::class, 'accessoriesStockReportData'])->name('accessories-stock-report.data');
                 Route::get('/accessories-stock-report-details/data', [AccountantAccessoriespurchaseController::class, 'accessoriesStockReportDetailsData'])->name('accessories-stock-report-details.data');
                 Route::get('/accessories-stock-report-details/{id}', [AccountantAccessoriespurchaseController::class, 'accessoriesStockReportDetails'])->name('accessories-stock-report-details');
-                Route::get('/accessories-stock-details/modal',[AccountantAccessoriespurchaseController::class, 'accessoriesStockModalData'])->name('accessories-stock-details.modal');
-                Route::get('/accessories-register',[AccountantAccessoriespurchaseController::class, 'accessoriesRegister'])->name('accessories-register');
-                Route::get('/accessories-register/data',[AccountantAccessoriespurchaseController::class, 'accessoriesRegisterData'])->name('accessories-register.date');
+                Route::get('/accessories-stock-details/modal', [AccountantAccessoriespurchaseController::class, 'accessoriesStockModalData'])->name('accessories-stock-details.modal');
+                Route::get('/accessories-register', [AccountantAccessoriespurchaseController::class, 'accessoriesRegister'])->name('accessories-register');
+                Route::get('/accessories-register/data', [AccountantAccessoriespurchaseController::class, 'accessoriesRegisterData'])->name('accessories-register.date');
 
                 // spare-part purchase
                 Route::get('/purchase-spare-part-register', [AccountantSparepartpurchaseController::class, 'index'])->name('purchase-spare-part-register');
@@ -645,9 +643,9 @@ Route::middleware([
                 Route::get('/vehicle-delivery', [AccountantBookingController::class, 'chassisAllocation'])->name('vehicle-delivery');
                 Route::get('/vehicle-delivery/data', [AccountantBookingController::class, 'chassisAllocationGetData'])->name('vehicle-delivery.data');
                 Route::get('/vehicle-delivery/view/{id}', [AccountantBookingController::class, 'vehicleDeliveryView'])->name('vehicle-delivery.view');
-                
-                Route::get('/sales-register', [AccountantSalesRegisterController ::class, 'index'])->name('sales-register');
-                Route::get('/sales-register-data', [AccountantSalesRegisterController ::class, 'getData'])->name('sales-register.data');
+
+                Route::get('/sales-register', [AccountantSalesRegisterController::class, 'index'])->name('sales-register');
+                Route::get('/sales-register-data', [AccountantSalesRegisterController::class, 'getData'])->name('sales-register.data');
 
                 // Sales
                 Route::get('/get-booking-details/{id}', [SalesManagerBookingController::class, 'getBookingDetails'])->name('get-booking-details');
@@ -729,7 +727,7 @@ Route::middleware([
                 Route::get('/direct-sales/data', [AccountantDirectsalesController::class, 'getData'])->name('direct-sales.data');
                 Route::get('/direct-sales-entry', [AccountantDirectsalesController::class, 'add'])->name('direct-sales-entry');
                 Route::post('/direct-sales/store', [AccountantDirectsalesController::class, 'store'])->name('direct-sales.store');
-        });
+            });
 
         Route::middleware('employee.role:rto')
             ->prefix('employee/rto')
@@ -810,7 +808,7 @@ Route::middleware([
                 Route::get('/vehicle-stock-transfer/items/{id}', [RTOVehicleStockTransferController::class, 'getItems'])->name('vehicle-stock-transfer.items');
                 Route::get('/vehicle-stock-transfer/view/{id}', [RTOVehicleStockTransferController::class, 'show'])->name('vehicle-stock-transfer.show');
                 Route::post('/vehicle-stock-transfer/verify-item/{encId}', [RTOVehicleStockTransferController::class, 'verifyItem'])->name('vehicle-stock-transfer.verify-item');
-                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}',[RTOVehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
+                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}', [RTOVehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
                 Route::get('/vehicle-stock-transfer/sub-dealer-price-dates/{purchasedetailsId}', [RTOVehicleStockTransferController::class, 'getSubDealerPriceDates'])->name('vehicle-stock-transfer.sub-dealer-price-dates');
                 Route::post('/purchase/check-duplicate-chassis-battery', [AccountantVehiclePurchaseController::class, 'checkDuplicateChassisBattery'])->name('purchase.check_duplicate_chassis_battery');
                 Route::get('/vehicle-stock-transfer/edit/{id}', [RTOVehicleStockTransferController::class, 'edit'])->name('vehicle-stock-transfer.edit');
@@ -829,7 +827,7 @@ Route::middleware([
                 Route::get('/direct-sales/data', [RTODirectsalesController::class, 'getData'])->name('direct-sales.data');
                 Route::get('/direct-sales-entry', [RTODirectsalesController::class, 'add'])->name('direct-sales-entry');
                 Route::post('/direct-sales/store', [RTODirectsalesController::class, 'store'])->name('direct-sales.store');
-        });
+            });
 
         Route::middleware('employee.role:workshop_manager')
             ->prefix('employee/workshop-manager')
@@ -916,7 +914,7 @@ Route::middleware([
 
                 Route::get('/gate-pass-approval',               [WorkShopManagerGatepassController::class, 'approvalIndex'])->name('gate-pass-approval');
                 Route::get('/gate-pass-approval/data',          [WorkShopManagerGatepassController::class, 'approvalData'])->name('gate-pass-approval.data');
-                Route::post('/gate-pass-approval/update-status',[WorkShopManagerGatepassController::class, 'updateApprovalStatus'])->name('gate-pass-approval.update-status');
+                Route::post('/gate-pass-approval/update-status', [WorkShopManagerGatepassController::class, 'updateApprovalStatus'])->name('gate-pass-approval.update-status');
 
                 // appointment
                 Route::get('/appointment', [WorkShopManagerAppointmentController::class, 'index'])->name('appointment');
@@ -993,7 +991,7 @@ Route::middleware([
                 Route::post('/spare-part/sales-entry/store', [WorkShopManagerSparepartsalesController::class, 'store'])->name('spare-part.sales-entry.store');
                 Route::get('spare-part/sales-entry/view/{encryptedId}', [WorkShopManagerSparepartsalesController::class, 'view'])->name('spare-part.sales-entry.view');
                 Route::get('/spare-part/sales-register/print/{encryptedId}', [WorkShopManagerSparepartsalesController::class, 'print'])->name('spare-part.sales-register.print');
-        });
+            });
 
         Route::middleware('employee.role:service_manager')
             ->prefix('employee/service-manager')
@@ -1080,7 +1078,7 @@ Route::middleware([
 
                 Route::get('/gate-pass-approval',               [ServiceManagerGatepassController::class, 'approvalIndex'])->name('gate-pass-approval');
                 Route::get('/gate-pass-approval/data',          [ServiceManagerGatepassController::class, 'approvalData'])->name('gate-pass-approval.data');
-                Route::post('/gate-pass-approval/update-status',[ServiceManagerGatepassController::class, 'updateApprovalStatus'])->name('gate-pass-approval.update-status');
+                Route::post('/gate-pass-approval/update-status', [ServiceManagerGatepassController::class, 'updateApprovalStatus'])->name('gate-pass-approval.update-status');
 
                 // appointment
                 Route::get('/appointment', [ServiceManagerAppointmentController::class, 'index'])->name('appointment');
@@ -1157,7 +1155,7 @@ Route::middleware([
                 Route::post('/spare-part/sales-entry/store', [ServiceManagerSparepartsalesController::class, 'store'])->name('spare-part.sales-entry.store');
                 Route::get('spare-part/sales-entry/view/{encryptedId}', [ServiceManagerSparepartsalesController::class, 'view'])->name('spare-part.sales-entry.view');
                 Route::get('/spare-part/sales-register/print/{encryptedId}', [ServiceManagerSparepartsalesController::class, 'print'])->name('spare-part.sales-register.print');
-        });
+            });
 
         Route::middleware('employee.role:advisor')
             ->prefix('employee/advisor')
@@ -1184,8 +1182,7 @@ Route::middleware([
                 Route::get('/gate-pass-out/voices', [AdvisorGatepassController::class, 'outVoices'])->name('gate-pass-out.voices');
                 Route::get('/gate-pass-out-entry', [AdvisorGatepassController::class, 'outAdd'])->name('gate-pass-out-entry');
                 Route::post('/gate-pass-out/store', [AdvisorGatepassController::class, 'outStore'])->name('gate-pass-out.store');
-
-        });
+            });
 
         Route::middleware('employee.role:mechanical')
             ->prefix('employee/mechanical')
@@ -1212,8 +1209,7 @@ Route::middleware([
                 Route::get('/gate-pass-out/voices', [MechanicalGatepassController::class, 'outVoices'])->name('gate-pass-out.voices');
                 Route::get('/gate-pass-out-entry', [MechanicalGatepassController::class, 'outAdd'])->name('gate-pass-out-entry');
                 Route::post('/gate-pass-out/store', [MechanicalGatepassController::class, 'outStore'])->name('gate-pass-out.store');
-
-        });
+            });
 
         Route::middleware('employee.role:store_manager')
             ->prefix('employee/store-manager')
@@ -1240,8 +1236,7 @@ Route::middleware([
 
                 Route::get('/accessories-request', [StoreManagerPartRequestController::class, 'accessoriesAllot'])->name('accessories-request');
                 Route::get('/accessories-request/data', [StoreManagerPartRequestController::class, 'accessoriesAllotData'])->name('accessories-request.data');
-
-        });
+            });
 
         Route::middleware('employee.role:hr')
             ->prefix('employee/hr')
@@ -1287,7 +1282,12 @@ Route::middleware([
                 // Employee Monthly Overview
                 Route::get('/employee-monthly-overview', [EmployeeMonthlyOverviewController::class, 'index'])->name('monthly-overview.index');
                 Route::get('/employee-monthly-overview/data', [EmployeeMonthlyOverviewController::class, 'data'])->name('monthly-overview.data');
-                
+                // Route::get('/employee-monthly-overview/export', [EmployeeMonthlyOverviewController::class, 'exportExcel'])->name('monthly-overview.export');
+
+                // Payroll
+                Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
+                Route::get('/payroll/export', [PayrollController::class, 'exportExcel'])->name('payroll.export');
+
                 Route::controller(LeaveApprovalController::class)->prefix('leave')->name('leave.')->group(function () {
                     Route::get('/', 'index')->name('index');
                     Route::get('data', 'data')->name('data');
@@ -1302,8 +1302,6 @@ Route::middleware([
                     Route::post('defaults', 'defaults')->name('defaults');
                     Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy');
                 });
-        });
-
+            });
     });
-
 });
