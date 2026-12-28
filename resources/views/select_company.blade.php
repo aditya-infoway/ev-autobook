@@ -12,13 +12,20 @@
     <link rel="stylesheet" href="{{ asset('assets/plugins/tabler-icons/tabler-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/custom.css') }}">
+    @php($art = \App\LoginPage::settings())
+    <link rel="stylesheet" href="{{ asset('assets/css/login.css') }}?v={{ filemtime(public_path('assets/css/login.css')) }}">
 </head>
 
 <body class="account-page">
     <!-- Main Wrapper -->
     <div class="main-wrapper sign-up">
         <div class="account-content">
-            <div class="login-wrapper bg-img">
+            <div class="login-wrapper bg-img company-screen">
+                <aside class="year-caption">
+                    <img src="{{ \App\LoginPage::url($art, 'company') }}" alt="">
+                    <h2>{{ $art['company_title'] }}</h2>
+                    <p>{{ $art['company_note'] }}</p>
+                </aside>
                 <div class="w-lg-50 w-100 bg-white authent-content">
                     <div class="login-userset">
                         <div class="text-center py-4">
@@ -42,8 +49,7 @@
                             <!-- Scrollable List Items -->
                             @forelse($usercompany as $c)
                                 <div class="d-flex justify-content-between company-item px-3 py-2 company-select"
-                                     data-id="{{ $c->companyyearId }}"
-                                     style="cursor:pointer;">
+                                     data-id="{{ $c->companyyearId }}">
                                     <div>{{ $c->companyName }}</div>
                                     <div>
                                         <p>{{ \Carbon\Carbon::parse($c->startDate)->format('d/m/Y') }}

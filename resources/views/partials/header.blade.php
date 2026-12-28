@@ -302,6 +302,7 @@
                             class="ti ti-file-text me-2"></i>Reports</a>
                     <a class="dropdown-item" href="{{ route('settings.index') }}"><i
                             class="ti ti-settings-2 me-2"></i>Settings</a>
+                    <a class="dropdown-item" href="{{ route('signin.form') }}"><i class="ti ti-login me-2"></i>Login Page</a>
                     <hr class="my-2">
                     <a class="dropdown-item logout pb-0" href="{{ route('logout') }}"><i
                             class="ti ti-logout me-2"></i>Logout</a>
@@ -329,6 +330,7 @@
                         class="ti ti-file-text me-2"></i>Reports</a>
                 <a class="dropdown-item" href="{{ route('settings.index') }}"><i
                         class="ti ti-settings-2 me-2"></i>Settings</a>
+                <a class="dropdown-item" href="{{ route('signin.form') }}"><i class="ti ti-login me-2"></i>Login Page</a>
                 <hr class="my-2">
                 <a class="dropdown-item logout pb-0" href="{{ route('logout') }}"><i
                         class="ti ti-logout me-2"></i>Logout</a>

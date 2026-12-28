@@ -30,6 +30,8 @@
     <link rel="stylesheet" href="assets/css/custom.css">
 
 
+    @php($page = \App\LoginPage::settings())
+    <link rel="stylesheet" href="{{ asset('assets/css/login.css') }}?v={{ filemtime(public_path('assets/css/login.css')) }}">
 </head>
 
 <body class="account-page">
@@ -38,14 +40,15 @@
     <!-- Main Wrapper -->
     <div class="main-wrapper sign-up">
         <div class="account-content">
-            <div class="login-wrapper bg-img ">
+            <div class="login-wrapper bg-img auth-screen">
+                <div class="login-art" aria-hidden="true">
+                    <img src="{{ \App\LoginPage::url($page, 'background') }}" @class(['split-art' => !isset($page['images']['background'])]) alt="">
+                </div>
                 <div class="login-content authent-content">
                     <form id="myForm" action="{{ route('signin.submit') }}" method="POST">
                         @csrf
                         <div class="login-userset mt-0">
-                            <div class="">
-                                <img src="assets/img/logo-main.png" alt="img">
-                            </div>
+                            @include('partials.login_brand')
                             <div class="bd-5px mb-4 mt-3">
 
                             </div>
@@ -101,6 +104,7 @@
                             </div>
                         </div>
                     </form>
+                    @include('partials.login_footer')
                 </div>
             </div>
         </div>

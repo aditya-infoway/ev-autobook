@@ -1,0 +1,253 @@
+/* Sign in and verification */
+.login-wrapper.bg-img.auth-screen {
+    background: #fff;
+}
+.login-art { display: none; }
+@media (min-width: 992px) {
+    .login-wrapper.bg-img.auth-screen { background: #041956; }
+    .login-art {
+        display: block;
+        order: 1;
+        width: min(50%, 114.2857vh);
+        margin-inline: auto;
+        height: 100vh;
+        overflow: hidden;
+        background: linear-gradient(155deg, #0b3ba5, #041956 58%, #020e35);
+    }
+    .login-wrapper .login-art img { width: 100%; height: 100%; object-fit: contain; }
+    .login-wrapper .login-art .split-art { width: 200%; max-width: none; transform: translateX(-50%); }
+    .login-wrapper.bg-img.auth-screen .login-content { background: white; backdrop-filter: none; }
+}
+.login-wrapper .login-content.authent-content {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+}
+.login-wrapper .login-content form {
+    height: auto;
+    margin-block: auto 24px;
+}
+.year-drive { width: min(250px, 100%); display: block; margin: 0 auto 5px; overflow: hidden; }
+.year-drive .car { animation: drive 5s ease-in-out infinite; }
+.year-drive .spark { transform-origin: center; transform-box: fill-box; animation: pop 2.5s ease-out infinite; }
+.year-drive .spark:last-child { animation-delay: .55s; }
+@keyframes drive {
+    0% { transform: translateX(-90px); }
+    38%, 64% { transform: translateX(83px); }
+    100% { transform: translateX(255px); }
+}
+@keyframes pop {
+    0%, 75%, 100% { opacity: 0; transform: scale(.25); }
+    25%, 45% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .year-drive .car, .year-drive .spark { animation: none; }
+}
+.login-support {
+    width: 70%;
+    margin-bottom: auto;
+    text-align: center;
+    color: #15294b;
+    font-size: 12px;
+}
+.login-support strong, .support-options, .support-options a, .support-credit {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.login-support strong { font-size: 14px; font-weight: 600; }
+.login-support strong::before, .login-support strong::after {
+    content: ""; flex: 1; height: 1px; background: #dae3f3;
+}
+.support-options { margin: 14px 0 18px; }
+.support-options a { flex: 1; font-weight: 500; color: #003399; }
+.support-options a + a { border-left: 1px solid #dfe6f3; }
+.support-options a:hover, .support-options a:focus-visible { text-decoration: underline; color: #d60918; }
+.support-options i {
+    display: grid; place-items: center; width: 32px; height: 32px;
+    background: #eef4ff; border-radius: 50%; font-size: 18px;
+}
+.support-options .ti-mail { background: #fff0f1; color: #da0a18; }
+.support-credit { flex-wrap: wrap; gap: 4px 12px; color: #596982; font-size: 11px; }
+
+
+@media (max-width: 991.96px) { .login-support { width: 100%; } }
+@media (max-width: 1250px) {
+    .support-options a { flex-direction: column; gap: 4px; font-size: 11px; }
+}
+@media (max-height: 800px) {
+    .login-wrapper .login-content.authent-content { padding-block: 12px; }
+    .login-wrapper .login-content form { margin-bottom: 12px; }
+    .login-userset .bd-5px, .login-userset .login-userheading { margin-block: 10px !important; }
+    .support-options { margin-block: 8px; }
+}
+
+.login-support, .support-options a { overflow-wrap: anywhere; min-width: 0; }
+.login-wrapper img.login-logo-art { max-height: 90px; object-fit: contain; }
+.login-wrapper img.login-gif { max-height: 84px; object-fit: contain; }
+.login-wrapper .otp-custom { min-width: 0; margin: 0 !important; border: 1px solid #b6c6e0; border-radius: 10px !important; color: #003399; }
+.login-wrapper .otp-custom:focus { outline: 2px solid #003399; }
+.otp-input > .d-flex { gap: clamp(4px, 1vw, 12px); }
+.login-wrapper .login-content form { flex-shrink: 0; }
+.login-support { flex-shrink: 0; }
+@media (max-width: 480px) {
+    .login-wrapper .login-content.authent-content { padding-inline: 16px; }
+    .support-options { gap: 2px; }
+    .support-options a { padding-inline: 3px; }
+}
+
+/* Company and financial year */
+.company-select { cursor: pointer; }
+.login-wrapper.bg-img.company-screen { background: white; }
+.year-caption { display: none; }
+@media (min-width: 992px) {
+    .login-wrapper.bg-img.company-screen {
+        position: relative;
+        background: #02136c;
+    }
+    .year-caption {
+        display: block;
+        position: absolute;
+        inset: 0 0 0 50%;
+        padding: 5vh 2vw 0;
+        text-align: center;
+        color: white;
+        overflow-wrap: anywhere;
+        isolation: isolate;
+    }
+    .login-wrapper .year-caption img {
+        position: absolute;
+        z-index: -2;
+        inset: 0;
+        margin: auto;
+        width: min(100%, 120vh);
+        height: 100%;
+        object-fit: contain;
+        object-position: center 35%;
+    }
+    .year-caption::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(#031449cc, transparent 28%);
+    }
+    .year-caption h2 {
+        color: inherit;
+        font-size: min(3vw, 5.5vh);
+        font-weight: 700;
+        letter-spacing: -.035em;
+        margin: 0 0 1vh;
+    }
+    .year-caption p {
+        color: #e5efff;
+        font-size: clamp(14px, 1.15vw, 21px);
+        margin: 0 auto;
+        line-height: 1.45;
+        max-width: 43ch;
+    }
+    .year-caption::after {
+        content: "";
+        display: block;
+        width: 52px;
+        height: 4px;
+        margin: 1.8vh auto 0;
+        border-radius: 4px;
+        background: #ff364c;
+    }
+    .login-wrapper.bg-img.company-screen > .authent-content {
+        width: 50% !important;
+        min-height: 100vh;
+    }
+}
+
+/* Role selection */
+:where(.role-screen) * { box-sizing:border-box }
+body.role-screen { margin:0; background:#f3f6fc; color:#10264a; font:16px "Segoe UI",Arial,sans-serif }
+:where(.role-screen) main, :where(.role-screen) header { width:min(1320px,92%); margin:auto }
+:where(.role-screen) header, :where(.role-screen) .clock, :where(.role-screen) .role-info, :where(.role-screen) .identity { display:flex; align-items:center; gap:12px }
+:where(.role-screen) header { justify-content:space-between; padding:22px 0 }
+:where(.role-screen) header img { width:185px }
+:where(.role-screen) .clock { margin-left:auto }
+:where(.role-screen) .profile { position:relative; z-index:3 }
+:where(.role-screen) .profile summary { display:flex; cursor:pointer; list-style:none }
+:where(.role-screen) .profile summary::-webkit-details-marker { display:none }
+:where(.role-screen) .profile img { width:38px; height:38px; object-fit:contain; border-radius:50% }
+:where(.role-screen) .profile nav { position:absolute; right:0; top:calc(100% + 12px); padding:9px; width:min(235px,88vw);
+    background:white; box-shadow:0 10px 35px #10264a26; border-radius:12px; font-size:14px }
+:where(.role-screen) .profile nav a, :where(.role-screen) .profile-user { display:flex; gap:10px; align-items:center; padding:12px; border-radius:6px }
+:where(.role-screen) .profile-user { background:#f5f7fa; overflow-wrap:anywhere }
+:where(.role-screen) .profile nav a { color:#475568; text-decoration:none }
+:where(.role-screen) .profile nav a:last-child { border-top:1px solid #e5e9ef; color:#dc1022 }
+:where(.role-screen) .profile nav a:is(:hover,:focus-visible) { background:#edf3ff }
+:where(.role-screen) #role-request { margin-top:14px; color:#003399; font-weight:600 }
+@media(max-width:440px) {
+    :where(.role-screen) header { gap:6px }
+    :where(.role-screen) .profile img { width:30px; height:30px }
+    :where(.role-screen) header > img { width:30vw }
+    :where(.role-screen) .clock #currentTime { font-size:12px; white-space:nowrap }
+}
+:where(.role-screen) .clock { font-size:13px; color:#506385; line-height:1.4 }
+:where(.role-screen) .watch { width:74px; flex:none; border-radius:50%; padding:3px;
+    background:linear-gradient(140deg,#8294b1,#fff 25%,#93a3bc 52%,#fff 78%,#7789ab);
+    box-shadow:0 3px 8px #12285235,0 0 0 1px #bfcbde }
+:where(.role-screen) .watch svg { display:block; width:100%; border-radius:50%;
+    background:radial-gradient(circle at 33% 20%,#184fbb,#05296b 57%,#041335 90%) }
+:where(.role-screen) #currentTime { font-size:21px; font-weight:700; font-variant-numeric:tabular-nums; color:#003399 }
+:where(.role-screen) .hero { position:relative; isolation:isolate; overflow:hidden; border-radius:24px; padding:clamp(28px,4vw,62px);
+    color:white; background:linear-gradient(115deg,#051c56,#0039a9 62%,#1966e4) }
+:where(.role-screen) .hero::before { content:""; position:absolute; inset:0; z-index:-1;
+    background:linear-gradient(115deg,transparent 61%,#ffffff14 61% 69%,transparent 69% 70%,#ffffff30 70% 70.2%,transparent 70.2%),
+               linear-gradient(168deg,transparent 67%,#ea1025 67% 76%,#001e64 76%); }
+:where(.role-screen) .hero img { position:absolute; right:4%; width:42%; height:84%; top:8%; object-fit:contain; filter:drop-shadow(0 13px 8px #00103699) }
+:where(.role-screen) .identity { font-size:15px; font-weight:600; color:#e2eeff }
+:where(.role-screen) .identity i { font-size:21px }
+:where(.role-screen) h1 { margin:13px 0 6px; font-size:clamp(36px,4vw,62px); letter-spacing:-.045em; line-height:1.1 }
+:where(.role-screen) .hero p { margin:0; color:#e2eeff; max-width:50%; line-height:1.5 }
+:where(.role-screen) .roles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(12px,1.4vw,24px); margin:30px 0 }
+:where(.role-screen) button { position:relative; text-align:left; cursor:pointer; color:inherit; font:inherit; padding:0; background:white;
+    border:1px solid #dce4f1; border-radius:20px; overflow:hidden; box-shadow:0 6px 20px #0b36700a;
+    transition:transform .25s,box-shadow .25s,border-color .25s }
+:where(.role-screen) .photo { display:block; overflow:hidden; aspect-ratio:1.16; background:#dde8fa }
+:where(.role-screen) .photo img { width:100%; height:100%; object-fit:cover; transition:transform .5s }
+:where(.role-screen) .role-info { position:relative; padding:32px 16px 22px; justify-content:space-between; gap:4px }
+:where(.role-screen) .symbol { position:absolute; left:15px; top:-25px; display:grid; place-items:center; border:4px solid white;
+    width:50px; height:50px; background:#003399; color:white; font-size:24px; border-radius:16px; transition:background .25s }
+:where(.role-screen) strong, :where(.role-screen) small { display:block }
+:where(.role-screen) strong { font-size:22px; letter-spacing:-.5px }
+:where(.role-screen) small { font-size:13px; color:#526887; margin-top:4px }
+:where(.role-screen) .arrow { color:#003399; font-size:21px; transition:transform .25s }
+:where(.role-screen) button:is(:hover,:focus-visible) { transform:translateY(-6px); border-color:#5684dc; box-shadow:0 18px 32px #00339920 }
+:where(.role-screen) button:is(:hover,:focus-visible) .photo img { transform:scale(1.08) }
+:where(.role-screen) button:is(:hover,:focus-visible) .symbol { background:#e50920 }
+:where(.role-screen) button:is(:hover,:focus-visible) .arrow { transform:translate(3px,-3px); color:#e50920 }
+:where(.role-screen) button:active { transform:scale(.98) }
+@media(max-width:1100px) {
+    :where(.role-screen) .roles { grid-template-columns:repeat(6,1fr) }
+    :where(.role-screen) button { grid-column:span 2 }
+    :where(.role-screen) button:nth-child(4) { grid-column:2/span 2 }
+    :where(.role-screen) .photo { aspect-ratio:1.8 }
+}
+@media(max-width:720px) {
+    :where(.role-screen) header img { width:min(35vw,135px) }
+    :where(.role-screen) .clock { font-size:11px; gap:7px }
+    :where(.role-screen) .watch { width:clamp(44px,14vw,58px); padding:2px }
+    :where(.role-screen) #currentTime { font-size:14px }
+    :where(.role-screen) .hero { padding:23px 18px; border-radius:17px }
+    :where(.role-screen) .hero p { display:none }
+    :where(.role-screen) .hero img { width:38%; right:3%; }
+    :where(.role-screen) .identity { font-size:12px; gap:5px }
+    :where(.role-screen) h1 { font-size:clamp(21px,5.5vw,34px); margin:6px 0 0 }
+    :where(.role-screen) .roles { grid-template-columns:repeat(2,minmax(0,1fr)); margin:14px 0; gap:10px }
+    :where(.role-screen) .roles button { grid-column:auto; display:flex; flex-direction:column; border-radius:14px }
+    :where(.role-screen) .photo { width:100%; height:clamp(72px,20vw,128px); aspect-ratio:auto }
+    :where(.role-screen) .role-info { width:100%; padding:18px 10px 10px }
+    :where(.role-screen) .symbol { left:8px; top:-17px; width:33px; height:33px; font-size:16px; border-radius:11px; border-width:3px }
+    :where(.role-screen) .arrow { position:absolute; top:9px; right:9px; font-size:17px }
+    :where(.role-screen) strong { font-size:17px }
+    :where(.role-screen) small { font-size:clamp(11px,3vw,13px); margin-top:2px }
+    :where(.role-screen) .roles button[data-role="service"] { grid-column:1 / -1; flex-direction:row; align-items:center }
+    :where(.role-screen) [data-role="service"] .photo { width:36%; flex:none }
+    :where(.role-screen) [data-role="service"] .role-info { padding:10px 24px }
+    :where(.role-screen) [data-role="service"] .symbol { left:-16px; top:calc(50% - 16px) }
+    :where(.role-screen) [data-role="service"] .arrow { top:calc(50% - 9px) }
+}
+@media(prefers-reduced-motion:reduce) { .role-screen * { transition:none!important; transform:none!important } }

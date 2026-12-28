@@ -1017,3 +1017,5 @@ Route::middleware([
 
     });
 });
+Route::get('/login-art/{slot}/{hash}', [\App\LoginPage::class, 'image'])
+    ->where('slot', 'logo|background|otp|car|gif|company|role_(?:banner|admin|sales|service|spare|account)')->where('hash', '[a-f0-9]{64}')->name('login.art');
