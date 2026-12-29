@@ -19,7 +19,9 @@ class MarketingController extends Controller
     public function index()
     {
         $companyId = Session::get('companyId');
-        $company = UserCompany::where('companyId', $companyId)->first();
+        $company = UserCompany::where('companyId', $companyId)
+            ->whereHas('years', fn ($years) => $years->where('companyyear.id', Session::get('companyyearId')))
+            ->first();
         return view('pages.marketing_template', compact('company'));
     }
 
