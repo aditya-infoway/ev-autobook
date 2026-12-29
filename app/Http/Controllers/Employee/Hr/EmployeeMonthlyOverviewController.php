@@ -218,6 +218,10 @@ class EmployeeMonthlyOverviewController extends Controller
             ->whereDate('toDate', '>=', $startDate->toDateString())
             ->get(['fromDate', 'toDate']);
 
+        if ($employeeSource !== 'employee') {
+            $approvedLeaves = collect();
+        }
+
         foreach ($approvedLeaves as $leave) {
             $leaveStart = Carbon::parse($leave->fromDate)->startOfDay();
             $leaveEnd = Carbon::parse($leave->toDate)->startOfDay();

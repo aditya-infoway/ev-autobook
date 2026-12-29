@@ -19,66 +19,15 @@ class EmployeeAttendanceController extends Controller
     // Skip Weekly Off and Full-Day Festival dates
     private function autoCheckoutMissed()
     {
-        $companyId  = Session::get('company_id');
-        $employeeId = Session::get('employeeId');
-
-        if (!$companyId || !$employeeId) {
-            return;
-        }
-
-        // Get employee's Weekly Off
-        $weeklyOff = DB::table('employeeregister')
-            ->where('companyId', $companyId)
-            ->where('employeeId', $employeeId)
-            ->where('employeeSource', 'employee')
-            ->where('delete', 0)
-            ->orderByDesc('id')
-            ->value('weeklyOff') ?: 'Sunday';
-
-        // Get pending check-out records
-        $records = DB::table('attendance')
-            ->where('companyId', $companyId)
-            ->where('employeeId', $employeeId)
+        DB::table('attendance')
+            ->where('companyId', Session::get('company_id'))
+            ->where('employeeId', Session::get('employeeId'))
             ->where('employeeSource', 'employee')
             ->where('date', '<', today()->toDateString())
-            ->whereNull('checkOut')
             ->whereNotNull('checkIn')
+            ->whereNull('checkOut')
             ->where('delete', 0)
-            ->get();
-
-        foreach ($records as $record) {
-
-            $date = Carbon::parse($record->date);
-
-            // Skip Weekly Off
-            if ($date->format('l') === $weeklyOff) {
-                continue;
-            }
-
-            // Check Festival on this date
-            $festival = Festival::dateMap(
-                $companyId,
-                $date->toDateString(),
-                $date->toDateString()
-            );
-
-            // Skip Full-Day Festival
-            if (
-                isset($festival[$date->toDateString()]) &&
-                $festival[$date->toDateString()]['day_type'] === 'full'
-            ) {
-                continue;
-            }
-
-            // Auto check-out for normal and Half-Day Festival
-            DB::table('attendance')
-                ->where('id', $record->id)
-                ->update([
-                    'checkOut' => '23:59:59',
-                    'status'   => 'Checked Out',
-                    'updated'  => now(),
-                ]);
-        }
+            ->update(['checkOut' => '23:59:59', 'status' => 'Checked Out', 'updated' => now()]);
     }
 
     public function index()
@@ -104,6 +53,8 @@ class EmployeeAttendanceController extends Controller
         $weeklyOff = DB::table('employeeregister')
             ->where('companyId', $companyId)
             ->where('employeeId', $employeeId)
+            ->where('employeeSource', 'employee')   // added
+            ->where('delete', 0)                    // added: skip deleted records
             ->orderByDesc('id')
             ->value('weeklyOff');
 
@@ -115,6 +66,7 @@ class EmployeeAttendanceController extends Controller
             ->join('shift as s', 's.id', '=', 'er.shiftId')
             ->where('er.companyId', $companyId)
             ->where('er.employeeId', $employeeId)
+            ->where('er.employeeSource', 'employee')
             ->where('er.delete', 0)
             ->where('s.companyId', $companyId)
             ->where('s.delete', 0)
@@ -154,24 +106,24 @@ class EmployeeAttendanceController extends Controller
         );
 
         $leaveRows = DB::table('leaveapplication as l')
-        ->leftJoin('leavetype as t', 't.id', '=', 'l.leaveTypeId')
-        ->where('l.companyId', $companyId)
-        ->where('l.employeeId', $employeeId)
-        ->where('l.delete', 0)
-        ->where('l.status', 'Approved')
-        ->where('l.fromDate', '<=', $endDate->toDateString())
-        ->where('l.toDate', '>=', $startDate->toDateString())
-        ->select(
-            'l.id',
-            'l.fromDate',
-            'l.toDate',
-            'l.dayType',
-            'l.totalDays',
-            'l.isPaid',
-            'l.leaveTypeId',
-            't.sandwichRule'
-        )
-        ->get();
+            ->leftJoin('leavetype as t', 't.id', '=', 'l.leaveTypeId')
+            ->where('l.companyId', $companyId)
+            ->where('l.employeeId', $employeeId)
+            ->where('l.delete', 0)
+            ->where('l.status', 'Approved')
+            ->where('l.fromDate', '<=', $endDate->toDateString())
+            ->where('l.toDate', '>=', $startDate->toDateString())
+            ->select(
+                'l.id',
+                'l.fromDate',
+                'l.toDate',
+                'l.dayType',
+                'l.totalDays',
+                'l.isPaid',
+                'l.leaveTypeId',
+                't.sandwichRule'
+            )
+            ->get();
 
         $rows = DB::table('attendance as a')
             ->where('a.companyId', $companyId)
@@ -224,7 +176,6 @@ class EmployeeAttendanceController extends Controller
 
                 $dateKey = $leaveDates[0];
                 $daysToApply = [$dateKey => 0.5];
-
             } else {
 
                 $daysToApply = [];
@@ -238,7 +189,6 @@ class EmployeeAttendanceController extends Controller
                     for ($d = $firstDate->copy(); $d->lte($lastDate); $d->addDay()) {
                         $daysToApply[$d->toDateString()] = 1;
                     }
-
                 } else {
 
                     // Normal full-day leave
@@ -248,8 +198,8 @@ class EmployeeAttendanceController extends Controller
 
                         $daysToApply[$dateKey] =
                             ($festival && $festival['day_type'] === 'half')
-                                ? 0.5
-                                : 1;
+                            ? 0.5
+                            : 1;
                     }
                 }
             }
@@ -320,7 +270,7 @@ class EmployeeAttendanceController extends Controller
 
                 $duration = '-';
 
-                if ($record->checkIn && $record->checkOut) {
+                if ($record->checkIn && $record->checkOut && $record->checkOut !== '23:59:59') {
                     $duration = Carbon::parse($record->checkIn)
                         ->diff(Carbon::parse($record->checkOut))
                         ->format('%H:%I:%S');
@@ -329,7 +279,7 @@ class EmployeeAttendanceController extends Controller
                 // Calculate Half Day
                 $halfDay = false;
 
-                if ($record->checkIn && $record->checkOut && $shift && $shift->totalWorkingHours) {
+                if ($record->checkIn && $record->checkOut && $record->checkOut !== '23:59:59' && $shift && $shift->totalWorkingHours) {
                     $checkInTime = Carbon::parse($dateRaw . ' ' . $record->checkIn);
                     $checkOutTime = Carbon::parse($dateRaw . ' ' . $record->checkOut);
 
@@ -429,22 +379,16 @@ class EmployeeAttendanceController extends Controller
                 $status = $festival['is_paid']
                     ? 'Paid Holiday'
                     : 'Unpaid Holiday';
-
             } elseif ($date->format('l') === $weeklyOff) {
                 $status = 'Week Off';
-
             } elseif ($leavePaidDays > 0 && $leaveUnpaidDays > 0) {
                 $status = 'Leave';
-
             } elseif ($leavePaidDays > 0) {
                 $status = 'Paid Leave';
-
             } elseif ($leaveUnpaidDays > 0) {
                 $status = 'Unpaid Leave';
-
             } elseif ($date->isToday()) {
                 $status = 'Not Checked In';
-
             } else {
                 $status = 'Absent';
             }

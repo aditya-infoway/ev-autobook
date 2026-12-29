@@ -17,6 +17,7 @@ class Shift extends Model
         'breakStart',
         'breakEnd',
         'totalWorkingHours',
+        'halfDayWorkingHours',
         'graceTime',
         'shiftType',
         'status',

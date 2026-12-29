@@ -38,6 +38,7 @@ class ShiftController extends Controller
                 's.breakStart',
                 's.breakEnd',
                 's.totalWorkingHours',
+                's.halfDayWorkingHours',
                 's.graceTime',
                 's.shiftType',
                 's.status',
@@ -89,6 +90,7 @@ class ShiftController extends Controller
             'breakStart' => 'nullable|date_format:H:i',
             'breakEnd' => 'nullable|date_format:H:i',
             'totalWorkingHours' => 'required|numeric|min:0',
+            'halfDayWorkingHours' => 'nullable|numeric|min:0|max:999.99',
             'graceTime' => 'required|integer|min:0',
             'shiftType' => 'required|in:Fixed,Flexible',
             'status' => 'required|in:0,1',
@@ -115,6 +117,8 @@ class ShiftController extends Controller
         $shift->shiftType = $request->shiftType;
         $shift->status = $request->status;
         $shift->delete = 0;
+
+        $shift->halfDayWorkingHours = $request->halfDayWorkingHours;
 
         $shift->save();
 
@@ -172,6 +176,7 @@ class ShiftController extends Controller
             'breakStart' => 'nullable|date_format:H:i',
             'breakEnd' => 'nullable|date_format:H:i',
             'totalWorkingHours' => 'required|numeric|min:0',
+            'halfDayWorkingHours' => 'nullable|numeric|min:0|max:999.99',
             'graceTime' => 'required|integer|min:0',
             'shiftType' => 'required|in:Fixed,Flexible',
             'status' => 'required|in:0,1',
@@ -206,6 +211,8 @@ class ShiftController extends Controller
         $shift->graceTime = $request->graceTime;
         $shift->shiftType = $request->shiftType;
         $shift->status = $request->status;
+
+        $shift->halfDayWorkingHours = $request->halfDayWorkingHours;
 
         $shift->save();
 

@@ -35,6 +35,7 @@
                                     <th>Break Start</th>
                                     <th>Break End</th>
                                     <th>Total Working Hours</th>
+                                    <th>Half Day Working Hours</th>
                                     <th>Grace Time</th>
                                     <th>Shift Type</th>
                                     <th>Status</th>
@@ -114,6 +115,17 @@
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Total Working Hours</label>
                                 <input type="number" step="0.01" name="totalWorkingHours" class="form-control" placeholder="Total Working Hours" readonly>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Half Day Working Hours</label>
+                                <input type="number"
+                                    step="0.01"
+                                    min="0"
+                                    max="999.99"
+                                    name="halfDayWorkingHours"
+                                    class="form-control"
+                                    placeholder="Enter Half Day Hours">
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -222,6 +234,18 @@
                                 <label class="form-label">Total Working Hours</label>
                                 <input type="number" step="0.01" name="totalWorkingHours" id="editTotalWorkingHours"
                                     class="form-control" readonly>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Half Day Working Hours</label>
+                                <input type="number"
+                                    step="0.01"
+                                    min="0"
+                                    max="999.99"
+                                    name="halfDayWorkingHours"
+                                    id="editHalfDayWorkingHours"
+                                    class="form-control"
+                                    placeholder="Enter Half Day Hours">
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -335,6 +359,11 @@
                     {
                         data: 'totalWorkingHours',
                         name: 'totalWorkingHours'
+                    },
+                    {
+                        data: 'halfDayWorkingHours',
+                        name: 'halfDayWorkingHours',
+                        defaultContent: '-'
                     },
                     {
                         data: 'graceTime',
@@ -517,6 +546,7 @@
                                 'HH:mm:ss').format('hh:mm A') : '');
 
                             $('#editTotalWorkingHours').val(data.totalWorkingHours);
+                            $('#editHalfDayWorkingHours').val(data.halfDayWorkingHours);
                             $('#editGraceTime').val(data.graceTime);
                             $('#editShiftType').val(data.shiftType);
                             $('#editShiftStatus').val(data.status);

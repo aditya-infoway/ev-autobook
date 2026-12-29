@@ -114,6 +114,10 @@ class SalaryCalculationService
             ->whereDate('toDate', '>=', $startDate->toDateString())
             ->get();
 
+        if ($employeeSource !== 'employee') {
+            $leaves = collect();
+        }
+
         $savedRecords = [];
 
         for (
@@ -127,7 +131,8 @@ class SalaryCalculationService
             $attendance = $attendanceRecords->get($dateRaw);
             $festival = $festivalMap[$dateRaw] ?? null;
 
-            $hasAttendance = $attendance && !empty($attendance->checkIn);
+            $hasAttendance = $attendance && !empty($attendance->checkIn)
+                && ($isToday || (!empty($attendance->checkOut) && $attendance->checkOut !== '23:59:59'));
 
             // Preserve already finalized records.
             $existing = EmployeeSalaryRecord::where('companyId', $companyId)
@@ -160,33 +165,12 @@ class SalaryCalculationService
                     $dateRaw . ' ' . $attendance->checkIn
                 );
 
-                if ($attendance->checkOut) {
-
-                    // Auto checkout is stored as 23:59:59.
-                    // For salary, use the employee's shift end time.
-                    if (
-                        $attendance->checkOut === '23:59:59' &&
-                        !$isToday &&
-                        $shift &&
-                        $shift->shiftEndTime
-                    ) {
-                        $checkOut = Carbon::parse(
-                            $dateRaw . ' ' . $shift->shiftEndTime
-                        );
-
-                        // Handle overnight shifts
-                        if ($checkOut->lte($checkIn)) {
-                            $checkOut->addDay();
-                        }
-                    } else {
-                        $checkOut = Carbon::parse(
-                            $dateRaw . ' ' . $attendance->checkOut
-                        );
-                    }
-                } elseif ($isToday) {
+                if ($attendance->checkOut && $attendance->checkOut !== '23:59:59') {
+                    $checkOut = Carbon::parse($dateRaw . ' ' . $attendance->checkOut);
+                } elseif (!$attendance->checkOut && $isToday) {
                     $checkOut = now();
                 } else {
-                    $checkOut = null;
+                    $checkOut = null; // forgot to check out: no pay for worked time
                 }
 
                 if ($checkOut && $checkOut->gt($checkIn)) {
@@ -256,7 +240,7 @@ class SalaryCalculationService
                         // Paid half festival:
                         // No attendance = 0.5
                         // Attendance = 1
-                        $payableMinutes = $hasAttendance
+                        $payableMinutes = ($hasAttendance || ($leave && $leave->isPaid))
                             ? self::DAILY_WORKING_MINUTES
                             : 240;
 
@@ -265,7 +249,7 @@ class SalaryCalculationService
                         // Unpaid half festival:
                         // No attendance = 0
                         // Attendance = 0.5
-                        $payableMinutes = $hasAttendance ? 240 : 0;
+                        $payableMinutes = ($hasAttendance ? 240 : 0) + ($leave && $leave->isPaid ? 240 : 0);
 
                         $status = 'Unpaid Half Festival';
                     }
@@ -287,9 +271,15 @@ class SalaryCalculationService
              * Approved Leave calculation
              */
             } elseif ($leave) {
-                $isPaid = (bool) $leave->isPaid;
+                $paidLeaves = $leaves->filter(fn($item) => (bool) $item->isPaid
+                    && $dateRaw >= Carbon::parse($item->fromDate)->toDateString()
+                    && $dateRaw <= Carbon::parse($item->toDate)->toDateString());
 
-                $leaveMinutes = str_contains((string) $leave->dayType, 'half') ? 240 : 480;
+                $isPaid = $paidLeaves->isNotEmpty();
+
+                $leaveMinutes = min(480, $paidLeaves->sum(
+                    fn($item) => str_contains((string) $item->dayType, 'half') ? 240 : 480
+                ));
 
                 $payableMinutes = $isPaid
                     ? min(

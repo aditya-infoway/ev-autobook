@@ -11,332 +11,61 @@ use Illuminate\Support\Facades\Session;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use App\Http\Controllers\Employee\Hr\EmployeeMonthlyOverviewController;
 
 class PayrollController extends Controller
 {
-    /**
-     * Payroll page
-     */
-    public function index()
+    // Money rules. 0 = no money added or deducted.
+    private const LATE_MARK_DEDUCTION = 0;   // per late mark
+    private const OT_DAY_AMOUNT = 0;         // per OT day
+    private const OT_MIN_MINUTES = 60;       // extra minutes before a day is shown as OT
+
+    // Payroll page: shows the same table as the Excel file
+    public function index(Request $request)
     {
         $companyId = Session::get('company_id');
 
         abort_unless($companyId, 401);
 
-        return view('employee.hr.payroll');
+        $month = $request->input('month', today()->format('Y-m'));
+        $table = null;
+
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $month)) {
+
+            $spreadsheet = $this->buildSpreadsheet($companyId, $month);
+
+            if ($spreadsheet) {
+                $table = $this->toTable($spreadsheet->getActiveSheet());
+                $spreadsheet->disconnectWorksheets();
+            }
+        }
+
+        return view('employee.hr.payroll', compact('table', 'month'));
     }
 
-    /**
-     * Export all employees payroll in one Excel sheet
-     */
     public function exportExcel(Request $request)
     {
         $companyId = Session::get('company_id');
 
         abort_unless($companyId, 401);
 
-        $input = $request->validate([
-            'month' => 'required|date_format:Y-m',
-        ]);
+        $month = $request->validate(['month' => 'required|date_format:Y-m'])['month'];
 
-        $month = $input['month'];
+        $spreadsheet = $this->buildSpreadsheet($companyId, $month);
 
-        $startDate = Carbon::createFromFormat('!Y-m', $month)
-            ->startOfMonth();
-
-        if ($startDate->gt(today())) {
-            return back()->withErrors([
-                'month' => 'Future months are not available.',
-            ]);
+        if (!$spreadsheet) {
+            return back()->withErrors(['month' => 'No payroll data for this month.']);
         }
-
-        $monthEnd = $startDate->copy()->endOfMonth();
-
-        // Keep future date columns blank for the current month.
-        $lastDate = $monthEnd->copy();
-
-        // Get regular employees
-        $employees = DB::table('employee')
-            ->where('companyId', $companyId)
-            ->where('delete', 0)
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(function ($employee) {
-                $employee->employeeSource = 'employee';
-                return $employee;
-            });
-
-        // Get selected interviewees
-        $interviewees = DB::table('employeeinterview')
-            ->where('companyId', $companyId)
-            ->where('delete', 0)
-            ->where('status', 'Selected')
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(function ($employee) {
-                $employee->employeeSource = 'interview';
-                return $employee;
-            });
-
-        $employees = $employees
-            ->concat($interviewees)
-            ->sortBy('name')
-            ->values();
-
-        if ($employees->isEmpty()) {
-            return back()->withErrors([
-                'month' => 'No employees found.',
-            ]);
-        }
-
-        // Reuse the existing Monthly Overview calculation.
-        $monthlyOverview = app(EmployeeMonthlyOverviewController::class);
-
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-
-        $sheet->setTitle('Monthly Payroll');
-
-        // -------------------------------------------------
-        // HEADINGS
-        // -------------------------------------------------
-
-        $dates = [];
-
-        for (
-            $date = $startDate->copy();
-            $date->lte($lastDate);
-            $date->addDay()
-        ) {
-            $dates[] = $date->copy();
-        }
-
-        $headings = ['Employee Name', 'Designation'];
-
-        foreach ($dates as $date) {
-            $headings[] = $date->format('d-m-Y') . "\n" .
-                $date->format('l');
-        }
-
-        $headings = array_merge($headings, [
-            'Days',
-            'Basic Salary',
-            'Per Day',
-            'Present',
-            'Half Day',
-            'Late Mark',
-            'Earned Salary',
-            'Final',
-        ]);
-
-        $sheet->fromArray($headings, null, 'A1');
-
-        // -------------------------------------------------
-        // EMPLOYEE PAYROLL DATA
-        // -------------------------------------------------
-
-        $rowNumber = 2;
-
-        // Days, Basic, Per Day, Present, Half Day, Late, Earned, Final
-        $totals = array_fill(0, 8, 0);
-
-        $summaryStartColumn = count($dates) + 3;
-
-        $times = [];
-
-        foreach ($employees as $employee) {
-
-            // Latest employee registration
-            $profile = DB::table('employeeregister')
-                ->where('companyId', $companyId)
-                ->where('employeeId', $employee->id)
-                ->where('employeeSource', $employee->employeeSource)
-                ->where('delete', 0)
-                ->orderByDesc('id')
-                ->first();
-
-            // Skip employees who do not have an employee registration profile.
-            if (!$profile) {
-                continue;
-            }
-
-            $basicSalary = (float) ($profile->basicSalary ?? 0);
-
-            $designation = $profile->designation ?? '-';
-
-            $weeklyOff = $profile->weeklyOff ?: 'Sunday';
-
-            // Calculate monthly working days using the same
-            // weekly-off basis as SalaryCalculationService.
-            $workingDays = 0;
-
-            foreach ($dates as $date) {
-                if ($date->format('l') !== $weeklyOff) {
-                    $workingDays++;
-                }
-            }
-
-            $perDaySalary = $workingDays > 0
-                ? round($basicSalary / $workingDays, 2)
-                : 0;
-
-            // Reuse existing Monthly Overview data.
-            $dataRequest = Request::create(
-                '/employee-monthly-overview/data',
-                'GET',
-                [
-                    'employeeId' => $employee->id,
-                    'employeeSource' => $employee->employeeSource,
-                    'month' => $month,
-                ]
-            );
-
-            $response = $monthlyOverview->data($dataRequest);
-
-            if ($response->getStatusCode() !== 200) {
-                continue;
-            }
-
-            $result = $response->getData(true);
-
-            $dailyData = collect($result['data'] ?? [])
-                ->keyBy('dateRaw');
-
-            // Use Monthly Overview's netAmount.
-            $earnedSalary = (float) ($result['netAmount'] ?? 0);
-
-            $presentCount = 0;
-            $halfDayCount = 0;
-            $lateMarkCount = 0;
-
-            $sheet->setCellValue('A' . $rowNumber, $employee->name);
-            $sheet->setCellValue('B' . $rowNumber, $designation);
-
-            // Date cells
-            foreach ($dates as $index => $date) {
-
-                $day = $dailyData->get($date->toDateString());
-
-                if (!$day) {
-                    continue;
-                }
-
-                $cellValue = '';
-
-                if (!empty($day['id'])) {
-
-                    $presentCount++;
-
-                    if (!empty($day['halfDay'])) {
-                        $halfDayCount++;
-                        $cellValue = 'HD';
-                    } else {
-                        $cellValue = 'P';
-                    }
-
-                    if (!empty($day['lateMark'])) {
-                        $lateMarkCount++;
-                        $cellValue .= ' L';
-                    }
-                } elseif (!empty($day['festivalHalfDay'])) {
-
-                    $cellValue = !empty($day['festivalPaid']) ? 'PH' : 'UH';
-                } elseif (!empty($day['leaveApproved'])) {
-
-                    $cellValue = ($day['dailySalary'] ?? 0) > 0 ? 'PL' : 'UL';
-                } else {
-
-                    $codes = [
-                        'Week Off' => 'WO',
-                        'Paid Holiday' => 'PH',
-                        'Unpaid Holiday' => 'UH',
-                        'Absent' => 'A',
-                    ];
-
-                    $cellValue = $codes[$day['status'] ?? ''] ?? '';
-                }
-
-                $cell = Coordinate::stringFromColumnIndex($index + 3) . $rowNumber;
-                $sheet->setCellValue($cell, $cellValue);
-
-                $lines = [];
-
-                foreach (['checkIn', 'checkOut'] as $key) {
-                    $time = $day[$key] ?? '-';
-
-                    // Skip empty and auto check-out times
-                    if ($time !== '-' && $time !== '11:59:59 PM') {
-                        $lines[] = Carbon::parse($time)->format('h:i A');
-                    }
-                }
-
-                if ($lines) {
-                    $times[$cell] = implode("\n", $lines);
-                }
-            }
-
-            $summaryValues = [
-                $workingDays,
-                $basicSalary,
-                $perDaySalary,
-                $presentCount,
-                $halfDayCount,
-                $lateMarkCount,
-                $earnedSalary,
-                $earnedSalary,
-            ];
-
-            foreach ($summaryValues as $index => $value) {
-                $sheet->setCellValue(
-                    Coordinate::stringFromColumnIndex($summaryStartColumn + $index) . $rowNumber,
-                    $value
-                );
-
-                $totals[$index] += $value;
-            }
-
-            $rowNumber++;
-        }
-
-        // -------------------------------------------------
-        // TOTAL ROW
-        // -------------------------------------------------
-
-        $totalRow = $rowNumber;
-
-        $sheet->setCellValue('A' . $totalRow, 'TOTAL');
-
-        foreach ($totals as $index => $value) {
-            $sheet->setCellValue(
-                Coordinate::stringFromColumnIndex($summaryStartColumn + $index) . $totalRow,
-                $value
-            );
-        }
-
-        $this->applyDesign($sheet, $totalRow);
-
-        foreach ($times as $cell => $text) {
-            $sheet->setCellValue($cell, $text);
-        }
-
-        // -------------------------------------------------
-        // DOWNLOAD EXCEL
-        // -------------------------------------------------
-
-        $fileName = 'monthly-payroll-' . $month . '.xlsx';
 
         return response()->streamDownload(
             function () use ($spreadsheet) {
-                $writer = new Xlsx($spreadsheet);
-                $writer->save('php://output');
-
+                (new Xlsx($spreadsheet))->save('php://output');
                 $spreadsheet->disconnectWorksheets();
             },
-            $fileName,
+            'monthly-payroll-' . $month . '.xlsx',
             [
                 'Content-Type' =>
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -345,15 +74,293 @@ class PayrollController extends Controller
         );
     }
 
-    /**
-     * Colors and layout of the payroll sheet
-     */
-    private function applyDesign($sheet, int $totalRow): void
+    // Calculation and design, used by both the page and the Excel file
+    private function buildSpreadsheet($companyId, string $month): ?Spreadsheet
     {
-        $lastIndex = Coordinate::columnIndexFromString($sheet->getHighestColumn());
+        $startDate = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
+
+        if ($startDate->gt(today())) {
+            return null;
+        }
+
+        // All dates of the month (future dates stay blank)
+        $dates = [];
+
+        for ($date = $startDate->copy(); $date->month === $startDate->month; $date->addDay()) {
+            $dates[] = $date->copy();
+        }
+
+        $employees = DB::table('employee')
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->get(['id', 'name'])
+            ->map(function ($e) {
+                $e->employeeSource = 'employee';
+                return $e;
+            });
+
+        $interviewees = DB::table('employeeinterview')
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->where('status', 'Selected')
+            ->get(['id', 'name'])
+            ->map(function ($e) {
+                $e->employeeSource = 'interview';
+                return $e;
+            });
+
+        $employees = $employees->concat($interviewees)->sortBy('name')->values();
+
+        if ($employees->isEmpty()) {
+            return null;
+        }
+
+        $monthlyOverview = app(EmployeeMonthlyOverviewController::class);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Monthly Payroll');
+
         $col = fn(int $i) => Coordinate::stringFromColumnIndex($i);
-        $last = $col($lastIndex);
-        $firstSummary = $lastIndex - 7;
+
+        $first = count($dates) + 4; // first summary column
+        $last = $col($first + 14);
+
+        // ---------------- Two-row header ----------------
+
+        foreach (['Employee ID', 'Employee Name', 'Designation'] as $i => $title) {
+            $c = $col($i + 1);
+            $sheet->setCellValue("{$c}1", $title);
+            $sheet->mergeCells("{$c}1:{$c}2");
+        }
+
+        foreach ($dates as $i => $date) {
+            $c = $col($i + 4);
+            $sheet->setCellValue("{$c}1", $date->format('d-m-Y'));
+            $sheet->setCellValue("{$c}2", $date->format('l'));
+        }
+
+        // title => [offset, width in columns]
+        $summaryHeadings = [
+            'Days' => [0, 1],
+            'Salary' => [1, 1],
+            'Per Day' => [2, 1],
+            'Present' => [3, 2],
+            'Half Day' => [5, 2],
+            'Late Mark' => [7, 2],
+            'OT' => [9, 2],
+            'Net Salary' => [11, 1],
+            'Advance' => [12, 1],
+            'Incentive' => [13, 1],
+            'Final' => [14, 1],
+        ];
+
+        foreach ($summaryHeadings as $title => [$offset, $span]) {
+            $from = $col($first + $offset);
+            $to = $col($first + $offset + $span - 1);
+
+            $sheet->setCellValue("{$from}1", $title);
+            $sheet->mergeCells($span === 1 ? "{$from}1:{$from}2" : "{$from}1:{$to}2");
+        }
+
+        // ---------------- Employee rows ----------------
+
+        $row = 3;
+        $colors = [];
+        $totals = array_fill(0, 15, 0);
+
+        foreach ($employees as $employee) {
+
+            $profile = DB::table('employeeregister')
+                ->where('companyId', $companyId)
+                ->where('employeeId', $employee->id)
+                ->where('employeeSource', $employee->employeeSource)
+                ->where('delete', 0)
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$profile) {
+                continue;
+            }
+
+            $response = $monthlyOverview->data(Request::create(
+                '/employee-monthly-overview/data',
+                'GET',
+                [
+                    'employeeId' => $employee->id,
+                    'employeeSource' => $employee->employeeSource,
+                    'month' => $month,
+                ]
+            ));
+
+            if ($response->getStatusCode() !== 200) {
+                continue;
+            }
+
+            $result = $response->getData(true);
+            $dailyData = collect($result['data'] ?? [])->keyBy('dateRaw');
+
+            // Overtime minutes saved by the salary service
+            $overtime = EmployeeSalaryRecord::where('companyId', $companyId)
+                ->where('employeeId', $employee->id)
+                ->where('employeeSource', $employee->employeeSource)
+                ->where('delete', 0)
+                ->whereBetween('date', [
+                    $dates[0]->toDateString(),
+                    end($dates)->toDateString(),
+                ])
+                ->get()
+                ->mapWithKeys(fn($r) => [
+                    Carbon::parse($r->date)->toDateString() => (int) $r->overtimeMinutes,
+                ]);
+
+            $basicSalary = (float) ($profile->basicSalary ?? 0);
+            $weeklyOff = $profile->weeklyOff ?: 'Sunday';
+
+            $workingDays = count(array_filter(
+                $dates,
+                fn($d) => $d->format('l') !== $weeklyOff
+            ));
+
+            $perDay = $workingDays > 0 ? round($basicSalary / $workingDays, 2) : 0;
+
+            $present = $half = $late = $otDays = 0;
+            $halfAmount = 0;
+
+            $sheet->setCellValueExplicit(
+                "A{$row}",
+                (string) (($profile->employeeCode ?? null) ?: $employee->id),
+                DataType::TYPE_STRING
+            );
+            $sheet->setCellValue("B{$row}", $employee->name);
+            $sheet->setCellValue("C{$row}", $profile->designation ?? '-');
+
+            foreach ($dates as $i => $date) {
+
+                $dateRaw = $date->toDateString();
+                $day = $dailyData->get($dateRaw);
+
+                if (!$day) {
+                    continue;
+                }
+
+                $cell = $col($i + 4) . $row;
+                $text = '';
+                $color = null;
+
+                if (!empty($day['id'])) {
+
+                    $isHalf = !empty($day['halfDay']);
+                    $isLate = !empty($day['lateMark']);
+                    $isOt = ($overtime[$dateRaw] ?? 0) >= self::OT_MIN_MINUTES;
+
+                    if ($isHalf) {
+                        $half++;
+                        $halfAmount += (float) ($day['dailySalary'] ?? 0);
+                    } elseif (($day['checkOut'] ?? '-') !== '11:59:59 PM') {
+                        $present++;
+                    }
+
+                    $late += $isLate ? 1 : 0;
+                    $otDays += $isOt ? 1 : 0;
+
+                    $lines = [];
+
+                    foreach (['checkIn', 'checkOut'] as $key) {
+                        $time = $day[$key] ?? '-';
+
+                        if ($time === '11:59:59 PM') {
+                            $lines[] = 'Auto Out';
+                        } elseif ($time !== '-') {
+                            $lines[] = Carbon::parse($time)->format('h:i A');
+                        }
+                    }
+
+                    $text = implode("\n", $lines);
+
+                    if (in_array('Auto Out', $lines, true)) {
+                        $color = 'BFBFBF';
+                    } elseif ($isHalf) {
+                        $color = 'FFC000';
+                    } elseif ($isLate) {
+                        $color = 'FFFF00';
+                    } elseif ($isOt) {
+                        $color = '00B0F0';
+                    } else {
+                        $color = '92D050';
+                    }
+                } elseif (!empty($day['leaveApproved'])) {
+
+                    $paid = ($day['dailySalary'] ?? 0) > 0;
+                    $text = $paid ? 'PL' : 'UL';
+                    $color = $paid ? 'DDEBF7' : 'FF0000';
+                } else {
+
+                    $status = $day['status'] ?? '';
+
+                    if (!empty($day['festivalHalfDay'])) {
+                        $text = !empty($day['festivalPaid']) ? 'PH' : 'UH';
+                        $color = 'DDEBF7';
+                    } elseif ($status === 'Paid Holiday') {
+                        $text = 'PH';
+                        $color = 'DDEBF7';
+                    } elseif ($status === 'Unpaid Holiday') {
+                        $text = 'UH';
+                        $color = 'DDEBF7';
+                    } elseif ($status === 'Week Off' || $status === 'Absent') {
+                        $color = 'FF0000';
+                    }
+                }
+
+                $sheet->setCellValue($cell, $text);
+
+                if ($color) {
+                    $colors[$cell] = $color;
+                }
+            }
+
+            $earned = (float) ($result['netAmount'] ?? 0);
+            $lateAmount = $late * self::LATE_MARK_DEDUCTION;
+            $otAmount = $otDays * self::OT_DAY_AMOUNT;
+            $salary = max(0, round($earned - $lateAmount + $otAmount, 2));
+            $advance = 0;   // not stored in the system yet
+            $incentive = 0; // not stored in the system yet
+
+            $values = [
+                count($dates),
+                $basicSalary,
+                $perDay,
+                $present,
+                round($earned - $halfAmount, 2),
+                $half,
+                round($halfAmount, 2),
+                $late,
+                $lateAmount,
+                $otDays,
+                $otAmount,
+                $salary,
+                $advance,
+                $incentive,
+                round($salary - $advance + $incentive, 2),
+            ];
+
+            foreach ($values as $i => $value) {
+                $sheet->setCellValue($col($first + $i) . $row, $value);
+                $totals[$i] += $value;
+            }
+
+            $row++;
+        }
+
+        // ---------------- Totals ----------------
+
+        $totalRow = $row;
+
+        foreach ([1, 4, 6, 8, 10, 11, 12, 13, 14] as $i) {
+            $sheet->setCellValue($col($first + $i) . $totalRow, $totals[$i]);
+        }
+
+        // ---------------- Design ----------------
 
         $fill = function (string $range, string $rgb) use ($sheet) {
             $sheet->getStyle($range)->getFill()
@@ -361,13 +368,8 @@ class PayrollController extends Controller
                 ->getStartColor()->setRGB($rgb);
         };
 
-        // Black text, thin borders, centered
         $sheet->getStyle("A1:{$last}{$totalRow}")->applyFromArray([
-            'font' => [
-                'name' => 'Calibri',
-                'size' => 10,
-                'color' => ['rgb' => '000000'],
-            ],
+            'font' => ['name' => 'Calibri', 'size' => 10, 'color' => ['rgb' => '000000']],
             'alignment' => [
                 'horizontal' => Alignment::HORIZONTAL_CENTER,
                 'vertical' => Alignment::VERTICAL_CENTER,
@@ -381,65 +383,95 @@ class PayrollController extends Controller
             ],
         ]);
 
-        // Headers: blue summary block, red Sundays
-        $fill($col($firstSummary) . "1:{$last}1", '00B0F0');
+        $fill($col($first) . "1:{$last}2", '00B0F0');
 
-        for ($i = 3; $i < $firstSummary; $i++) {
-            if (str_contains((string) $sheet->getCell($col($i) . '1')->getValue(), 'Sunday')) {
-                $fill($col($i) . '1', 'FF0000');
+        foreach ($dates as $i => $date) {
+            if ($date->format('l') === 'Sunday') {
+                $c = $col($i + 4);
+                $fill("{$c}1:{$c}2", 'FF0000');
             }
         }
 
-        // Attendance colors
-        $colors = [
-            'P' => '92D050',
-            'P L' => 'FFFF00',
-            'HD' => 'FFC000',
-            'HD L' => 'FFC000',
-            'A' => 'FF0000',
-            'WO' => 'FF0000',
-            'PH' => 'DDEBF7',
-            'UH' => 'DDEBF7',
-            'PL' => 'DDEBF7',
-            'UL' => 'FF0000',
-        ];
+        foreach ($colors as $cell => $color) {
+            $fill($cell, $color);
+        }
 
-        for ($row = 2; $row < $totalRow; $row++) {
-            for ($i = 3; $i < $firstSummary; $i++) {
-                $cell = $col($i) . $row;
-                $value = (string) $sheet->getCell($cell)->getValue();
+        if ($totalRow > 3) {
+            foreach ([11, 14] as $i) {
+                $c = $col($first + $i);
+                $fill("{$c}3:{$c}" . ($totalRow - 1), '92D050');
+            }
+        }
 
-                if (isset($colors[$value])) {
-                    $fill($cell, $colors[$value]);
+        foreach ([1, 2, 4, 6, 11, 14] as $i) {
+            $c = $col($first + $i);
+            $sheet->getStyle("{$c}3:{$c}{$totalRow}")
+                ->getNumberFormat()->setFormatCode('0.00');
+        }
+
+        $sheet->getColumnDimension('A')->setWidth(12);
+        $sheet->getColumnDimension('B')->setWidth(28);
+        $sheet->getColumnDimension('C')->setWidth(20);
+
+        for ($i = 4; $i <= $first + 14; $i++) {
+            $sheet->getColumnDimension($col($i))->setWidth($i < $first ? 11 : 10);
+        }
+
+        for ($r = 3; $r < $totalRow; $r++) {
+            $sheet->getRowDimension($r)->setRowHeight(30);
+        }
+
+        $sheet->freezePane('D3');
+
+        return $spreadsheet;
+    }
+
+    // Sheet cells to rows for the Blade table
+    private function toTable($sheet): array
+    {
+        $spans = [];
+        $hidden = [];
+
+        foreach ($sheet->getMergeCells() as $range) {
+            $cells = Coordinate::extractAllCellReferencesInRange($range);
+            [[$c1, $r1], [$c2, $r2]] = Coordinate::rangeBoundaries($range);
+
+            $spans[$cells[0]] = [$c2 - $c1 + 1, $r2 - $r1 + 1];
+
+            foreach (array_slice($cells, 1) as $cell) {
+                $hidden[$cell] = true;
+            }
+        }
+
+        $lastColumn = Coordinate::columnIndexFromString($sheet->getHighestColumn());
+        $rows = [];
+
+        for ($r = 1; $r <= $sheet->getHighestRow(); $r++) {
+            $row = [];
+
+            for ($c = 1; $c <= $lastColumn; $c++) {
+                $ref = Coordinate::stringFromColumnIndex($c) . $r;
+
+                if (isset($hidden[$ref])) {
+                    continue;
                 }
+
+                $fill = $sheet->getStyle($ref)->getFill();
+
+                $row[] = [
+                    'column' => $c,
+                    'value' => $sheet->getCell($ref)->getFormattedValue(),
+                    'colspan' => $spans[$ref][0] ?? 1,
+                    'rowspan' => $spans[$ref][1] ?? 1,
+                    'color' => $fill->getFillType() === Fill::FILL_SOLID
+                        ? $fill->getStartColor()->getRGB()
+                        : null,
+                ];
             }
 
-            $sheet->getRowDimension($row)->setRowHeight(30);
+            $rows[] = $row;
         }
 
-        // Green Earned Salary and Final columns
-        if ($totalRow > 2) {
-            $fill($col($lastIndex - 1) . '2:' . $last . ($totalRow - 1), '92D050');
-        }
-
-        // Money format: Basic, Per Day, Earned, Final
-        foreach ([1, 2, 6, 7] as $offset) {
-            $column = $col($firstSummary + $offset);
-
-            $sheet->getStyle("{$column}2:{$column}{$totalRow}")
-                ->getNumberFormat()
-                ->setFormatCode('#,##0.00');
-        }
-
-        // Widths and freeze
-        $sheet->getColumnDimension('A')->setWidth(26);
-        $sheet->getColumnDimension('B')->setWidth(20);
-
-        for ($i = 3; $i <= $lastIndex; $i++) {
-            $sheet->getColumnDimension($col($i))->setWidth($i < $firstSummary ? 11 : 12);
-        }
-
-        $sheet->getRowDimension(1)->setRowHeight(32);
-        $sheet->freezePane('C2');
+        return $rows;
     }
 }
