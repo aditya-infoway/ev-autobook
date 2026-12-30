@@ -12,8 +12,21 @@ class LeaveType extends Model
     const UPDATED_AT = 'updated';
 
     protected $fillable = [
-        'companyId', 'leaveName', 'leaveCode', 'isPaid', 'isLimited', 'daysPerYear', 'proRata',
-        'allowHalfDay', 'sandwichRule', 'maxConsecutiveDays', 'minNoticeDays', 'backDateDays',
-        'documentAfterDays', 'gender', 'status', 'delete',
+        'companyId',
+        'leaveName',
+        'leaveCode',
+        'isPaid',
+        'isLimited',
+        'daysPerYear',
+        'proRata',
+        'allowHalfDay',
+        'sandwichRule',
+        'maxConsecutiveDays',
+        'minNoticeDays',
+        'backDateDays',
+        'documentAfterDays',
+        'gender',
+        'status',
+        'delete',
     ];
 }

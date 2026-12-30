@@ -85,7 +85,7 @@
                             class="ti ti-calendar-user me-2"></i>Leave</a>
                     <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                             class="ti ti-calendar-check me-2"></i>Attendance</a>
-                    <hr class="my-2">                           
+                    <hr class="my-2">
                     <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                             class="ti ti-logout me-2"></i>Logout</a>
                 </div>
@@ -102,10 +102,10 @@
                     Profile</a>
                 <hr class="my-2">
                 <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
-                            class="ti ti-calendar-user me-2"></i>Leave</a>
-                    <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
-                            class="ti ti-calendar-check me-2"></i>Attendance</a>
-                    <hr class="my-2">
+                        class="ti ti-calendar-user me-2"></i>Leave</a>
+                <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
+                        class="ti ti-calendar-check me-2"></i>Attendance</a>
+                <hr class="my-2">
                 <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                         class="ti ti-logout me-2"></i>Logout</a>
             </div>
@@ -157,7 +157,7 @@
                     </a>
                     <ul>
                         <li><span class="submenu-line"></span><a
-                            href="{{ route('employee.hr.leavetype.index') }}">Leave</a></li>
+                                href="{{ route('employee.hr.leavetype.index') }}">Leave</a></li>
                     </ul>
                 </li>
 
@@ -175,7 +175,7 @@
                         <li><span class="submenu-line"></span><a
                                 href="{{ route('employee.hr.monthly-overview.index') }}">Employee Overview</a></li>
                         <li><span class="submenu-line"></span><a
-                             href="{{ route('employee.hr.payroll.index') }}">Monthly Payroll</a></li>        
+                                href="{{ route('employee.hr.payroll.index') }}">Monthly Payroll</a></li>
                     </ul>
                 </li>
                 <li class="submenu">
@@ -200,8 +200,40 @@
                         <span class="menu-arrow"></span>
                     </a>
                     <ul>
-                        <li><span class="submenu-line"></span><a
-                            href="{{ route('employee.hr.leave.index') }}">Leave Approval</a></li>
+                        <li><span class="submenu-line"></span><a href="{{ route('employee.hr.leave.index') }}">Leave
+                                Approval</a></li>
+                    </ul>
+                </li>
+
+                <li>
+                    <a href="{{ route('employee.hr.attendance-setting.index') }}">
+                        <i class="ti ti-settings fs-16 me-2"></i>
+                        <span>Attendance Setting</span>
+                    </a>
+                </li>
+
+                {{-- ANNOUNCEMENTS --}}
+                <li class="submenu">
+                    <a href="javascript:void(0);">
+                        <i class="ti ti-speakerphone fs-16 me-2"></i>
+                        <span>Announcements</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+
+                    <ul>
+                        <li>
+                            <span class="submenu-line"></span>
+                            <a href="{{ route('employee.hr.announcements.category') }}">
+                                Create Category
+                            </a>
+                        </li>
+
+                        <li>
+                            <span class="submenu-line"></span>
+                            <a href="{{ route('employee.hr.announcements.index') }}">
+                                Create Announcements
+                            </a>
+                        </li>
                     </ul>
                 </li>
 

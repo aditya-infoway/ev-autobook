@@ -112,6 +112,8 @@ use App\Http\Controllers\Employee\Hr\DashboardController as HrDashboard;
 use App\Http\Controllers\Employee\Hr\LeaveApprovalController;
 use App\Http\Controllers\Employee\Hr\LeaveTypeController;
 use App\Http\Controllers\Employee\Hr\PayrollController;
+use App\Http\Controllers\Employee\Hr\AttendanceSettingController;
+use App\Http\Controllers\Employee\Hr\AnnouncementController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSchemeController;
 use App\Http\Controllers\JobCardController;
@@ -1287,6 +1289,25 @@ Route::middleware([
                 // Payroll
                 Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
                 Route::get('/payroll/export', [PayrollController::class, 'exportExcel'])->name('payroll.export');
+
+                // Attendance Setting
+                Route::controller(AttendanceSettingController::class)
+                    ->prefix('attendance-setting')
+                    ->name('attendance-setting.')
+                    ->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::get('/data', 'data')->name('data');
+                        Route::post('/store', 'store')->name('store');
+                        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+                    });
+
+                Route::controller(AnnouncementController::class)
+                    ->prefix('announcements')
+                    ->name('announcements.')
+                    ->group(function () {
+                        Route::get('/category', 'category')->name('category');
+                        Route::get('/', 'announcements')->name('index');
+                    });    
 
                 Route::controller(LeaveApprovalController::class)->prefix('leave')->name('leave.')->group(function () {
                     Route::get('/', 'index')->name('index');

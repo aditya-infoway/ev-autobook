@@ -4,9 +4,9 @@
 @section('content')
     <style>
         /* ==========================================
-                                       ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
-                                       CSS ONLY - Existing functionality unchanged
-                                    ========================================== */
+                                           ATTENDANCE PAGE - PROFESSIONAL COLORFUL UI
+                                           CSS ONLY - Existing functionality unchanged
+                                        ========================================== */
 
         .att-wrap {
             display: flex;
@@ -15,8 +15,8 @@
         }
 
         /* Main report card */
-        .att-report-card {
-            background: linear-gradient(135deg, #ffffff, #f8faff);
+        .att-report-card { 
+            background: #f8faff;
             border: 1px solid #e4eaf5;
             border-radius: 16px;
             padding: 22px 24px;
@@ -835,8 +835,8 @@
 
 
         /* =========================================
-                                                                           ATTENDANCE MODAL - PROFESSIONAL DESIGN
-                                                                        ========================================= */
+                                                                               ATTENDANCE MODAL - PROFESSIONAL DESIGN
+                                                                            ========================================= */
 
         #selfAttModal .modal-dialog {
             max-width: 900px;
@@ -1398,85 +1398,85 @@
                     let total = rows.length;
 
                     rows.forEach((r, index) => {
-                    const st = (r.status || '').toLowerCase();
+                        const st = (r.status || '').toLowerCase();
 
-                    const paidLeave = Number(r.leavePaidDays || 0);
-                    const unpaidLeave = Number(r.leaveUnpaidDays || 0);
-                    const present = Number(r.presentDays || 0);
+                        const paidLeave = Number(r.leavePaidDays || 0);
+                        const unpaidLeave = Number(r.leaveUnpaidDays || 0);
+                        const present = Number(r.presentDays || 0);
 
-                    const hasAttendance = r.checkIn && r.checkIn !== '-';
+                        const hasAttendance = r.checkIn && r.checkIn !== '-';
 
-                    // Present
-                    stats.present += present;
+                        // Present
+                        stats.present += present;
 
-                    // Week Off
-                    if (st.includes('week off')) {
-                        stats.weekOff++;
-                    }
-
-                    // Absent
-                    if (st.includes('absent')) {
-                        stats.absent++;
-                    }
-
-                    // Paid and Unpaid Leave
-                    stats.paidLeave += paidLeave;
-                    stats.unpaidLeave += unpaidLeave;
-
-                    // Shift-based Half Day
-                    if (r.halfDay) {
-                        stats.halfDay++;
-                    }
-
-                    // Festival Half Day
-                    if (r.festivalHalfDay) {
-                        stats.festivalHalfDay++;
-                    }
-                    // it will show 0.5 instead of 1
-                    // if (r.festivalHalfDay) {
-                    //     stats.festivalHalfDay += 0.5;
-                    // } 
-
-                    // Full-Day Festival
-                    if (r.festivalDayType === 'full') {
-                        if (r.festivalPaid === true || Number(r.festivalPaid) === 1) {
-                            stats.paidHoliday++;
-                        } else {
-                            stats.unpaidHoliday++;
+                        // Week Off
+                        if (st.includes('week off')) {
+                            stats.weekOff++;
                         }
-                    }
 
-                    // Early and Late Mark
-                    if (r.early) stats.early++;
-                    if (r.lateMark) stats.lateMark++;
+                        // Absent
+                        if (st.includes('absent')) {
+                            stats.absent++;
+                        }
 
-                    // Paid Day Calculation
-                    const isPaidFestival =
-                        r.festivalPaid === true || Number(r.festivalPaid) === 1;
+                        // Paid and Unpaid Leave
+                        stats.paidLeave += paidLeave;
+                        stats.unpaidLeave += unpaidLeave;
 
-                    if (r.festivalDayType === 'full') {
+                        // Shift-based Half Day
+                        if (r.halfDay) {
+                            stats.halfDay++;
+                        }
 
-                        if (isPaidFestival) {
+                        // Festival Half Day
+                        if (r.festivalHalfDay) {
+                            stats.festivalHalfDay++;
+                        }
+                        // it will show 0.5 instead of 1
+                        // if (r.festivalHalfDay) {
+                        //     stats.festivalHalfDay += 0.5;
+                        // } 
+
+                        // Full-Day Festival
+                        if (r.festivalDayType === 'full') {
+                            if (r.festivalPaid === true || Number(r.festivalPaid) === 1) {
+                                stats.paidHoliday++;
+                            } else {
+                                stats.unpaidHoliday++;
+                            }
+                        }
+
+                        // Early and Late Mark
+                        if (r.early) stats.early++;
+                        if (r.lateMark) stats.lateMark++;
+
+                        // Paid Day Calculation
+                        const isPaidFestival =
+                            r.festivalPaid === true || Number(r.festivalPaid) === 1;
+
+                        if (r.festivalDayType === 'full') {
+
+                            if (isPaidFestival) {
+                                stats.paidDay += 1;
+                            }
+
+                        } else if (r.festivalDayType === 'half') {
+
+                            if (isPaidFestival) {
+                                stats.paidDay += hasAttendance ? 1 : 0.5;
+                            } else {
+                                stats.paidDay += hasAttendance ? 0.5 : 0;
+                            }
+
+                        } else if (st.includes('week off')) {
+
                             stats.paidDay += 1;
-                        }
 
-                    } else if (r.festivalDayType === 'half') {
-
-                        if (isPaidFestival) {
-                            stats.paidDay += hasAttendance ? 1 : 0.5;
                         } else {
-                            stats.paidDay += hasAttendance ? 0.5 : 0;
+
+                            stats.paidDay += present + paidLeave;
                         }
-
-                    } else if (st.includes('week off')) {
-
-                        stats.paidDay += 1;
-
-                    } else {
-
-                        stats.paidDay += present + paidLeave;
-                    }
-                });
+                    });
 
                     renderRings(stats);
 
@@ -1546,34 +1546,34 @@
                                         </span>
 
                                         ${r.lateMark ? `
-                                                        <span class="att-flag late">Late Mark</span>
-                                                    ` : ''}
+                                                            <span class="att-flag late">Late Mark</span>
+                                                        ` : ''}
 
                                         ${r.early ? `
-                                                        <span class="att-flag early">Early</span>
-                                                    ` : ''}
+                                                            <span class="att-flag early">Early</span>
+                                                        ` : ''}
 
                                         ${r.halfDay ? `
-                                                        <span class="att-flag half">Half Day</span>
-                                                    ` : ''}
+                                                            <span class="att-flag half">Half Day</span>
+                                                        ` : ''}
 
                                         ${r.festivalName ? `
-                                                        <span class="att-flag festival">
-                                                            ${esc(r.festivalName)}
-                                                        </span>
-                                                    ` : ''}
+                                                            <span class="att-flag festival">
+                                                                ${esc(r.festivalName)}
+                                                            </span>
+                                                        ` : ''}
 
                                         ${r.festivalDayType === 'full' && r.festivalPaid !== null ? `
-                                                        <span class="att-flag holiday">
-                                                            ${r.festivalPaid ? 'Paid Holiday' : 'Unpaid Holiday'}
-                                                        </span>
-                                                    ` : ''}
+                                                            <span class="att-flag holiday">
+                                                                ${r.festivalPaid ? 'Paid Holiday' : 'Unpaid Holiday'}
+                                                            </span>
+                                                        ` : ''}
 
                                         ${r.festivalHalfDay ? `
-                                                        <span class="att-flag half">
-                                                            Festival Half Day
-                                                        </span>
-                                                    ` : ''}
+                                                            <span class="att-flag half">
+                                                                Festival Half Day
+                                                            </span>
+                                                        ` : ''}
 
                                         <button type="button"
                                             class="btn-preview-record"
@@ -2004,16 +2004,16 @@
                         ${
                             row.checkInLat != null && row.checkInLng != null
                                 ? `
-                                                                            <a href="https://www.google.com/maps?q=${encodeURIComponent(
-                                                                                row.checkInLat + ',' + row.checkInLng
-                                                                            )}"
-                                                                               target="_blank"
-                                                                               rel="noopener noreferrer"
-                                                                               style="display:inline-block;font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
-                                                                                <i class="ti ti-map-pin me-1"></i>
-                                                                                View on Google Maps
-                                                                            </a>
-                                                                        `
+                                                                                <a href="https://www.google.com/maps?q=${encodeURIComponent(
+                                                                                    row.checkInLat + ',' + row.checkInLng
+                                                                                )}"
+                                                                                   target="_blank"
+                                                                                   rel="noopener noreferrer"
+                                                                                   style="display:inline-block;font-size:12px;color:#2563eb;font-weight:600;text-decoration:none;">
+                                                                                    <i class="ti ti-map-pin me-1"></i>
+                                                                                    View on Google Maps
+                                                                                </a>
+                                                                            `
                             : '<span style="font-size:12px;color:#94a3b8;">Map location unavailable</span>'
                     }
 

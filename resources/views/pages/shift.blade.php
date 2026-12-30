@@ -73,7 +73,8 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Shift Name <span class="text-danger">*</span></label>
-                                <input type="text" name="shiftName" class="form-control" placeholder="Enter Name" required>
+                                <input type="text" name="shiftName" class="form-control" placeholder="Enter Name"
+                                    required>
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -114,23 +115,20 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Total Working Hours</label>
-                                <input type="number" step="0.01" name="totalWorkingHours" class="form-control" placeholder="Total Working Hours" readonly>
+                                <input type="number" step="0.01" name="totalWorkingHours" class="form-control"
+                                    placeholder="Total Working Hours" readonly>
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Half Day Working Hours</label>
-                                <input type="number"
-                                    step="0.01"
-                                    min="0"
-                                    max="999.99"
-                                    name="halfDayWorkingHours"
-                                    class="form-control"
-                                    placeholder="Enter Half Day Hours">
+                                <input type="number" step="0.01" min="0" max="999.99"
+                                    name="halfDayWorkingHours" class="form-control" placeholder="Enter Half Day Hours">
                             </div>
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Grace Time (Minutes)</label>
-                                <input type="number" name="graceTime" class="form-control" min="0" value="0">
+                                <input type="number" name="graceTime" class="form-control" min="0"
+                                    value="0">
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -238,13 +236,8 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Half Day Working Hours</label>
-                                <input type="number"
-                                    step="0.01"
-                                    min="0"
-                                    max="999.99"
-                                    name="halfDayWorkingHours"
-                                    id="editHalfDayWorkingHours"
-                                    class="form-control"
+                                <input type="number" step="0.01" min="0" max="999.99"
+                                    name="halfDayWorkingHours" id="editHalfDayWorkingHours" class="form-control"
                                     placeholder="Enter Half Day Hours">
                             </div>
 
@@ -536,14 +529,26 @@
                             $('#editShiftCode').val(data.shiftCode);
                             $('#editShiftName').val(data.shiftName);
 
-                            $('#editShiftStartTime').val(data.shiftStartTime ? moment(data
-                                .shiftStartTime, 'HH:mm:ss').format('hh:mm A') : '');
-                            $('#editShiftEndTime').val(data.shiftEndTime ? moment(data
-                                .shiftEndTime, 'HH:mm:ss').format('hh:mm A') : '');
-                            $('#editBreakStart').val(data.breakStart ? moment(data.breakStart,
-                                'HH:mm:ss').format('hh:mm A') : '');
-                            $('#editBreakEnd').val(data.breakEnd ? moment(data.breakEnd,
-                                'HH:mm:ss').format('hh:mm A') : '');
+                            // Set Flatpickr Time Fields
+                            function setEditTime(selector, value) {
+
+                                let input = $(selector)[0];
+
+                                if (input && input._flatpickr) {
+
+                                    if (value) {
+                                        input._flatpickr.setDate(value, false, 'H:i:S');
+                                    } else {
+                                        input._flatpickr.clear();
+                                    }
+
+                                }
+                            }
+
+                            setEditTime('#editShiftStartTime', data.shiftStartTime);
+                            setEditTime('#editShiftEndTime', data.shiftEndTime);
+                            setEditTime('#editBreakStart', data.breakStart);
+                            setEditTime('#editBreakEnd', data.breakEnd);
 
                             $('#editTotalWorkingHours').val(data.totalWorkingHours);
                             $('#editHalfDayWorkingHours').val(data.halfDayWorkingHours);
