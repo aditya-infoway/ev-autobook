@@ -21,12 +21,6 @@
                 </span>
                 <input type="text" class="form-control" id="entryDateRange" autocomplete="off" style="min-width:220px;">
             </div>
-            <div class="input-icon-start position-relative me-2 my-2">
-                <span class="input-icon-addon fs-16 text-gray-9">
-                    <i class="ti ti-calendar"></i>
-                </span>
-                <input type="text" class="form-control" id="entryDateRange" autocomplete="off" style="min-width:220px;">
-            </div>
             <ul class="table-top-head mt-2">
                 <li>
                     <select class="form-select" id="searchField" style="min-width:170px;">

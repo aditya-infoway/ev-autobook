@@ -381,6 +381,18 @@ Route::middleware([
             Route::get('payment-deleted', [PaymentController::class, 'paymentDeletedView'])->name('payment-deleted');
             Route::get('payment-deleted/data', [PaymentController::class, 'paymentDeletedData'])->name('payment-deleted.data');
 
+            Route::get('branch-payment-pending', [PaymentController::class, 'branchPaymentPendingView'])->name('branch-payment-pending');
+            Route::get('branch-payment-pending/data', [PaymentController::class, 'branchPaymentPendingData'])->name('branch-payment-pending.data');
+            Route::get('branch-payment-approval', [PaymentController::class, 'branchPaymentApprovalView'])->name('branch-payment-approval');
+            Route::get('branch-payment-approval/data', [PaymentController::class, 'branchPaymentApprovalData'])->name('branch-payment-approval.data');
+            Route::post('branch-payment-approval/verify/{id}', [PaymentController::class, 'branchPaymentVerify'])->name('branch-payment-approval.verify');
+            Route::post('branch-payment-approval/reject/{id}', [PaymentController::class, 'branchPaymentReject'])->name('branch-payment-approval.reject');
+            Route::get('branch-payment-rejected', [PaymentController::class, 'branchPaymentRejectedView'])->name('branch-payment-rejected');
+            Route::get('branch-payment-rejected/data', [PaymentController::class, 'branchPaymentRejectedData'])->name('branch-payment-rejected.data');
+
+            Route::get('branch-payment-deleted', [PaymentController::class, 'branchPaymentDeletedView'])->name('branch-payment-deleted');
+            Route::get('branch-payment-deleted/data', [PaymentController::class, 'branchPaymentDeletedData'])->name('branch-payment-deleted.data');
+
             Route::view('/comming-soon', 'pages.comming_soon')->name('comming-soon');
 
             // sales

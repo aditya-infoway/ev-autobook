@@ -20,6 +20,12 @@ $logo = !empty($userCompany->logoImages)
 
         * {
             box-sizing: border-box;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        tr {
+            page-break-inside: avoid;
         }
 
         body {
@@ -235,7 +241,9 @@ $logo = !empty($userCompany->logoImages)
             </tr>
             <tr>
                 <td><strong>Key No</strong></td>
-                <td colspan="3">{{ $jobcard->keyNo }}</td>
+                <td>{{ $jobcard->keyNo }}</td>
+                <td><strong>JC Invoice No</strong></td>
+                <td>{{ $jcInvoiceNo ?: '-' }}</td>
             </tr>
         </table>
 
@@ -282,85 +290,101 @@ $logo = !empty($userCompany->logoImages)
         </table>
 
         <!-- ===== LABOUR DETAILS ===== -->
+        @php $cols = $sameState ? 9 : 8; @endphp
         <table style="margin-top:15px;">
             <tr class="section-title">
-                <td colspan="8">Labour Details</td>
+                <td colspan="{{ $cols }}">Labour Details</td>
             </tr>
             <tr class="col-header">
                 <td width="5%">Sr</td>
-                <td width="25%">Labour</td>
-                <td width="11%">HSN</td>
-                <td class="right" width="9%">Qty</td>
+                <td>Labour</td>
+                <td width="10%">HSN</td>
+                <td class="right" width="8%">Qty</td>
                 <td class="right" width="11%">Rate</td>
-                <td class="right" width="11%">Amount</td>
-                <td class="right" width="9%">GST</td>
-                <td class="right" width="19%">Net Amt</td>
+                <td class="right" width="12%">Amount</td>
+                @if($sameState)
+                    <td class="right" width="10%">CGST</td>
+                    <td class="right" width="10%">SGST</td>
+                @else
+                    <td class="right" width="12%">IGST</td>
+                @endif
+                <td class="right" width="13%">Net Amt</td>
             </tr>
-            @if($labours->count() > 0)
-                @foreach($labours as $index => $labour)
-                    <tr>
-                        <td>{{ $index + 1 }}</td>
-                        <td>{{ $labour->labourCode }}<br>{{ $labour->labourName }}</td>
-                        <td>{{ $labour->hsnCode }}</td>
-                        <td class="right">{{ number_format($labour->qty, 2) }}</td>
-                        <td class="right">{{ number_format($labour->rate, 2) }}</td>
-                        <td class="right">{{ number_format($labour->amount, 2) }}</td>
-                        <td class="right">{{ number_format($labour->cgst + $labour->sgst, 2) }}</td>
-                        <td class="right">{{ number_format($labour->netAmount, 2) }}</td>
-                    </tr>
-                @endforeach
+            @forelse($labours as $item)
                 <tr>
-                    <td colspan="7" style="font-weight:bold; background:#f0f5ff;">Labour Total</td>
-                    <td class="right" style="font-weight:bold; background:#f0f5ff;">
-                        {{ number_format($jobcard->labourTotal + $jobcard->labourTaxTotal, 2) }}
-                    </td>
+                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $item['code'] }}<br>{{ $item['name'] }}</td>
+                    <td>{{ $item['hsnCode'] }}</td>
+                    <td class="right">{{ number_format($item['qty'], 2) }}</td>
+                    <td class="right">{{ number_format($item['rate'], 2) }}</td>
+                    <td class="right">{{ number_format($item['amount'], 2) }}</td>
+                    @if($sameState)
+                        <td class="right">{{ number_format($item['cgst'], 2) }}<div class="small">{{ $item['taxSlab'] / 2 }}%</div></td>
+                        <td class="right">{{ number_format($item['sgst'], 2) }}<div class="small">{{ $item['taxSlab'] / 2 }}%</div></td>
+                    @else
+                        <td class="right">{{ number_format($item['igst'], 2) }}<div class="small">{{ $item['taxSlab'] }}%</div></td>
+                    @endif
+                    <td class="right">{{ number_format($item['netAmount'], 2) }}</td>
                 </tr>
-            @else
+            @empty
                 <tr>
-                    <td colspan="8" class="center">No labour added.</td>
+                    <td colspan="{{ $cols }}" class="center">No labour added.</td>
+                </tr>
+            @endforelse
+            @if($labours->count() > 0)
+                <tr class="col-header">
+                    <td colspan="{{ $cols - 1 }}">Labour Total</td>
+                    <td class="right">{{ number_format($labours->sum('netAmount'), 2) }}</td>
                 </tr>
             @endif
         </table>
 
         <!-- ===== PARTS DETAILS ===== -->
+        @php $cols = $sameState ? 9 : 8; @endphp
         <table style="margin-top:15px;">
             <tr class="section-title">
-                <td colspan="9">Parts Details</td>
+                <td colspan="{{ $cols }}">Parts Details</td>
             </tr>
             <tr class="col-header">
                 <td width="5%">Sr</td>
-                <td width="20%">Part</td>
+                <td>Part</td>
                 <td width="10%">HSN</td>
                 <td class="right" width="8%">Qty</td>
-                <td class="right" width="10%">Price</td>
-                <td class="right" width="8%">Disc%</td>
-                <td class="right" width="10%">Disc Amt</td>
-                <td class="right" width="9%">GST</td>
-                <td class="right" width="20%">Net Amt</td>
+                <td class="right" width="11%">Rate</td>
+                <td class="right" width="12%">Amount</td>
+                @if($sameState)
+                    <td class="right" width="10%">CGST</td>
+                    <td class="right" width="10%">SGST</td>
+                @else
+                    <td class="right" width="12%">IGST</td>
+                @endif
+                <td class="right" width="13%">Net Amt</td>
             </tr>
-            @if($parts->count() > 0)
-                @foreach($parts as $index => $part)
-                    <tr>
-                        <td>{{ $index + 1 }}</td>
-                        <td>{{ $part->partCode }}<br>{{ $part->partName ?? '' }}</td>
-                        <td>{{ $part->hsnCode }}</td>
-                        <td class="right">{{ number_format($part->qty, 2) }}</td>
-                        <td class="right">{{ number_format($part->salesPrice, 2) }}</td>
-                        <td class="right">{{ number_format($part->discount, 2) }}</td>
-                        <td class="right">{{ number_format($part->discAmount, 2) }}</td>
-                        <td class="right">{{ number_format($part->cgst + $part->sgst, 2) }}</td>
-                        <td class="right">{{ number_format($part->netAmount, 2) }}</td>
-                    </tr>
-                @endforeach
+            @forelse($parts as $item)
                 <tr>
-                    <td colspan="8" style="font-weight:bold; background:#f0f5ff;">Parts Total</td>
-                    <td class="right" style="font-weight:bold; background:#f0f5ff;">
-                        {{ number_format($jobcard->partTotal + $jobcard->partTaxTotal, 2) }}
-                    </td>
+                    <td>{{ $loop->iteration }}</td>
+                    <td>{{ $item['code'] }}<br>{{ $item['name'] }}</td>
+                    <td>{{ $item['hsnCode'] }}</td>
+                    <td class="right">{{ number_format($item['qty'], 2) }}</td>
+                    <td class="right">{{ number_format($item['rate'], 2) }}</td>
+                    <td class="right">{{ number_format($item['amount'], 2) }}</td>
+                    @if($sameState)
+                        <td class="right">{{ number_format($item['cgst'], 2) }}<div class="small">{{ $item['taxSlab'] / 2 }}%</div></td>
+                        <td class="right">{{ number_format($item['sgst'], 2) }}<div class="small">{{ $item['taxSlab'] / 2 }}%</div></td>
+                    @else
+                        <td class="right">{{ number_format($item['igst'], 2) }}<div class="small">{{ $item['taxSlab'] }}%</div></td>
+                    @endif
+                    <td class="right">{{ number_format($item['netAmount'], 2) }}</td>
                 </tr>
-            @else
+            @empty
                 <tr>
-                    <td colspan="9" class="center">No parts added.</td>
+                    <td colspan="{{ $cols }}" class="center">No parts added.</td>
+                </tr>
+            @endforelse
+            @if($parts->count() > 0)
+                <tr class="col-header">
+                    <td colspan="{{ $cols - 1 }}">Parts Total</td>
+                    <td class="right">{{ number_format($parts->sum('netAmount'), 2) }}</td>
                 </tr>
             @endif
         </table>
@@ -371,20 +395,39 @@ $logo = !empty($userCompany->logoImages)
                 <td colspan="2">Summary</td>
             </tr>
             <tr>
-                <td width="70%"><strong>Labour Grand Total</strong></td>
-                <td class="right">Rs. {{ number_format($jobcard->labourTotal + $jobcard->labourTaxTotal, 2) }}/-</td>
+                <td width="70%">Labour Amount</td>
+                <td class="right">Rs. {{ number_format($summary['labourAmount'], 2) }}</td>
             </tr>
             <tr>
-                <td><strong>Parts Grand Total</strong></td>
-                <td class="right">Rs. {{ number_format($jobcard->partTotal + $jobcard->partTaxTotal, 2) }}/-</td>
+                <td>Parts Amount</td>
+                <td class="right">Rs. {{ number_format($summary['partAmount'], 2) }}</td>
             </tr>
             <tr>
-                <td><strong>Total Tax (CGST + SGST)</strong></td>
-                <td class="right">Rs. {{ number_format($jobcard->labourTaxTotal + $jobcard->partTaxTotal, 2) }}/-</td>
+                <td><strong>Taxable Amount</strong></td>
+                <td class="right"><strong>Rs. {{ number_format($summary['taxable'], 2) }}</strong></td>
             </tr>
-            <tr style="background:#f0f5ff;">
+            @if($sameState)
+                <tr>
+                    <td>CGST</td>
+                    <td class="right">Rs. {{ number_format($summary['cgst'], 2) }}</td>
+                </tr>
+                <tr>
+                    <td>SGST</td>
+                    <td class="right">Rs. {{ number_format($summary['sgst'], 2) }}</td>
+                </tr>
+            @else
+                <tr>
+                    <td>IGST</td>
+                    <td class="right">Rs. {{ number_format($summary['igst'], 2) }}</td>
+                </tr>
+            @endif
+            <tr>
+                <td>Round Off</td>
+                <td class="right">Rs. {{ number_format($summary['roundAmount'], 2) }}</td>
+            </tr>
+            <tr class="col-header">
                 <td><strong>Grand Total</strong></td>
-                <td class="right"><strong>Rs. {{ number_format($jobcard->grandTotal, 2) }}/-</strong></td>
+                <td class="right"><strong>Rs. {{ number_format($summary['grandTotal'], 2) }}/-</strong></td>
             </tr>
         </table>
 
@@ -490,7 +533,7 @@ $logo = !empty($userCompany->logoImages)
                 </tr>
                 <tr>
                     <td><strong>Reg No:</strong> {{ $jobcard->registrationNo }}</td>
-                    <td><strong>Grand Total:</strong> Rs. {{ number_format($jobcard->grandTotal, 2) }}/-</td>
+                    <td><strong>Grand Total:</strong> Rs. {{ number_format($summary['grandTotal'], 2) }}/-</td>
                 </tr>
             </table>
             <br>

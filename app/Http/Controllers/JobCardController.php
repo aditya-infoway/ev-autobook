@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ImageUploader;
+use App\Http\Controllers\Concerns\BuildsJobCardBill;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Models\Complaint;
@@ -25,6 +26,9 @@ use Illuminate\Validation\Rule;
 
 class JobCardController extends Controller
 {
+
+    use BuildsJobCardBill;
+
     public function index()
     {
         return view('pages.jobcard');
@@ -1229,19 +1233,53 @@ class JobCardController extends Controller
         $jobcard = $this->findJobcard($id, $companyId);
         if (!$jobcard) abort(404, "Record not found");
 
+        // wahi calculation jo invoice me use hota hai (BuildsJobCardBill)
+        $bill = $this->buildBill($id, $companyId);
+
         $userCompany = UserCompany::leftJoin('state', 'state.id', '=', 'usercompany.stateId')
             ->leftJoin('city', 'city.id', '=', 'usercompany.cityId')
             ->where('companyId', $companyId)
             ->select('usercompany.*', 'state.stateName', 'state.iso2', 'city.cityName')
             ->first();
 
-        $services = $this->jobcardServices($id);
-
         return view('pages.jobcard_print', [
-            'jobcard'     => $jobcard,
-            'userCompany' => $userCompany,
-            'services'    => $services,
+            'jobcard'       => $jobcard,
+            'userCompany'   => $userCompany,
+            'services'      => $this->jobcardServices($id),
+            'jcInvoiceNo'   => $bill['jobcard']->jcInvoiceNo,
+            'sameState'     => $bill['sameState'],
+            'labours'       => $bill['labour'],
+            'parts'         => $bill['parts'],
+            'summary'       => $bill['summary'],
+            'vehicleImages' => $this->printImages($id),
         ]);
+    }
+
+    // gate pass ki vehicle images, print ke liye base64 me
+    private function printImages(int $jobcardId): array
+    {
+        $gp = Gatepass::find(Jobcard::where('id', $jobcardId)->value('gatepassId'));
+        if (!$gp) return [];
+
+        $labels = [
+            'frontImage' => 'Front', 'rearImage' => 'Rear', 'lhSideImage' => 'LH Side', 'rhSideImage' => 'RH Side',
+            'odoMeterImage' => 'Odo Meter', 'bootSpaceImage' => 'Boot Space', 'chassisNoImage' => 'Chassis No',
+            'motorNoImage' => 'Motor No', 'batteryNoImage' => 'Battery No', 'chargerNoImage' => 'Charger No',
+            'registrationNoImage' => 'Registration No', 'kmReadingImage' => 'KM Reading',
+        ];
+
+        $images = [];
+        foreach ($labels as $key => $label) {
+            $path = $gp->$key ? public_path($gp->$key) : null;
+            if (!$path || !File::isFile($path) || !preg_match('/\.(jpe?g|png|webp)$/i', $path)) continue;
+
+            $images[] = [
+                'label'  => $label,
+                'base64' => 'data:' . File::mimeType($path) . ';base64,' . base64_encode(File::get($path)),
+            ];
+        }
+
+        return $images;
     }
 
     public function getJobCardDetails($id)

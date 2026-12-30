@@ -774,17 +774,6 @@ class BookingController extends Controller
             $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
         }
 
-        if ($branchType == 'Main Branch') {
-            $verifyStatus = 'Pending';
-        } else {
-            $verifyStatus = 'Verified';
-
-            $mainAccount = Useraccount::where('id', $accountId)->where('companyId', $companyId)->first();
-            $oppAccount  = Useraccount::where('id', $request->useraccountId)->where('companyId', $companyId)->first();
-            if ($mainAccount) $mainAccount->updateBalance($amount, 'DR');
-            if ($oppAccount)  $oppAccount->updateBalance($amount, 'CR');
-        }
-
         Payment::create([
             'companyId'                 => $companyId,
             'companyyearId'             => $companyyearId,
@@ -808,7 +797,7 @@ class BookingController extends Controller
             'paymentProof'              => $proofPath,
             'createdBy'                 => $branchId,
             'createdType'               => 'Branch',
-            'verifyStatus'              => $verifyStatus,
+            'verifyStatus'              => 'Pending',
         ]);
 
         return response()->json([
@@ -901,18 +890,11 @@ class BookingController extends Controller
             };
 
             $branchType = $request->branchType;
-            $isMain     = ($branchType === 'Main Branch');
             $isCheque   = $request->mode === 'CHEQUE';
 
             $proofPath = null;
             if ($request->hasFile('paymentProof')) {
                 $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
-            }
-
-            if (!$isMain) {
-                // Branch -> turant verified, balance update
-                $bank->updateBalance($amount, 'DR');
-                $financeLedger->updateBalance($amount, 'CR');
             }
 
             $unicode = $this->generateBankReceiptCode($companyId);
@@ -940,7 +922,7 @@ class BookingController extends Controller
                 'narration'                 => $request->narration,
                 'createdBy'                 => $branchId,
                 'createdType'               => 'Branch',
-                'verifyStatus'              => $isMain ? 'Pending' : 'Verified',
+                'verifyStatus'              => 'Pending',
             ]);
 
             return response()->json(['success' => 'Finance entry saved successfully.', 'unicode' => $unicode]);
@@ -1506,7 +1488,7 @@ class BookingController extends Controller
             'chequeNo'        => 'nullable|string|max:50',
             'chequeDate'      => 'nullable|date_format:d-m-Y',
             'chequeClearDate' => 'nullable|date_format:d-m-Y',
-            'paymentProof'    => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:5120',
+            'paymentProof'    => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf|max:5120', 
         ], [
             'paymentProof.mimes' => 'Only image (jpg, png, gif, webp) or PDF files are allowed',
             'paymentProof.max'   => 'File size must not exceed 5MB',

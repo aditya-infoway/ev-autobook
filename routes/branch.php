@@ -442,8 +442,17 @@ Route::middleware([
                 Route::post('/cash-bank-payment/invoice-upload/{id}', [PaymentController::class, 'cashBankPaymentInvoiceUpload'])->name('cash-bank-payment.invoice-upload');
                 Route::get('/payment/sales-bills', [PaymentController::class, 'salesBillList'])->name('payment.sales-bills');
 
+                Route::get('payment-pending', [PaymentController::class, 'paymentPendingView'])->name('payment-pending');
+                Route::get('payment-pending/data', [PaymentController::class, 'paymentPendingData'])->name('payment-pending.data');
+                Route::get('payment-approval', [PaymentController::class, 'paymentApprovalView'])->name('payment-approval');
+                Route::get('payment-approval/data', [PaymentController::class, 'paymentApprovalData'])->name('payment-approval.data');
+                Route::post('payment-approval/verify/{id}', [PaymentController::class, 'paymentVerify'])->name('payment-approval.verify');
+                Route::post('payment-approval/reject/{id}', [PaymentController::class, 'paymentReject'])->name('payment-approval.reject');
                 Route::get('payment-rejected', [PaymentController::class, 'paymentRejectedView'])->name('payment-rejected');
                 Route::get('payment-rejected/data', [PaymentController::class, 'paymentRejectedData'])->name('payment-rejected.data');
+
+                Route::get('payment-deleted', [PaymentController::class, 'paymentDeletedView'])->name('payment-deleted');
+                Route::get('payment-deleted/data', [PaymentController::class, 'paymentDeletedData'])->name('payment-deleted.data');
 
                 Route::get('/dynemice-reports/chart-data', [ReportController::class, 'chartReportData'])->name('dynemice-reports.chart-data');
 

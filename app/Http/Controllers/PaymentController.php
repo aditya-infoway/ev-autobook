@@ -2458,6 +2458,7 @@ class PaymentController extends Controller
             ])
             ->where('p.companyId', $companyId)
             ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Main Branch')
             ->where('p.verifyStatus', 'Pending')   // sirf pending yaha
             ->where('p.delete', false);
 
@@ -2575,6 +2576,7 @@ class PaymentController extends Controller
             ])
             ->where('p.companyId', $companyId)
             ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Main Branch')
             ->where('p.verifyStatus', 'Verified')   // sirf Verified yaha
             ->whereIn('p.voucherType', ['CASH RECEIPT', 'BANK RECEIPT', 'CASH PAYMENT', 'BANK PAYMENT', 'CONTRA', 'JOURNAL ENTRIES'])
             ->where('p.delete', false);
@@ -2911,6 +2913,7 @@ class PaymentController extends Controller
             ])
             ->where('p.companyId', $companyId)
             ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Main Branch')
             ->where('p.verifyStatus', 'Rejected')
             ->where('p.delete', false);
 
@@ -3013,6 +3016,7 @@ class PaymentController extends Controller
 
             ->where('p.companyId', $companyId)
             ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Main Branch')
             ->where('p.delete', true);      // sirf deleted entries
 
         $total = (int) (clone $base)->count();
@@ -3729,5 +3733,617 @@ class PaymentController extends Controller
             'managePayment' => $cfg['dbManage'],            // vehicle ke liye 'Lead' hi rahega (challan/history chalte rahenge)
             'module'        => $mode === 'cash' ? $cfg['cr'] : $cfg['br'],
         ];
+    }
+
+    public function branchPaymentPendingView()
+    {
+        return view('pages.branch_payment_pending');
+    }
+
+    public function branchPaymentPendingData(Request $request)
+    {
+        $companyId     = Session::get('companyId');
+        $companyyearId = Session::get('companyyearId');
+        if (! $companyId) return response()->json(['error'=>'Unauthenticated'], 401);
+
+        $userCompany = UserCompany::where('companyId', $companyId)->first();
+        $companyName = $userCompany->companyName;
+
+        $draw   = (int) $request->input('draw', 1);
+        $start  = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+        $search = trim($request->input('search.value', ''));
+
+        $base = DB::table('payment as p')
+            ->leftJoin('useraccount as ua',  'p.useraccountId',   '=', 'ua.id')
+            ->leftJoin('useraccount as ua2', 'p.accountId',       '=', 'ua2.id')
+            ->leftJoin('useraccount as ua3', 'p.contraAccountId', '=', 'ua3.id')
+            ->leftJoin('branch as brn', 'p.branchId', '=', 'brn.id')
+            ->leftJoin("company as com", function ($join) {
+                $join->on('com.id', '=', 'p.createdBy')->where('p.createdType', 'Super Admin');
+            })
+            ->leftJoin("branch as br", function ($join) {
+                $join->on('br.id', '=', 'p.createdBy')->whereIn('p.createdType', ['Branch', 'Main Branch']);
+            })
+            ->leftJoin("employee as emp", function ($join) {
+                $join->on('emp.id', '=', 'p.createdBy')->whereNotIn('p.createdType', ['Super Admin', 'Branch', 'Main Branch']);
+            })
+            ->select([
+                'p.id',
+                'p.voucherType',
+                'p.amount',
+                'p.unicode',
+                'p.paymentCollectedByModules',
+                'p.narration',
+                'p.paymentProof',
+                'p.createdType',
+                'ua.accountName',
+                'ua2.accountName as byAccountName',
+                'ua3.accountName as contraAccountName',
+                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
+                DB::raw("COALESCE(NULLIF(brn.branchName, ''), " . DB::getPdo()->quote($companyName) . ") as branchName"),
+                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName"),
+                DB::raw("DATE_FORMAT(p.created, '%d-%m-%Y %h:%i %p') as created"),
+            ])
+            ->where('p.companyId', $companyId)
+            ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Branch')
+            ->where('p.verifyStatus', 'Pending')   // sirf pending yaha
+            ->where('p.delete', false);
+
+        $total = (int) $base->count();
+
+        if ($search !== '') {
+            $base->where(function ($q) use ($search) {
+                $q->where('ua.accountName', 'like', "%{$search}%")
+                ->orWhere('p.unicode', 'like', "%{$search}%")
+                ->orWhere('p.voucherType', 'like', "%{$search}%")
+                ->orWhere('p.amount', 'like', "%{$search}%");
+            });
+        }
+
+        $filtered = (int) $base->count();
+
+        $rows = $base->orderBy('p.id', 'desc')->offset($start)->limit($length)->get();
+
+        $data = $rows->map(function ($r) {
+            try {
+                $enc = Crypt::encryptString((string) $r->id);
+            } catch (\Exception $e) {
+                $enc = (string) $r->id;
+            }
+            return [
+                'id'             => $r->id,
+                'encrypted_id'   => $enc,
+                'date'           => $r->date,
+                'voucherType'    => $r->voucherType,
+                'unicode'        => $r->unicode ?? '',
+                'accountName'    => $r->accountName ?? $r->contraAccountName ?? '',
+                'byAccountName'  => $r->byAccountName ?? '',
+                'amount'         => $r->amount,
+                'narration'      => $r->narration ?? '',
+                'paymentProof' => $r->paymentProof ?? '',
+                'branchName'    => $r->branchName ?? '',
+                'createdType'    => $r->createdType ?? '',
+                'createdByName'  => $r->createdByName ?? '',
+                'created'  => $r->created ?? '',
+            ];
+        });
+
+        return response()->json([
+            'draw' => $draw,
+            'recordsTotal' => $total,
+            'recordsFiltered' => $filtered,
+            'data' => $data,
+        ]);
+    }
+
+    public function branchPaymentApprovalView()
+    {
+        return view('pages.branch_payment_approval');
+    }
+
+    public function branchPaymentApprovalData(Request $request)
+    {
+        $companyId     = Session::get('companyId');
+        $companyyearId = Session::get('companyyearId');
+        if (! $companyId) return response()->json(['error'=>'Unauthenticated'], 401);
+
+        $userCompany = UserCompany::where('companyId', $companyId)->first();
+        $companyName = $userCompany->companyName;
+
+        $draw   = (int) $request->input('draw', 1);
+        $start  = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+        $search = trim($request->input('search.value', ''));
+
+        $base = DB::table('payment as p')
+            ->leftJoin('useraccount as ua',  'p.useraccountId',   '=', 'ua.id')
+            ->leftJoin('useraccount as ua2', 'p.accountId',       '=', 'ua2.id')
+            ->leftJoin('useraccount as ua3', 'p.contraAccountId', '=', 'ua3.id')
+            ->leftJoin('branch as brn', 'p.branchId', '=', 'brn.id')
+            ->leftJoin("company as com", function ($join) {
+                $join->on('com.id', '=', 'p.createdBy')->where('p.createdType', 'Super Admin');
+            })
+            ->leftJoin("branch as br", function ($join) {
+                $join->on('br.id', '=', 'p.createdBy')->whereIn('p.createdType', ['Branch', 'Main Branch']);
+            })
+            ->leftJoin("employee as emp", function ($join) {
+                $join->on('emp.id', '=', 'p.createdBy')->whereNotIn('p.createdType', ['Super Admin', 'Branch', 'Main Branch']);
+            })
+            // approved by
+            ->leftJoin("company as acom", function ($join) {
+                $join->on('acom.id', '=', 'p.verifyCreatedBy')
+                    ->where('p.verifyCreatedType', 'Super Admin');
+            })
+            ->leftJoin("branch as abr", function ($join) {
+                $join->on('abr.id', '=', 'p.verifyCreatedBy')
+                    ->whereIn('p.verifyCreatedType', ['Branch', 'Main Branch']);
+            })
+            ->leftJoin("employee as aemp", function ($join) {
+                $join->on('aemp.id', '=', 'p.verifyCreatedBy')
+                    ->whereNotIn('p.verifyCreatedType', ['Super Admin', 'Branch', 'Main Branch']);
+            })
+            ->select([
+                'p.id',
+                'p.voucherType',
+                'p.amount',
+                'p.unicode',
+                'p.paymentCollectedByModules',
+                'p.narration',
+                'p.paymentProof',
+                'p.createdType',
+                'p.verifyCreatedType',
+                'ua.accountName',
+                'ua2.accountName as byAccountName',
+                'ua3.accountName as contraAccountName',
+                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
+                DB::raw("COALESCE(NULLIF(brn.branchName, ''), " . DB::getPdo()->quote($companyName) . ") as branchName"),
+                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName"),
+                DB::raw("COALESCE(acom.companyName, abr.branchName, aemp.name) as verifyCreatedByName"),
+                DB::raw("DATE_FORMAT(p.verifyTime, '%d-%m-%Y %h:%i %p') as verifyTime"),
+            ])
+            ->where('p.companyId', $companyId)
+            ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Branch')
+            ->where('p.verifyStatus', 'Verified')   // sirf Verified yaha
+            ->whereIn('p.voucherType', ['CASH RECEIPT', 'BANK RECEIPT', 'CASH PAYMENT', 'BANK PAYMENT', 'CONTRA', 'JOURNAL ENTRIES'])
+            ->where('p.delete', false);
+
+        $total = (int) $base->count();
+
+        if ($search !== '') {
+            $base->where(function ($q) use ($search) {
+                $q->where('ua.accountName', 'like', "%{$search}%")
+                ->orWhere('p.unicode', 'like', "%{$search}%")
+                ->orWhere('p.voucherType', 'like', "%{$search}%")
+                ->orWhere('p.amount', 'like', "%{$search}%");
+            });
+        }
+
+        $filtered = (int) $base->count();
+
+        $rows = $base->orderBy('p.id', 'desc')->offset($start)->limit($length)->get();
+
+        $data = $rows->map(function ($r) {
+            try {
+                $enc = Crypt::encryptString((string) $r->id);
+            } catch (\Exception $e) {
+                $enc = (string) $r->id;
+            }
+            return [
+                'id'             => $r->id,
+                'encrypted_id'   => $enc,
+                'date'           => $r->date,
+                'voucherType'    => $r->voucherType,
+                'unicode'        => $r->unicode ?? '',
+                'accountName'    => $r->accountName ?? $r->contraAccountName ?? '',
+                'byAccountName'  => $r->byAccountName ?? '',
+                'amount'         => $r->amount,
+                'narration'      => $r->narration ?? '',
+                'paymentProof' => $r->paymentProof ?? '',
+                'branchName'    => $r->branchName ?? '',
+                'createdType'    => $r->createdType ?? '',
+                'createdByName'  => $r->createdByName ?? '',
+                'verifyCreatedType'   => $r->verifyCreatedType ?? '',
+                'verifyCreatedByName' => $r->verifyCreatedByName ?? '',
+                'verifyTime'          => $r->verifyTime ?? '',
+            ];
+        });
+
+        return response()->json([
+            'draw' => $draw,
+            'recordsTotal' => $total,
+            'recordsFiltered' => $filtered,
+            'data' => $data,
+        ]);
+    }
+
+    public function branchPaymentVerify(Request $request, $encryptedId)
+    {
+        $companyId = Session::get('companyId');
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'date'   => 'required|date_format:d-m-Y',
+            'amount' => 'required|numeric|gt:0',
+        ], [
+            'date.required'     => 'Date is required.',
+            'date.date_format'  => 'Date format must be DD-MM-YYYY.',
+            'amount.required'   => 'Amount is required.',
+            'amount.numeric'    => 'Amount must be a number.',
+            'amount.gt'         => 'Amount must be greater than 0.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        return DB::transaction(function () use ($request, $id, $companyId) {
+
+            // lockForUpdate: double click / 2 users same time verify na kar saken
+            $payment = Payment::where('id', $id)
+                ->where('companyId', $companyId)
+                ->where('delete', false)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+            }
+
+            if ($payment->verifyStatus === 'Verified') {
+                return response()->json(['status' => false, 'message' => 'Already verified'], 422);
+            }
+
+            if ($payment->verifyStatus === 'Rejected') {
+                return response()->json(['status' => false, 'message' => 'Rejected entry cannot be verified'], 422);
+            }
+
+            $isJournal = $payment->voucherType === 'JOURNAL ENTRIES';
+            $newDate   = Carbon::createFromFormat('d-m-Y', $request->date)->format('Y-m-d');
+
+            // Journal me amount change allowed nahi (debit/credit balance bigad jayega)
+            $amount = $isJournal ? floatval($payment->amount) : floatval($request->amount);
+
+            // ── Date / Amount update (balance update se PEHLE) ──
+            $payment->date = $newDate;
+            if (!$isJournal) {
+                $payment->amount = $amount;
+            }
+            $payment->save();
+
+            // Journal voucher ki saari rows ki date same rakho
+            if ($isJournal) {
+                Payment::where('companyId', $companyId)
+                    ->where('companyyearId', $payment->companyyearId)
+                    ->where('voucherType', 'JOURNAL ENTRIES')
+                    ->where('unicode', $payment->unicode)
+                    ->where('delete', false)
+                    ->update(['date' => $newDate]);
+            }
+
+            // ── Ledger / balance update (NEW amount se) ──
+            switch ($payment->voucherType) {
+
+                case 'CASH RECEIPT':
+                case 'BANK RECEIPT':
+                    $mainAccount = Useraccount::where('id', $payment->accountId)->where('companyId', $companyId)->first();
+                    $oppAccount  = Useraccount::where('id', $payment->useraccountId)->where('companyId', $companyId)->first();
+                    if ($mainAccount) $mainAccount->updateBalance($amount, 'DR');
+                    if ($oppAccount)  $oppAccount->updateBalance($amount, 'CR');
+                    break;
+
+                case 'CASH PAYMENT':
+                case 'BANK PAYMENT':
+                    $mainAccount = Useraccount::where('id', $payment->accountId)->where('companyId', $companyId)->first();
+                    $oppAccount  = Useraccount::where('id', $payment->useraccountId)->where('companyId', $companyId)->first();
+                    if ($mainAccount) $mainAccount->updateBalance($amount, 'CR');
+                    if ($oppAccount)  $oppAccount->updateBalance($amount, 'DR');
+                    break;
+
+                case 'CONTRA':
+                    $mainAccount   = Useraccount::where('id', $payment->accountId)->where('companyId', $companyId)->first();
+                    $contraAccount = Useraccount::where('id', $payment->contraAccountId)->where('companyId', $companyId)->first();
+                    if ($mainAccount)   $mainAccount->updateBalance($amount, 'CR');
+                    if ($contraAccount) $contraAccount->updateBalance($amount, 'DR');
+                    break;
+
+                case 'JOURNAL ENTRIES':
+                    $userAccount = Useraccount::where('id', $payment->useraccountId)->where('companyId', $companyId)->first();
+                    if ($userAccount) {
+                        $userAccount->updateBalance($amount, $payment->paymentType === 'DEBIT' ? 'DR' : 'CR');
+                    }
+                    break;
+            }
+
+            $payment->verifyStatus = 'Verified';
+            $payment->verifyCreatedBy = $companyId;
+            $payment->verifyCreatedType = 'Super Admin';
+            $payment->verifyTime = now();
+            $payment->save();
+
+            return response()->json(['status' => true, 'message' => 'Entry verified & ledger updated successfully.']);
+        });
+    }
+
+    public function branchPaymentReject(Request $request, $encryptedId)
+    {
+        $companyId = Session::get('companyId');
+
+        try {
+            $id = Crypt::decryptString($encryptedId);
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => 'Invalid id'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'rejectReason' => 'required|string|min:3|max:1000',
+        ], [
+            'rejectReason.required' => 'Reject reason is required.',
+            'rejectReason.min'      => 'Reject reason must be at least 3 characters.',
+            'rejectReason.max'      => 'Reject reason must not exceed 1000 characters.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first('rejectReason'),
+            ], 422);
+        }
+
+        $payment = Payment::where('id', $id)
+            ->where('companyId', $companyId)
+            ->where('delete', false)
+            ->first();
+
+        if (!$payment) {
+            return response()->json(['status' => false, 'message' => 'Record not found'], 404);
+        }
+
+        if ($payment->verifyStatus === 'Verified') {
+            return response()->json(['status' => false, 'message' => 'Verified entry cannot be rejected'], 422);
+        }
+
+        if ($payment->verifyStatus === 'Rejected') {
+            return response()->json(['status' => false, 'message' => 'Already rejected'], 422);
+        }
+
+        // Reject me ledger/balance update NAHI hota
+        $payment->verifyStatus   = 'Rejected';
+        $payment->rejectReason   = trim($request->rejectReason);
+        $payment->rejectedAt     = Carbon::now();
+        $payment->save();
+
+        return response()->json(['status' => true, 'message' => 'Entry rejected successfully.']);
+    }
+
+    public function branchPaymentRejectedView()
+    {
+        return view('pages.branch_payment_rejected');
+    }
+
+    public function branchPaymentRejectedData(Request $request)
+    {
+        $companyId     = Session::get('companyId');
+        $companyyearId = Session::get('companyyearId');
+        if (! $companyId) return response()->json(['error' => 'Unauthenticated'], 401);
+
+        $userCompany = UserCompany::where('companyId', $companyId)->first();
+        $companyName = $userCompany->companyName;
+
+        $draw   = (int) $request->input('draw', 1);
+        $start  = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+        $search = trim($request->input('search.value', ''));
+
+        $base = DB::table('payment as p')
+            ->leftJoin('useraccount as ua',  'p.useraccountId',   '=', 'ua.id')
+            ->leftJoin('useraccount as ua2', 'p.accountId',       '=', 'ua2.id')
+            ->leftJoin('useraccount as ua3', 'p.contraAccountId', '=', 'ua3.id')
+            ->leftJoin('branch as brn', 'p.branchId', '=', 'brn.id')
+            ->leftJoin("company as com", function ($join) {
+                $join->on('com.id', '=', 'p.createdBy')->where('p.createdType', 'Super Admin');
+            })
+            ->leftJoin("branch as br", function ($join) {
+                $join->on('br.id', '=', 'p.createdBy')->whereIn('p.createdType', ['Branch', 'Main Branch']);
+            })
+            ->leftJoin("employee as emp", function ($join) {
+                $join->on('emp.id', '=', 'p.createdBy')->whereIn('p.createdType', ['Super Admin', 'Branch', 'Main Branch']);
+            })
+            ->select([
+                'p.id',
+                'p.voucherType',
+                'p.amount',
+                'p.unicode',
+                'p.narration',
+                'p.createdType',
+                'p.rejectReason',
+                'ua.accountName',
+                'ua2.accountName as byAccountName',
+                'ua3.accountName as contraAccountName',
+                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
+                DB::raw("DATE_FORMAT(p.rejectedAt, '%d-%m-%Y %h:%i %p') as rejectedAt"),
+                DB::raw("COALESCE(NULLIF(brn.branchName, ''), " . DB::getPdo()->quote($companyName) . ") as branchName"),
+                DB::raw("COALESCE(com.companyName, br.branchName, emp.name) as createdByName"),
+            ])
+            ->where('p.companyId', $companyId)
+            ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Branch')
+            ->where('p.verifyStatus', 'Rejected')
+            ->where('p.delete', false);
+
+        $total = (int) $base->count();
+
+        if ($search !== '') {
+            $base->where(function ($q) use ($search) {
+                $q->where('ua.accountName', 'like', "%{$search}%")
+                ->orWhere('ua2.accountName', 'like', "%{$search}%")
+                ->orWhere('p.unicode', 'like', "%{$search}%")
+                ->orWhere('p.voucherType', 'like', "%{$search}%")
+                ->orWhere('p.amount', 'like', "%{$search}%")
+                ->orWhere('p.narration', 'like', "%{$search}%")
+                ->orWhere('p.rejectReason', 'like', "%{$search}%");
+            });
+        }
+
+        $filtered = (int) $base->count();
+
+        // Latest rejected sabse upar
+        $rows = $base->orderBy('p.rejectedAt', 'desc')
+                    ->orderBy('p.id', 'desc')
+                    ->offset($start)->limit($length)->get();
+
+        $data = $rows->map(function ($r) {
+            return [
+                'id'            => $r->id,
+                'date'          => $r->date,
+                'voucherType'   => $r->voucherType,
+                'unicode'       => $r->unicode ?? '',
+                'branchName'    => $r->branchName ?? '',
+                'byAccountName' => $r->byAccountName ?? '',
+                'accountName'   => $r->accountName ?? $r->contraAccountName ?? '',
+                'amount'        => $r->amount,
+                'narration'     => $r->narration ?? '',
+                'createdType'   => $r->createdType ?? '',
+                'createdByName' => $r->createdByName ?? '',
+                'rejectReason'  => $r->rejectReason ?? '',
+                'rejectedAt'    => $r->rejectedAt ?? '',
+            ];
+        });
+
+        return response()->json([
+            'draw'            => $draw,
+            'recordsTotal'    => $total,
+            'recordsFiltered' => $filtered,
+            'data'            => $data,
+        ]);
+    }
+
+    public function branchPaymentDeletedView()
+    {
+        return view('pages.branch_payment_deleted');
+    }
+
+    public function branchPaymentDeletedData(Request $request)
+    {
+        $companyId     = Session::get('companyId');
+        $companyyearId = Session::get('companyyearId');
+        if (! $companyId) return response()->json(['error' => 'Unauthenticated'], 401);
+
+        $companyName = UserCompany::where('companyId', $companyId)->value('companyName') ?? '';
+
+        $draw   = (int) $request->input('draw', 1);
+        $start  = max(0, (int) $request->input('start', 0));
+        $length = max(1, (int) $request->input('length', 10));
+        $search = trim((string) $request->input('search.value', ''));
+
+        $adminTypes  = ['Super Admin'];
+        $branchTypes = ['Branch', 'Main Branch'];
+        $notEmployee = array_merge($adminTypes, $branchTypes);
+
+        $base = DB::table('payment as p')
+            ->leftJoin('useraccount as ua',  'p.useraccountId',   '=', 'ua.id')
+            ->leftJoin('useraccount as ua2', 'p.accountId',       '=', 'ua2.id')
+            ->leftJoin('useraccount as ua3', 'p.contraAccountId', '=', 'ua3.id')
+            ->leftJoin('branch as brn', 'p.branchId', '=', 'brn.id')
+
+            // Created By
+            ->leftJoin('company as com', function ($join) use ($adminTypes) {
+                $join->on('com.id', '=', 'p.createdBy')->whereIn('p.createdType', $adminTypes);
+            })
+            ->leftJoin('branch as br', function ($join) use ($branchTypes) {
+                $join->on('br.id', '=', 'p.createdBy')->whereIn('p.createdType', $branchTypes);
+            })
+            ->leftJoin('employee as emp', function ($join) use ($notEmployee) {
+                $join->on('emp.id', '=', 'p.createdBy')->whereNotIn('p.createdType', $notEmployee);
+            })
+
+            // Deleted By
+            ->leftJoin('company as dcom', function ($join) use ($adminTypes) {
+                $join->on('dcom.id', '=', 'p.deletedBy')->whereIn('p.deletedType', $adminTypes);
+            })
+            ->leftJoin('branch as dbr', function ($join) use ($branchTypes) {
+                $join->on('dbr.id', '=', 'p.deletedBy')->whereIn('p.deletedType', $branchTypes);
+            })
+            ->leftJoin('employee as demp', function ($join) use ($notEmployee) {
+                $join->on('demp.id', '=', 'p.deletedBy')->whereNotIn('p.deletedType', $notEmployee);
+            })
+
+            ->where('p.companyId', $companyId)
+            ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Branch')
+            ->where('p.delete', true);      // sirf deleted entries
+
+        $total = (int) (clone $base)->count();
+
+        if ($search !== '') {
+            $base->where(function ($q) use ($search) {
+                foreach ([
+                    'ua.accountName', 'ua2.accountName', 'ua3.accountName',
+                    'p.unicode', 'p.voucherType', 'p.amount', 'p.narration',
+                    'com.companyName', 'br.branchName', 'emp.name',
+                    'dcom.companyName', 'dbr.branchName', 'demp.name',
+                ] as $col) {
+                    $q->orWhere($col, 'like', "%{$search}%");
+                }
+            });
+        }
+
+        $filtered = (int) (clone $base)->count();
+
+        // Latest deleted sabse upar
+        $rows = $base->select([
+                'p.id', 'p.voucherType', 'p.amount', 'p.unicode', 'p.narration',
+                'p.createdType', 'p.deletedType',
+                'ua.accountName',
+                'ua2.accountName as byAccountName',
+                'ua3.accountName as contraAccountName',
+                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
+                DB::raw("DATE_FORMAT(p.created, '%d-%m-%Y %h:%i %p') as createdOn"),
+                DB::raw("DATE_FORMAT(p.deleteTime, '%d-%m-%Y %h:%i %p') as deletedOn"),
+                DB::raw("COALESCE(NULLIF(brn.branchName, ''), " . DB::getPdo()->quote($companyName) . ") as branchName"),
+                DB::raw('COALESCE(com.companyName, br.branchName, emp.name) as createdByName'),
+                DB::raw('COALESCE(dcom.companyName, dbr.branchName, demp.name) as deletedByName'),
+            ])
+            ->orderBy('p.deleteTime', 'desc')
+            ->orderBy('p.id', 'desc')
+            ->offset($start)->limit($length)
+            ->get();
+
+        $data = $rows->map(function ($r) {
+            return [
+                'id'            => $r->id,
+                'date'          => $r->date ?? '',
+                'voucherType'   => $r->voucherType,
+                'unicode'       => $r->unicode ?? '',
+                'branchName'    => $r->branchName ?? '',
+                'byAccountName' => $r->byAccountName ?? '',
+                'accountName'   => $r->accountName ?? $r->contraAccountName ?? '',
+                'amount'        => $r->amount,
+                'narration'     => $r->narration ?? '',
+                'createdType'   => $r->createdType ?? '',
+                'createdByName' => $r->createdByName ?? '',
+                'createdOn'     => $r->createdOn ?? '',
+                'deletedType'   => $r->deletedType ?? '',
+                'deletedByName' => $r->deletedByName ?? '',
+                'deletedOn'     => $r->deletedOn ?? '',
+            ];
+        });
+
+        return response()->json([
+            'draw'            => $draw,
+            'recordsTotal'    => $total,
+            'recordsFiltered' => $filtered,
+            'data'            => $data,
+        ]);
     }
 }

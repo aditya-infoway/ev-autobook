@@ -848,6 +848,20 @@
                         </ul>
                     </li>
 
+                    <li class="submenu">
+                        <a href="javascript:void(0);">
+                            <i class="ti ti-circle-check-filled fs-16 me-2"></i>
+                            <span>Branch Payment Approval</span>
+                            <span class="menu-arrow"></span>
+                        </a>
+                        <ul>
+                            <li><span class="submenu-line"></span><a href="{{ route('branch-payment-pending') }}">Pending</a></li>
+                            <li><span class="submenu-line"></span><a href="{{ route('branch-payment-approval') }}">Approval</a></li>
+                            <li><span class="submenu-line"></span><a href="{{ route('branch-payment-rejected') }}">Rejected</a></li>
+                            <li><span class="submenu-line"></span><a href="{{ route('branch-payment-deleted') }}">Deleted</a></li>
+                        </ul>
+                    </li>
+
                     <li>
                         <a href="{{ route('booking-balance.index') }}">
                             <i class="ti ti-credit-card fs-16 me-2"></i>

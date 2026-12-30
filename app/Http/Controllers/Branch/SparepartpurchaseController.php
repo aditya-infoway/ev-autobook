@@ -488,29 +488,29 @@ class SparepartpurchaseController extends Controller
                 'amount'              => $request->groundTotal,
                 'createdBy'           => $branchId,
                 'createdType'         => 'Branch',
-                'verifyStatus'        => 'Verified',   // Branch entry = direct verified
             ];
 
             if ($terms == 'Credit') {
                 Payment::create($base + [
                     'unicode' => '-', 'voucherType' => 'SPARE PART PURCHASE',
                     'paymentCollectedByModules' => 'SP.PUR', 'paymentType' => 'CREDIT',
+                    'verifyStatus' => 'Verified',
                 ]);
 
             } elseif ($terms == 'Cash') {
                 Payment::create($base + [
                     'unicode' => '-', 'voucherType' => 'SPARE PART PURCHASE',
                     'paymentCollectedByModules' => 'SP.PUR', 'paymentType' => 'CASH',
+                    'verifyStatus' => 'Verified',
                 ]);
                 Payment::create($base + [
                     'unicode' => $this->generateCashPaymentCode($companyId),
                     'voucherType' => 'CASH PAYMENT', 'paymentCollectedByModules' => 'PCP',
                     'paymentType' => 'CASH', 'mode' => 'CASH',
+                    'verifyStatus' => 'Pending',
                     'accountId' => $request->accountId,
                 ]);
 
-                // Payment = paisa bahar gaya, isliye cash account CR
-                $payAccount->updateBalance($request->groundTotal, 'CR');
 
             } elseif ($terms == 'Bank') {
                 $chequeDate      = $request->chequeDate      ? Carbon::createFromFormat('d-m-Y', $request->chequeDate)->format('Y-m-d')      : null;
@@ -519,6 +519,7 @@ class SparepartpurchaseController extends Controller
                 Payment::create($base + [
                     'unicode' => '-', 'voucherType' => 'SPARE PART PURCHASE',
                     'paymentCollectedByModules' => 'SP.PUR', 'paymentType' => 'BANK',
+                    'verifyStatus' => 'Verified',
                 ]);
                 Payment::create($base + [
                     'unicode' => $this->generateBankPaymentCode($companyId),
@@ -527,10 +528,9 @@ class SparepartpurchaseController extends Controller
                     'mode' => $request->mode, 'chequeNo' => $request->chequeNo,
                     'chequeDate' => $chequeDate, 'chequeClearDate' => $chequeClearDate,
                     'narration' => $request->bankNarration,
+                    'verifyStatus' => 'Pending',
                 ]);
 
-                // Payment = paisa bahar gaya, isliye bank account CR
-                $payAccount->updateBalance($request->groundTotal, 'CR');
             }
 
             DB::commit();
