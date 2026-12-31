@@ -293,6 +293,7 @@
                     <hr class="my-2">
                     <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
                             class="ti ti-calendar-user me-2"></i>Leave</a>
+                    @include('employee.partials.policy_link')
                     <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                             class="ti ti-calendar-check me-2"></i>Attendance</a>
                     <hr class="my-2">
@@ -313,6 +314,7 @@
                 <hr class="my-2">
                 <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
                             class="ti ti-calendar-user me-2"></i>Leave</a>
+                    @include('employee.partials.policy_link')
                     <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                             class="ti ti-calendar-check me-2"></i>Attendance</a>
                     <hr class="my-2">

@@ -29,7 +29,7 @@
                 <div class="w-lg-50 w-100 bg-white authent-content">
                     <div class="login-userset">
                         <div class="text-center py-4">
-                            <img src="assets/img/logo-main.png" alt="img">
+                            <img src="{{ asset('assets/img/logo-main.png') }}" alt="img">
                         </div>
 
                         <div class="login-userheading bg-theme text-white">
@@ -66,12 +66,12 @@
 
                         <!-- Sticky Bottom Buttons -->
                         <div class="bottom-btn-group w-lg-50 w-100">
-                            @if($usercompany->isEmpty())
+                            @if(!isset($yearRoute) && $usercompany->isEmpty())
                                 <button class="btn-left" onclick="window.location.href='{{ route('create-company') }}'">
                                     Create Company
                                 </button>
                             @endif
-                            <button class="btn-right">Change Finacial Year</button>
+                            <button class="btn-right">Change Financial Year</button>
                         </div>
 
                     </div>
@@ -93,7 +93,7 @@
         let companyyearId = $(this).data('id');
 
         $.ajax({
-            url: "{{ route('select-year') }}",
+            url: "{{ route($yearRoute ?? 'select-year') }}",
             type: "POST",
             data: {
                 _token: "{{ csrf_token() }}",

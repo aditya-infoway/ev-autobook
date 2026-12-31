@@ -1,0 +1,41 @@
+#policyModal .modal-dialog { max-width: 580px; margin-inline: auto; padding-inline: 12px; }
+#policyModal .modal-content { border: 0; border-radius: 14px; overflow: hidden; }
+#policyModal .modal-header, .policy-preview .card-header { background: #003399; color: white; padding: 18px 22px; }
+#policyModal .policy-close { display: grid; place-items: center; color: white; background: #ffffff20; width: 34px; height: 34px; border-radius: 50%; border: 0; font-size: 20px; }
+#policyModal .policy-close:hover { background: #ffffff40; }
+#policyModal .modal-body { padding: 22px; }
+#policyModal .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 22px; background: #f6f9ff; }
+#policyModal .modal-footer .btn { margin: 0; min-width: 110px; }
+#policyModal .policy-count { background: #003399; color: white; padding: 8px 12px; border-radius: 0 0 7px 7px; font-size: 13px; }
+#policyModal .select2-container .select2-selection--multiple {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 7px 7px 0 0;
+    border: 1px solid #ccd6e7;
+    border-left: 3px solid #e30613;
+}
+#policyModal .select2-selection--multiple .select2-selection__rendered {
+    display: contents;
+    line-height: normal !important;
+}
+#policyModal .select2-selection--multiple .select2-selection__choice {
+    background: #003399;
+    border: 0;
+    color: white;
+    margin: 3px 6px 3px 0;
+    line-height: 26px;
+    max-width: 100%;
+}
+#policyModal .select2-selection__choice__remove { color: white; }
+#policyModal .select2-selection__choice__remove:hover { background: #e30613; }
+#policyModal .select2-search--inline { flex: 1 1 160px; }
+#policyModal .select2-search--inline .select2-search__field { margin: 0; width: 100% !important; height: 26px; line-height: 26px; }
+.policy-preview { max-width: 900px; overflow-wrap: anywhere; }
+.policy-text { white-space: pre-wrap; line-height: 1.8; }
+@media (max-width: 575px) {
+    #policyModal .modal-body, #policyModal .modal-footer { padding: 16px; }
+    #policyModal .modal-footer .btn { flex: 1; min-width: 0; padding-inline: 8px; }
+}

@@ -40,21 +40,25 @@
         <nav aria-label="Profile">
             <div class="profile-user">
                 <img src="{{ asset('assets/img/profiles/avator1.jpg') }}" alt="">
-                <div>{{ session('companyName','Company') }}<small>Super Admin</small></div>
+                <div>{{ isset($branchPanel) ? session('branchName', $panelLabel) : session('companyName','Company') }}<small>{{ $panelLabel ?? 'Super Admin' }}</small></div>
             </div>
+            @isset($branchPanel)
+            <a href="{{ route($branchPanel.'.profile.index') }}" data-needs-role><i class="ti ti-user-circle"></i>My Profile</a>
+            @else
             <a href="{{ route('profile.index') }}" data-needs-role><i class="ti ti-user-circle"></i>My Profile</a>
             <a href="{{ route('edit-company') }}"><i class="ti ti-file-text"></i>Edit Company</a>
             <a href="{{ route('sales-register') }}" data-needs-role><i class="ti ti-file-text"></i>Reports</a>
             <a href="{{ route('settings.index') }}" data-needs-role><i class="ti ti-settings-2"></i>Settings</a>
+            @endisset
             <a href="{{ route('signin.form') }}"><i class="ti ti-login"></i>Login Page</a>
-            <a href="{{ route('logout') }}"><i class="ti ti-logout"></i>Logout</a>
+            <a href="{{ route(($branchPanel ?? '') === 'branch' ? 'branch.logout' : 'logout') }}"><i class="ti ti-logout"></i>Logout</a>
         </nav>
     </details>
 </header>
 @php($art = \App\LoginPage::settings())
 <main>
     <div class="hero">
-        <div class="identity"><i class="ti ti-user-shield"></i> Welcome, Super Admin</div>
+        <div class="identity"><i class="ti ti-user-shield"></i> Welcome, {{ $panelLabel ?? 'Super Admin' }}</div>
         <h1>Choose your role</h1>
         <p>Select a role to open your dashboard.</p>
         <img src="{{ \App\LoginPage::url($art,'role_banner') }}" alt="">
@@ -95,11 +99,11 @@
     });
     profile.querySelectorAll('[data-needs-role]').forEach(link => {
         link.addEventListener('click', event => {
-            if (@json(session('app_mode') === 'sales' && session()->has('role'))) return;
+            if (@json((isset($branchPanel) || session('app_mode') === 'sales') && session()->has('role'))) return;
             event.preventDefault();
             profile.open = false;
             notice.hidden = false;
-            if (@json(session('app_mode') !== 'sales')) {
+            if (@json(!isset($branchPanel) && session('app_mode') !== 'sales')) {
                 notice.textContent = 'Switch to Sales mode to open ' + link.textContent + '.';
                 return;
             }
@@ -151,23 +155,21 @@
             }
 
             $.ajax({
-                url: "{{ route('set.role') }}",
+                url: "{{ route(isset($branchPanel) ? $branchPanel.'.set-role' : 'set.role') }}",
                 type: "POST",
                 data: { role: role, _token: token },
                 success: function (response) {
                     if (response && response.status) {
                         window.location.href = destination || response.redirect;
                     } else {
-                        console.warn("Redirect URL missing, using fallback");
-                        window.location.href = "/dashboard/" + role;
+                        alert('Please select your role again.');
                     }
                 },
                 error: function (xhr, status, error) {
                     console.error("Role selection error:", error);
                     if (xhr.status === 419) {
                         alert("Session expired. Please refresh the page.");
-                    } else if (confirm("Auto role simulation. Proceed to " + role.toUpperCase() + " dashboard?")) {
-                        window.location.href = "/" + role + "/dashboard";
+                    } else { alert('Could not select role. Please try again.');
                     }
                 },
                 complete: function () {

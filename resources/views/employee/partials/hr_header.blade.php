@@ -83,6 +83,7 @@
                     <hr class="my-2">
                     <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
                             class="ti ti-calendar-user me-2"></i>Leave</a>
+                    @include('employee.partials.policy_link')
                     <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                             class="ti ti-calendar-check me-2"></i>Attendance</a>
                     <hr class="my-2">
@@ -103,6 +104,7 @@
                 <hr class="my-2">
                 <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
                         class="ti ti-calendar-user me-2"></i>Leave</a>
+                @include('employee.partials.policy_link')
                 <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                         class="ti ti-calendar-check me-2"></i>Attendance</a>
                 <hr class="my-2">
@@ -160,6 +162,13 @@
                                 href="{{ route('employee.hr.leavetype.index') }}">Leave</a></li>
                     </ul>
                 </li>
+                <li>
+                    <a href="{{ route('employee.hr.leave-balance.index') }}" class="{{ request()->routeIs('employee.hr.leave-balance.index') ? 'active' : '' }}">
+                        <i class="ti ti-report-analytics fs-16 me-2"></i>
+                        <span>Leave Balance Report</span>
+                    </a>
+                </li>
+
 
                 <li class="submenu">
                     <a href="javascript:void(0);">
@@ -213,6 +222,20 @@
                         <i class="ti ti-settings fs-16 me-2"></i>
                         <span>Attendance Setting</span>
                     </a>
+                </li>
+
+                <li class="submenu">
+                    <a href="javascript:void(0);" class="{{ request()->routeIs('employee.hr.policy.*') ? 'subdrop active' : '' }}">
+                        <i class="ti ti-files fs-16 me-2"></i>
+                        <span>Policy Document</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+                    <ul>
+                        <li><span class="submenu-line"></span><a class="{{ request()->routeIs('employee.hr.policy.categories') ? 'active' : '' }}"
+                            href="{{ route('employee.hr.policy.categories') }}">Policy Category</a></li>
+                        <li><span class="submenu-line"></span><a class="{{ request()->routeIs('employee.hr.policy.create') ? 'active' : '' }}"
+                            href="{{ route('employee.hr.policy.create') }}">Create Policy</a></li>
+                    </ul>
                 </li>
 
                 {{-- ANNOUNCEMENTS --}}

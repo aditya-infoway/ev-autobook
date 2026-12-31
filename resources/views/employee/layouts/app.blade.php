@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
 
 
+    @stack('styles')
 </head>
 
 <style>
@@ -249,7 +250,9 @@
     </div>
 
     <div class="main-wrapper">
-         @if(session('roleId') == 2)
+        @if(isset($policyOnly) && $policyOnly)
+            @include('employee.partials.policy_header')
+        @elseif(session('roleId') == 2)
             @include('employee.partials.salesmanager_header')
         @elseif(session('roleId') == 3)
             @include('employee.partials.teamleader_header')

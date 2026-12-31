@@ -83,7 +83,8 @@ class UsercompanyController extends Controller
 
         return response()->json([
             'message' => 'Financial year selected successfully',
-            'redirect' => route($roleRoutes[$roleId])
+            'redirect' => route(\Illuminate\Support\Facades\Route::has($roleRoutes[$roleId])
+                ? $roleRoutes[$roleId] : 'employee.policies.index')
         ]);
     }
 

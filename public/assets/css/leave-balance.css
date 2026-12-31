@@ -1,0 +1,154 @@
+.lb-report {
+    --blue: #003399;
+    --red: #e30613;
+    --rule: #dfe7f4;
+    --muted: #536580;
+    color: #152c51;
+    font-size: 14px;
+    min-width: 0;
+}
+.lb-banner, .lb-tools, .lb-count, .lb-year, .lb-key, .lb-name div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.lb-banner, .lb-tools {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+.lb-banner {
+    color: white;
+    padding: 22px 26px;
+    border-radius: 14px;
+    background: linear-gradient(115deg, transparent 59%, #ffffff0d 59% 65%, transparent 65%),
+        linear-gradient(165deg, transparent 0 81%, var(--red) 81% 86%, #06236b 86%),
+        linear-gradient(115deg, #061f60, var(--blue) 60%, #145eed);
+}
+.lb-kicker { font-size: 11px; letter-spacing: 2px; font-weight: 700; color: #cfdeff; }
+.lb-banner h1 { color: white; font-size: clamp(21px, 2vw, 28px); margin: 4px 0 0; font-weight: 700; }
+.lb-year { background: #062973; border: 1px solid #84a9ef; border-radius: 9px; padding: 9px 14px; font-size: 13px; }
+.lb-sheet { background: white; margin-top: 18px; border-radius: 14px; border: 1px solid var(--rule); box-shadow: 0 6px 22px #103d8209; overflow: hidden; }
+.lb-tools { padding: 18px; }
+.lb-count { font-weight: 700; flex-wrap: wrap; }
+.lb-count i, .lb-year i { font-size: 19px; }
+.lb-count i, .lb-report a:not(.btn), .lb-key b { color: var(--blue); }
+.lb-count span { color: var(--blue); background: #edf4ff; padding: 5px 10px; border-radius: 20px; font-size: 12px; }
+.lb-key { padding: 0 18px 16px; flex-wrap: wrap; gap: 5px 20px; color: var(--muted); font-size: 12px; }
+.lb-scroll { overflow: auto; max-height: 65vh; }
+.lb-report table { width: 100%; border-spacing: 0; border-collapse: separate; font-variant-numeric: tabular-nums; }
+.lb-report :is(th,td) { padding: 13px 12px; text-align: center; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.lb-report thead { position: sticky; top: 0; z-index: 3; }
+.lb-report thead th { background: var(--blue); color: white; border-right: 1px solid #ffffff40; font-size: 14px; overflow-wrap: anywhere; }
+.lb-report thead tr+tr th { background: #edf3ff; color: var(--blue); font-size: 12px; white-space: nowrap; padding: 9px 12px; }
+.lb-report tbody tr { --row: white; }
+.lb-report tbody tr:nth-child(even) { --row: #f8faff; }
+.lb-report tbody tr:hover { --row: #eef5ff; }
+.lb-report tbody :is(th,td) { background: var(--row); }
+.lb-report :is(.lb-name,.lb-role) { text-align: left; overflow-wrap: anywhere; }
+.lb-report .lb-name { position: sticky; left: 0; z-index: 1; min-width: 205px; max-width: 260px; box-shadow: 3px 0 6px #0c336509; }
+.lb-name div { font-weight: 700; }
+.lb-name div span { flex: none; background: #e3edff; color: var(--blue); width: 32px; line-height: 32px; text-align: center; border-radius: 50%; }
+.lb-report .lb-role { min-width: 145px; }
+.lb-report tbody .lb-role, .lb-available { color: var(--muted); }
+.lb-available { border-left: 1px solid var(--rule); min-width: 130px; }
+.lb-available strong { color: var(--blue); font-size: 16px; }
+.lb-available .lb-infinity { font-size: 24px; line-height: 1; }
+.lb-available .lb-low, .lb-held { color: #bf1026; }
+.lb-held { display: block; font-size: 11px; }
+.lb-used { min-width: 76px; }
+.lb-used span { display: inline-block; min-width: 34px; padding: 4px 8px; border-radius: 7px; background: #e8f0ff; color: var(--blue); font-weight: 700; }
+.lb-pages, .lb-empty { padding: 24px; text-align: center; }
+.lb-pages .pagination { margin: 0; justify-content: center; flex-wrap: wrap; }
+.lb-pages .page-item.active .page-link { color: white; }
+.lb-pages nav > div { gap: 12px; flex-wrap: wrap; }
+.lb-pages p { margin: 0; }
+.lb-mobile { display: none; }
+@media (max-width: 767px) {
+    .lb-banner { padding: 16px; }
+    .lb-year { font-size: 12px; padding: 6px 9px; }
+    .lb-tools, .lb-key { padding: 12px; }
+
+    .lb-key { padding-top: 0; gap: 4px 12px; }
+    .lb-scroll { max-height: none; overflow: visible; background: #f2f6fc; padding: 10px; }
+    .lb-report table, .lb-report tbody, .lb-mobile { display: block; }
+    .lb-report thead { display: none; }
+    .lb-report tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) 56px;
+        background: white;
+        border: 1px solid var(--rule);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .lb-report tbody tr+tr { margin-top: 12px; }
+    .lb-report tbody :is(td,th) { min-width: 0; background: white; padding: 10px 8px; }
+    .lb-report tbody :is(.lb-name,.lb-role) { grid-column: 1 / -1; max-width: none; background: var(--blue); color: white; border: 0; position: static; }
+    .lb-report tbody .lb-name { padding: 12px 12px 0; }
+    .lb-report tbody .lb-role { padding: 0 12px 12px 54px; margin-top: 0; font-size: 12px; color: #dae6ff; }
+    .lb-available { display: grid; grid-template-columns: minmax(0,1fr) 98px; align-items: center; border-left: 0; }
+    .lb-available span { text-align: left; color: #152c51; font-weight: 600; overflow-wrap: anywhere; font-size: 13px; }
+    .lb-report small.lb-mobile { color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+    .lb-used { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+}
+
+.lb-year { cursor: pointer; color: white; transition: background .18s; }
+.lb-year:hover, .lb-year[aria-expanded=true] { background: white; color: var(--blue); }
+.lb-filters {
+    display: grid;
+    grid-template-columns: minmax(0,1.3fr) repeat(4,minmax(0,1fr)) auto;
+    align-items: end;
+    gap: 14px;
+    background: #f7faff;
+    border-bottom: 1px solid var(--rule);
+    padding: 18px;
+}
+.lb-filters > div { min-width: 0; }
+.lb-filters .form-label { display: block; margin-bottom: 6px; }
+.lb-filters .select2-container { max-width: 100%; }
+.lb-filters .select2-selection__rendered { padding-right: 32px; }
+#lb-results { scroll-margin-top: 80px; }
+#lb-results[aria-busy="true"] { opacity: .65; cursor: progress; }
+#lb-results[aria-busy="true"] .lb-count i {
+    width: 18px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spinner-border .75s linear infinite;
+}
+#lb-results[aria-busy="true"] .lb-count i::before { content: none; }
+.lb-actions, .lb-actions > * { display: flex; gap: 8px; align-items: center; }
+.lb-actions .btn { justify-content: center; height: 38px; padding: 0 12px; white-space: nowrap; }
+.lb-location { display: block; padding-left: 42px; font-weight: 400; font-size: 11px; color: var(--muted); }
+.lb-calendar.daterangepicker { z-index: 1090; border-radius: 12px; box-shadow: 0 12px 34px #102b5829; font-size: 13px; }
+.lb-calendar.daterangepicker .ranges li.active, .lb-calendar.daterangepicker td.active,
+.lb-calendar.daterangepicker td.active:hover, .lb-calendar .applyBtn { background: #003399; color: white; }
+.lb-calendar.daterangepicker .ranges li { padding: 10px 14px; }
+.lb-calendar.daterangepicker .drp-buttons { background: white; position: sticky; bottom: 0; }
+@media (max-width: 1350px) {
+    .lb-filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .lb-actions > * { flex: 1; }
+}
+@media (max-width: 767px) {
+    .lb-filters { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 12px; gap: 10px; }
+    .lb-actions, .lb-query { grid-column: 1 / -1; }
+    .lb-location { color: #dae6ff; }
+    .lb-year { width: 100%; justify-content: space-between; gap: 4px; }
+}
+@media (max-width: 740px) {
+    .lb-calendar.daterangepicker.show-calendar {
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%);
+        width: min(350px, 95vw);
+        max-height: 90vh;
+        overflow: auto;
+        box-shadow: 0 0 0 100vmax #061e5666;
+    }
+    .lb-calendar.daterangepicker .ranges, .lb-calendar.daterangepicker .drp-calendar.left { float: none; width: 100%; max-width: none; }
+    .lb-calendar.daterangepicker .ranges ul { display: flex; flex-wrap: wrap; width: 100%; }
+    .lb-calendar.daterangepicker .ranges li { padding: 7px 9px; }
+    .lb-calendar.daterangepicker .drp-calendar.right, .lb-calendar.daterangepicker .drp-selected { display: none; }
+    .lb-calendar.daterangepicker .drp-buttons .btn { padding: 9px 16px; }
+}

@@ -90,6 +90,11 @@ class LeaveService
         $approved = $this->used($companyId, $employeeId, $type->id, $year->id, ['Approved']);
         $pending = $this->used($companyId, $employeeId, $type->id, $year->id, ['Pending']);
 
+        return $this->summarize($entitled, $approved, $pending);
+    }
+
+    public function summarize(?float $entitled, float $approved, float $pending): array
+    {
         return [
             'entitled'  => $entitled,
             'approved'  => $approved,
@@ -101,17 +106,24 @@ class LeaveService
     // Weekly Off aur Festival hata kar leave ke din
     public function countDays($companyId, $profile, LeaveType $type, Carbon $from, Carbon $to, string $dayType): float
     {
-        $weeklyOff = ($profile->weeklyOff ?? null) ?: 'Sunday';
         $festivals = Festival::dateMap($companyId, $from->toDateString(), $to->toDateString());
 
+        return $this->daysInPeriod($profile, $type, $from, $to, $dayType, $festivals, $from->toDateString(), $to->toDateString());
+    }
+
+    // Determine sandwich boundaries on the original leave before slicing the report range.
+    public function daysInPeriod($profile, LeaveType $type, Carbon $from, Carbon $to, string $dayType,
+        array $festivals, string $start, string $end): float
+    {
+        $weeklyOff = ($profile->weeklyOff ?? null) ?: 'Sunday';
         $days = [];
         for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
             $festivalType = $festivals[$d->toDateString()]['day_type'] ?? null;
 
             if ($d->format('l') === $weeklyOff || $festivalType === 'full') {
-                $days[] = 0;
+                $days[$d->toDateString()] = 0;
             } else {
-                $days[] = $festivalType === 'half' ? 0.5 : 1;
+                $days[$d->toDateString()] = $festivalType === 'half' ? 0.5 : 1;
             }
         }
 
@@ -121,14 +133,17 @@ class LeaveService
         }
 
         if ($dayType !== 'full') {
-            return 0.5;
+            $date = array_key_first($working);
+            return $date >= $start && $date <= $end ? 0.5 : 0;
         }
 
         // Sandwich: pehle aur aakhri working day ke beech sab count
         if ($type->sandwichRule) {
-            return array_key_last($working) - array_key_first($working) + 1;
+            $days = array_fill_keys(array_keys($days), 1);
+            $start = max($start, array_key_first($working));
+            $end = min($end, array_key_last($working));
         }
 
-        return array_sum($days);
+        return array_sum(array_filter($days, fn ($date) => $date >= $start && $date <= $end, ARRAY_FILTER_USE_KEY));
     }
 }

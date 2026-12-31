@@ -1,0 +1,60 @@
+@extends('employee.layouts.app')
+@section('title', 'Policy Category')
+@section('content')
+<div class="page-wrapper bg-light-blue">
+    <div class="content">
+        <div class="page-header flex-wrap gap-2">
+            <div class="page-title"><div class="section-title mb-2">Policy Category</div></div>
+            <button type="button" id="addCategory" class="btn btn-primary"><i class="ti ti-plus me-1"></i>Add Policy Category</button>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-12 col-md-4 col-xl-3">
+                        <label for="categoryFilter" class="form-label">Status</label>
+                        <select id="categoryFilter" class="form-select select2" data-placeholder="All statuses">
+                            <option value="">All statuses</option>
+                            <option>Active</option><option>Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="categoryTable" class="table table-bordered align-middle w-100" data-url="{{ route('employee.hr.policy.categories.data') }}">
+                        <thead class="thead-light"><tr>
+                            <th>ID</th><th>Category Name</th><th>Status</th><th>Created At</th><th>Action</th>
+                        </tr></thead>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryHeading" data-bs-focus="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="categoryForm" class="modal-content" method="post" action="{{ route('employee.hr.policy.categories.save') }}">
+            @csrf
+            <input type="hidden" name="id">
+            <div class="modal-header">
+                <h4 class="mb-0" id="categoryHeading">Add Policy Category</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div role="alert" class="alert alert-danger d-none"></div>
+                <label for="categoryName" class="form-label">Category Name <span class="text-danger">*</span></label>
+                <input id="categoryName" name="name" class="form-control mb-3" required maxlength="100" placeholder="e.g. Workplace safety">
+                <label for="categoryStatus" class="form-label">Status <span class="text-danger">*</span></label>
+                <select id="categoryStatus" name="status" class="form-select select2" required>
+                    <option value="1">Active</option><option value="0">Inactive</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger">Save Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
+@push('scripts')
+    <script src="{{ asset('assets/js/hr-policy.js') }}?v={{ filemtime(public_path('assets/js/hr-policy.js')) }}"></script>
+@endpush

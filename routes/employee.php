@@ -110,6 +110,8 @@ use App\Http\Controllers\Employee\Hr\EmployeeRegisterController;
 use App\Http\Controllers\Employee\Hr\EmployeeInterviewController;
 use App\Http\Controllers\Employee\Hr\DashboardController as HrDashboard;
 use App\Http\Controllers\Employee\Hr\LeaveApprovalController;
+use App\Http\Controllers\Employee\Hr\PolicyController;
+use App\Http\Controllers\Employee\Hr\LeaveBalanceReportController;
 use App\Http\Controllers\Employee\Hr\LeaveTypeController;
 use App\Http\Controllers\Employee\Hr\PayrollController;
 use App\Http\Controllers\Employee\Hr\AttendanceSettingController;
@@ -161,6 +163,13 @@ Route::middleware([
     Route::middleware([\App\Http\Middleware\EnsureCompanySelected::class])->group(function () {
 
         Route::view('/employee-comming-soon', 'pages.employee_comming_soon')->name('employee.comming-soon');
+
+        Route::prefix('employee/policies')->name('employee.policies.')
+            ->controller(\App\Http\Controllers\Employee\EmployeePolicyController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{id}/view', 'preview')->whereNumber('id')->name('view');
+                Route::get('/{id}/download', 'download')->whereNumber('id')->name('download');
+            });
 
         //Employee Coming Soon
         Route::view('/employee-announcement-comming-soon', 'employee.comming_soon')->name('employee.announcement-comming-soon');
@@ -1252,6 +1261,18 @@ Route::middleware([
 
                 // DASHBOARD
                 Route::get('/dashboard', [HrDashboard::class, 'index'])->name('dashboard');
+                Route::get('/leave-balance-report', LeaveBalanceReportController::class)->name('leave-balance.index');
+
+                Route::prefix('policy-document')->name('policy.')->controller(PolicyController::class)->group(function () {
+                    Route::get('/categories', 'categoryIndex')->name('categories');
+                    Route::get('/categories/data', 'categoryData')->name('categories.data');
+                    Route::post('/categories', 'saveCategory')->name('categories.save');
+                    Route::get('/create', 'create')->name('create');
+                    Route::get('/data', 'data')->name('data');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/{id}/view', 'preview')->whereNumber('id')->name('view');
+                    Route::get('/{id}/download', 'download')->whereNumber('id')->name('download');
+                });
 
                 // Interview Routes
                 Route::get('/employee-interview', [EmployeeInterviewController::class, 'index'])->name('interview.index');
