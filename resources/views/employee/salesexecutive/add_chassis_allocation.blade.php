@@ -590,6 +590,7 @@
                                                 <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
                                             </div>
                                         </div>
+                                        @include('employee.partials.se_branch_type', ['name' => 'finBranchType', 'prefix' => 'finBT', 'col' => 'col-12'])
                                         <div class="col-6">
                                             <label class="form-label">Bank Account</label>
                                             <select class="form-select" id="finBankAccountId"><option value="">Select Account</option></select>
@@ -654,6 +655,7 @@
                                             <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
                                         </div>
                                     </div>
+                                    @include('employee.partials.se_branch_type', ['name' => 'cashBranchType', 'prefix' => 'cashBT', 'col' => 'col-12'])
                                     <div class="col-6">
                                         <label class="form-label">Cash Account</label>
                                         <select class="form-select" id="cashAccountId"><option value="">Select Cash Account</option></select>
@@ -683,6 +685,7 @@
                                             <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
                                         </div>
                                     </div>
+                                    @include('employee.partials.se_branch_type', ['name' => 'bankBranchType', 'prefix' => 'bankBT', 'col' => 'col-12'])
                                     <div class="col-6">
                                         <label class="form-label">Bank Account</label>
                                         <select class="form-select" id="bankAccountId"><option value="">Select Bank Account</option></select>
@@ -1402,6 +1405,7 @@
 
 </div>
 
+@include('employee.partials.se_account_js')
 @include('employee.partials.salesexexutive_booking_payment_edit')
 
 @endsection
@@ -1566,21 +1570,25 @@
         }
 
         // ---------- Entry type ----------
-        function loadAccounts(groupId, $sel) {
-            $.getJSON("{{ url('employee/create-account/group-account-list') }}/" + groupId)
-                .done(list => {
-                    $sel.html('<option value="">Select Account</option>');
-                    (list || []).forEach(c => $sel.append(`<option value="${c.id}">${c.accountName}</option>`));
-                })
-                .fail(() => toastr.error('Failed to load account'));
+        function loadFinanceAccounts() {
+            SEAccount.load('BANK', 'finBranchType', $('#finBankAccountId'), 'Select Account');
         }
-        loadAccounts(1, $('#finBankAccountId'));   // finance entry -> company bank accounts
+        function loadCashAccounts() {
+            SEAccount.load('CASH', 'cashBranchType', $('#cashAccountId'), 'Select Cash Account');
+        }
+        function loadBankAccounts() {
+            SEAccount.load('BANK', 'bankBranchType', $('#bankAccountId'), 'Select Bank Account');
+        }
+        loadFinanceAccounts();
+        $('input[name="finBranchType"]').on('change', loadFinanceAccounts);
+        $('input[name="cashBranchType"]').on('change', loadCashAccounts);
+        $('input[name="bankBranchType"]').on('change', loadBankAccounts);
 
         function showEntryForm(mode) {
             $('#cashDiv').toggleClass('d-none', mode !== 'CASH');
             $('#bankDiv').toggleClass('d-none', mode !== 'BANK');
-            if (mode === 'CASH') loadAccounts(4, $('#cashAccountId'));
-            if (mode === 'BANK') loadAccounts(1, $('#bankAccountId'));
+            if (mode === 'CASH') { SEAccount.reset('cashBranchType'); loadCashAccounts(); }
+            if (mode === 'BANK') { SEAccount.reset('bankBranchType'); loadBankAccounts(); }
         }
 
         $('input[name="financeEntryType"]').on('change', function () {
@@ -1632,6 +1640,7 @@
             fd.append('leadId', $('#leadId').val());
             fd.append('financeLedgerId', $('#financeLedgerId').val());
             fd.append('financeAccountId', $('#finBankAccountId').val());
+            SEAccount.append(fd, 'branchType', 'finBranchType');
             fd.append('financeAmount', amt);
             fd.append('date', $('#finEntryDate').val());
             fd.append('mode', mode);
@@ -1680,6 +1689,7 @@
             fd.append('leadId', $('#leadId').val());
             fd.append('useraccountId', partyId);
             fd.append('paymentType', 'CASH');
+            SEAccount.append(fd, 'cashBranchType', 'cashBranchType');
             fd.append('cashDate', $('#cashDate').val());
             fd.append('cashAccountId', $('#cashAccountId').val());
             fd.append('cashPaidAmount', $('#cashPaidAmount').val());
@@ -1723,6 +1733,7 @@
             fd.append('leadId', $('#leadId').val());
             fd.append('useraccountId', partyId);
             fd.append('paymentType', 'BANK');
+            SEAccount.append(fd, 'branchType', 'bankBranchType');
             fd.append('bankDate', $('#bankDate').val());
             fd.append('bankAccountId', $('#bankAccountId').val());
             fd.append('bankPaidAmount', $('#bankPaidAmount').val());

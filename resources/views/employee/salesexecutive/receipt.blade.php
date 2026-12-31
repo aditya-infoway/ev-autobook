@@ -128,6 +128,9 @@
             <div class="mb-3" style="border: 1px dashed #003399"></div>
 
             <div class="row">
+                {{-- sirf branch wale sales executive (branchId != 0) --}}
+                @include('employee.partials.se_branch_type', ['name' => 'branchType', 'prefix' => 'receipt', 'col' => 'col-md-12 mb-3'])
+
                 <div class="col-md-4 mb-3">
                     <label class="form-label" id="accountLabel">Cash Account</label>
                     <select class="form-select" name="accountId" id="accountId"></select>
@@ -240,12 +243,15 @@
 </div>
 @endsection
 
+@include('employee.partials.se_account_js')
+
 @push('scripts')
 <script>
 $(function () {
 
     const ASSET_BASE = "{{ rtrim(asset(''), '/') }}/";
     const ACCOUNTS   = { CASH: @json($useraccountCashList), BANK: @json($useraccountBankList) };
+    const HAS_BRANCH = @json(!empty($hasBranch));
     const GROUPS     = { CASH: @json($cashGroupList), BANK: @json($bankGroupList) };
 
     const d = new Date();
@@ -333,6 +339,22 @@ $(function () {
         $('.cheque-field').toggleClass('d-none', !show).find('input').prop('disabled', !show);
     }
 
+    // branchId != 0 -> branch type wise account (AJAX), warna purani list
+    function loadAccounts() {
+        const type = currentVoucher();
+        const placeholder = `Select ${type === 'BANK' ? 'Bank' : 'Cash'} Account`;
+
+        if (HAS_BRANCH) {
+            SEAccount.load(type, 'branchType', $('#accountId'), placeholder);
+            $('#accountId').trigger('change.select2');   // purana selection clear
+        } else {
+            fillSelect('#accountId', ACCOUNTS[type], 'accountName', placeholder);
+        }
+
+        $('#accountId').removeClass('is-valid is-invalid');
+        $('#add-accountId-error').addClass('d-none').text('');
+    }
+
     function setVoucherType() {
         const type = currentVoucher();
         const isBank = type === 'BANK';
@@ -340,7 +362,7 @@ $(function () {
 
         $('#addReceiptTitle, #addReceiptSubmit').text(`Add ${label} Receipt`);
         $('#accountLabel').text(`${label} Account`);
-        fillSelect('#accountId', ACCOUNTS[type], 'accountName', `Select ${label} Account`);
+        loadAccounts();
 
         const groups = GROUPS[type] || [];
         fillSelect('#paymentgroupId', groups, 'groupName', 'Select Payment Group');
@@ -351,8 +373,7 @@ $(function () {
         $('.bank-only').toggleClass('d-none', !isBank).find('input').prop('disabled', !isBank);
         toggleCheque();
 
-        $('#accountId, #paymentgroupId').removeClass('is-valid is-invalid');
-        $('#add-accountId-error').addClass('d-none').text('');
+        $('#paymentgroupId').removeClass('is-valid is-invalid');
     }
 
     function loadUnicode() {
@@ -367,6 +388,7 @@ $(function () {
 
     $('input[name="receiptVoucher"]').on('change', function () { setVoucherType(); loadUnicode(); });
     $('input[name="mode"]').on('change', toggleCheque);
+    $('input[name="branchType"]').on('change', loadAccounts);
     $('#add-receipt').on('shown.bs.offcanvas', loadUnicode);
     setVoucherType();
 

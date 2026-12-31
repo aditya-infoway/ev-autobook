@@ -3166,4 +3166,137 @@ class PaymentController extends Controller
         ]);
     }
 
+    public function directCompanyRegisterView()
+    {
+        return view('branch.direct_company_register');
+    }
+
+    public function directCompanyRegisterData(Request $request)
+    {
+        $companyId     = Session::get('company_id');
+        $branchId      = Session::get('branchId');
+        $companyyearId = Session::get('companyyearId');
+        if (!$companyId || !$branchId) return response()->json(['error' => 'Unauthenticated'], 401);
+
+        $start       = max(0, (int) $request->input('start', 0));
+        $length      = min(100, max(1, (int) $request->input('length', 10)));
+        $search      = trim((string) $request->input('search.value', ''));
+        $status      = $request->input('status', 'all');
+        $voucherType = $request->input('voucherType', 'all');
+        $fromDate    = $request->input('fromDate');   // Y-m-d
+        $toDate      = $request->input('toDate');     // Y-m-d
+
+        // Is branch ki Main Branch wali sab entries (deleted bhi)
+        $base = DB::table('payment as p')
+            ->where('p.companyId', $companyId)
+            ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchId', $branchId)
+            ->where('p.branchType', 'Main Branch')
+            ->when($voucherType !== 'all', fn ($q) => $q->where('p.voucherType', $voucherType))
+            ->when($fromDate, fn ($q) => $q->whereDate('p.date', '>=', $fromDate))
+            ->when($toDate, fn ($q) => $q->whereDate('p.date', '<=', $toDate));
+
+        // ── Cards ke count + amount (status filter se pehle) ──
+        $conditions = [
+            'pending'  => "p.`delete` = 0 AND p.verifyStatus = 'Pending'",
+            'approved' => "p.`delete` = 0 AND p.verifyStatus = 'Verified'",
+            'rejected' => "p.`delete` = 0 AND p.verifyStatus = 'Rejected'",
+            'deleted'  => "p.`delete` = 1",
+        ];
+
+        $columns = ['COUNT(*) as allCount'];
+        foreach ($conditions as $key => $cond) {
+            $columns[] = "SUM(CASE WHEN {$cond} THEN 1 ELSE 0 END) as {$key}Count";
+            $columns[] = "SUM(CASE WHEN {$cond} THEN p.amount ELSE 0 END) as {$key}Amount";
+        }
+        $totals = (clone $base)->selectRaw(implode(', ', $columns))->first();
+
+        $summary = ['all' => ['count' => (int) $totals->allCount, 'amount' => 0]];
+        foreach (array_keys($conditions) as $key) {
+            $summary[$key] = [
+                'count'  => (int) $totals->{$key . 'Count'},
+                'amount' => round((float) $totals->{$key . 'Amount'}, 2),
+            ];
+        }
+
+        // ── Status filter ──
+        if (isset($conditions[$status])) {
+            $base->whereRaw($conditions[$status]);
+        }
+
+        $total = (int) (clone $base)->count();
+
+        // ── Joins ──
+        $base->leftJoin('useraccount as ua',  'p.useraccountId',   '=', 'ua.id')
+            ->leftJoin('useraccount as ua2', 'p.accountId',       '=', 'ua2.id')
+            ->leftJoin('useraccount as ua3', 'p.contraAccountId', '=', 'ua3.id');
+
+        // Created / Verified / Deleted by (company, branch ya employee)
+        $people = [
+            'c' => ['p.createdBy',       'p.createdType'],
+            'v' => ['p.verifyCreatedBy', 'p.verifyCreatedType'],
+            'd' => ['p.deletedBy',       'p.deletedType'],
+        ];
+        $branchTypes = ['Branch', 'Main Branch'];
+
+        foreach ($people as $prefix => [$idCol, $typeCol]) {
+            $base->leftJoin("company as {$prefix}com", function ($join) use ($prefix, $idCol, $typeCol) {
+                    $join->on("{$prefix}com.id", '=', $idCol)->where($typeCol, 'Super Admin');
+                })
+                ->leftJoin("branch as {$prefix}br", function ($join) use ($prefix, $idCol, $typeCol, $branchTypes) {
+                    $join->on("{$prefix}br.id", '=', $idCol)->whereIn($typeCol, $branchTypes);
+                })
+                ->leftJoin("employee as {$prefix}emp", function ($join) use ($prefix, $idCol, $typeCol, $branchTypes) {
+                    $join->on("{$prefix}emp.id", '=', $idCol)
+                        ->whereNotIn($typeCol, array_merge(['Super Admin'], $branchTypes));
+                });
+        }
+
+        if ($search !== '') {
+            $base->where(function ($q) use ($search) {
+                foreach (['ua.accountName', 'ua2.accountName', 'ua3.accountName', 'p.unicode',
+                          'p.voucherType', 'p.amount', 'p.mode', 'p.chequeNo',
+                          'p.narration', 'p.rejectReason'] as $col) {
+                    $q->orWhere($col, 'like', "%{$search}%");
+                }
+            });
+        }
+
+        $filtered = (int) (clone $base)->count();
+
+        $rows = $base->select([
+                'p.id', 'p.delete', 'p.verifyStatus', 'p.voucherType', 'p.unicode', 'p.amount',
+                'p.mode', 'p.chequeNo', 'p.narration', 'p.paymentProof', 'p.rejectReason',
+                'ua2.accountName as byAccountName',
+                DB::raw('COALESCE(ua.accountName, ua3.accountName) as accountName'),
+                DB::raw("DATE_FORMAT(p.date, '%d-%m-%Y') as date"),
+                DB::raw("DATE_FORMAT(p.created, '%d-%m-%Y %h:%i %p') as createdOn"),
+                DB::raw("DATE_FORMAT(p.verifyTime, '%d-%m-%Y %h:%i %p') as verifiedOn"),
+                DB::raw("DATE_FORMAT(p.rejectedAt, '%d-%m-%Y %h:%i %p') as rejectedOn"),
+                DB::raw("DATE_FORMAT(p.deleteTime, '%d-%m-%Y %h:%i %p') as deletedOn"),
+                DB::raw('COALESCE(ccom.companyName, cbr.branchName, cemp.name) as createdByName'),
+                DB::raw('COALESCE(vcom.companyName, vbr.branchName, vemp.name) as verifiedByName'),
+                DB::raw('COALESCE(dcom.companyName, dbr.branchName, demp.name) as deletedByName'),
+            ])
+            ->orderBy('p.id', 'desc')
+            ->offset($start)->limit($length)
+            ->get();
+
+        $data = $rows->map(function ($r) {
+            // Deleted ko priority, baaki verifyStatus se
+            $r->status = $r->delete ? 'Deleted'
+                : ($r->verifyStatus === 'Verified' ? 'Approved' : $r->verifyStatus);
+
+            return $r;
+        });
+
+        return response()->json([
+            'draw'            => (int) $request->input('draw', 1),
+            'recordsTotal'    => $total,
+            'recordsFiltered' => $filtered,
+            'data'            => $data,
+            'summary'         => $summary,
+        ]);
+    }
+
 }

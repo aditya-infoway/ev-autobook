@@ -2417,6 +2417,7 @@ class PaymentController extends Controller
             ])
             ->where('p.companyId', $companyId)
             ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Main Branch')
             ->where('p.verifyStatus', 'Pending')   // sirf pending yaha
             ->where('p.delete', false);
 
@@ -2534,6 +2535,7 @@ class PaymentController extends Controller
             ])
             ->where('p.companyId', $companyId)
             ->where('p.companyyearId', $companyyearId)
+            ->where('p.branchType', 'Main Branch')
             ->where('p.verifyStatus', 'Verified')   // sirf Verified yaha
             ->whereIn('p.voucherType', ['CASH RECEIPT', 'BANK RECEIPT', 'CASH PAYMENT', 'BANK PAYMENT', 'CONTRA', 'JOURNAL ENTRIES'])
             ->where('p.delete', false);

@@ -454,6 +454,9 @@ Route::middleware([
                 Route::get('payment-deleted', [PaymentController::class, 'paymentDeletedView'])->name('payment-deleted');
                 Route::get('payment-deleted/data', [PaymentController::class, 'paymentDeletedData'])->name('payment-deleted.data');
 
+                Route::get('direct-company-register', [PaymentController::class, 'directCompanyRegisterView'])->name('direct-company-register');
+                Route::get('direct-company-register/data', [PaymentController::class, 'directCompanyRegisterData'])->name('direct-company-register.data');
+
                 Route::get('/dynemice-reports/chart-data', [ReportController::class, 'chartReportData'])->name('dynemice-reports.chart-data');
 
                 Route::get('/enquiry-source-report-chart', [EnquirysourceController::class, 'leadReportChart'])->name('enquiry-source.report-chart');

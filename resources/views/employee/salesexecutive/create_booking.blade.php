@@ -292,6 +292,7 @@
                                         <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
                                     </div>
                                 </div>
+                                @include('employee.partials.se_branch_type', ['name' => 'financeBranchType', 'prefix' => 'finBT', 'col' => 'col-lg-3 col-md-6'])
                                 <div class="col-lg-3 col-md-6">
                                     <label class="form-label">Select Bank Account</label>
                                     <select class="form-select" id="financeBankAccountId">
@@ -360,6 +361,7 @@
                                     <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
                                 </div>
                             </div>
+                            @include('employee.partials.se_branch_type', ['name' => 'cashBranchType', 'prefix' => 'cashBT', 'col' => 'col-lg-3'])
                             <div class="col-lg-3">
                                 <label class="form-label">Select Cash Account</label>
                                 <select class="form-select" name="cashAccountId" id="cashAccountId">
@@ -399,6 +401,7 @@
                                     <span class="input-group-text calendar-icon"><i class="fa-solid fa-calendar"></i></span>
                                 </div>
                             </div>
+                            @include('employee.partials.se_branch_type', ['name' => 'branchType', 'prefix' => 'bankBT', 'col' => 'col-lg-3'])
                             <div class="col-lg-3">
                                 <label class="form-label">Select Bank Account</label>
                                 <select class="form-select" name="bankAccountId" id="bankAccountId">
@@ -580,6 +583,7 @@
         </div>
     </div>
 
+    @include('employee.partials.se_account_js')
     @include('employee.partials.salesexexutive_booking_payment_edit')
 
 @endsection
@@ -874,15 +878,11 @@ $(function () {
         $('.financeChequeField').toggleClass('d-none', $('input[name="financeMode"]:checked').val() !== 'CHEQUE');
     });
 
-    function loadBankAccounts($select) {
-        $.getJSON("{{ url('employee/sales-executive/create-account/group-account-list') }}/1")
-            .done(list => {
-                $select.html('<option value="">Select Account</option>');
-                (list || []).forEach(c => $select.append(`<option value="${c.id}">${c.accountName}</option>`));
-            })
-            .fail(() => toastr.error('Failed to load account'));
+    function loadFinanceAccounts() {
+        SEAccount.load('BANK', 'financeBranchType', $('#financeBankAccountId'), 'Select Account');
     }
-    loadBankAccounts($('#financeBankAccountId'));
+    loadFinanceAccounts();
+    $('input[name="financeBranchType"]').on('change', loadFinanceAccounts);
 
     // ---------- Save finance entry ----------
     $('#saveFinanceEntryBtn').on('click', function () {
@@ -906,6 +906,7 @@ $(function () {
         fd.append('leadId', $('#leadId').val());
         fd.append('financeLedgerId', $('#financeLedgerId').val());
         fd.append('financeAccountId', $('#financeBankAccountId').val());
+        SEAccount.append(fd, 'branchType', 'financeBranchType');
         fd.append('financeAmount', amt);
         fd.append('date', $('#financeEntryDate').val());
         fd.append('mode', mode);
@@ -963,15 +964,19 @@ $(function () {
     });
 
     function getAccount(paymentMode) {
-        const groupId = paymentMode === 'BANK' ? 1 : 4;
-        const $sel = paymentMode === 'BANK' ? $('#bankAccountId') : $('#cashAccountId');
-        $.getJSON("{{ url('employee/create-account/group-account-list') }}/" + groupId)
-            .done(list => {
-                $sel.html('<option value="">Select Account</option>');
-                (list || []).forEach(c => $sel.append(`<option value="${c.id}">${c.accountName}</option>`));
-            })
-            .fail(() => toastr.error('Failed to load account'));
+        const isBank = paymentMode === 'BANK';
+        const radio  = isBank ? 'branchType' : 'cashBranchType';
+        SEAccount.reset(radio);
+        SEAccount.load(paymentMode, radio, isBank ? $('#bankAccountId') : $('#cashAccountId'),
+            isBank ? 'Select Bank Account' : 'Select Cash Account');
     }
+
+    $('input[name="cashBranchType"]').on('change', function () {
+        SEAccount.load('CASH', 'cashBranchType', $('#cashAccountId'), 'Select Cash Account');
+    });
+    $('input[name="branchType"]').on('change', function () {
+        SEAccount.load('BANK', 'branchType', $('#bankAccountId'), 'Select Bank Account');
+    });
 
     function recalcPendingAmounts() {
         const cq = parseFloat($('#cashQuotationAmount').val()) || 0;
@@ -1084,6 +1089,7 @@ $(function () {
         fd.append('leadId', $('#leadId').val());
         fd.append('useraccountId', $('#useraccountId').val());
         fd.append('paymentType', 'CASH');
+        SEAccount.append(fd, 'cashBranchType', 'cashBranchType');
         fd.append('cashAccountId', $('#cashAccountId').val());
         fd.append('cashPaidAmount', $('#cashPaidAmount').val());
         fd.append('cashNarration', $('#cashNarration').val());
@@ -1097,7 +1103,7 @@ $(function () {
                 $('#cashPaidAmount, #cashPendingAmount, #cashNarration').val('');
                 initPaymentTable($('#leadId').val());
             },
-            error: () => toastr.error('Payment save failed. Please try again.'),
+            error: xhr => toastr.error((xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Payment save failed. Please try again.'),
             complete: () => $('#saveCashPaymentBtn').prop('disabled', false).text('Save')
         });
     });
@@ -1123,6 +1129,7 @@ $(function () {
         fd.append('bankDate', $('#bankDate').val());
         fd.append('useraccountId', $('#useraccountId').val());
         fd.append('paymentType', 'BANK');
+        SEAccount.append(fd, 'branchType', 'branchType');
         fd.append('bankAccountId', $('#bankAccountId').val());
         fd.append('bankPaidAmount', $('#bankPaidAmount').val());
         fd.append('bankNarration', $('#bankNarration').val());
@@ -1143,7 +1150,7 @@ $(function () {
                 $('input[name="mode"][value="NEFT"]').prop('checked', true).trigger('change');
                 initPaymentTable($('#leadId').val());
             },
-            error: () => toastr.error('Payment save failed. Please try again.'),
+            error: xhr => toastr.error((xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Payment save failed. Please try again.'),
             complete: () => $('#saveBankPaymentBtn').prop('disabled', false).text('Save')
         });
     });

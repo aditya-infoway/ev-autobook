@@ -640,6 +640,13 @@
                         </ul>
                     </li>
 
+                    <li>
+                        <a href="{{ route('branch.direct-company-register') }}">
+                            <i class="ti ti-building fs-16 me-2"></i>
+                            <span>Direct Company Payment Register</span>
+                        </a>
+                    </li>
+
                     <li class="submenu">
                         <a href="javascript:void(0);">
                             <i class="ti ti-circle-check-filled fs-16 me-2"></i>

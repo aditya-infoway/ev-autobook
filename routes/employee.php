@@ -412,6 +412,8 @@ Route::middleware([
                 Route::get('/create-account/group-account-list/{id}', [SalesExecutiveUseraccountController::class, 'getGroupAccountList'])->name('create-account.group-account-list');
                 Route::get('/create-account/customer-list', [SalesExecutiveUseraccountController::class, 'getCustomerAccountList'])->name('create-account.customer-list');
                 Route::get('/create-account/supplier-list', [SalesExecutiveUseraccountController::class, 'getSupplierAccountList'])->name('create-account.supplier-list');
+                Route::get('create-account/cash-account-list/{type}', [SalesExecutiveUseraccountController::class, 'getCashAccountList']);
+                Route::get('create-account/bank-account-list/{type}', [SalesExecutiveUseraccountController::class, 'getBankAccountList']);
 
                 // Create Lead
                 Route::get('/create-lead', [SalesExecutiveLeadController::class, 'index'])->name('create-lead');

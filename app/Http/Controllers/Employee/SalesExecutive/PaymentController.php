@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Employee\SalesExecutive;
 
+use App\Traits\SalesExecutiveBranchType;
 use App\Helpers\ImageUploader;
 use App\Http\Controllers\Controller;
 use App\Models\Jobcard;
@@ -19,6 +20,7 @@ use Carbon\Carbon;
 
 class PaymentController extends Controller
 {
+    use SalesExecutiveBranchType;
 
     public function receiptView()
     {
@@ -62,10 +64,10 @@ class PaymentController extends Controller
             ])
             ->get();
 
-        return view('employee.salesexecutive.receipt', compact(
+        return view('employee.salesexecutive.receipt', array_merge(compact(
             'useraccount', 'useraccountCashList', 'useraccountBankList',
             'cashGroupList', 'bankGroupList', 'leadList'
-        ));
+        ), $this->branchViewData()));
     }
 
     public function receiptData(Request $request)
@@ -200,6 +202,15 @@ class PaymentController extends Controller
             'paymentProof.max'   => 'File size must not exceed 10MB',
         ]);
 
+        // branchId = 0 -> branchType null (purana flow)
+        [$branchType, $typeError] = $this->resolveBranchType($request, 'branchType');
+        if ($typeError) {
+            return response()->json(['status' => false, 'message' => $typeError], 422);
+        }
+        if ($branchType && !$this->isValidAccount($request->accountId, $isBank ? 1 : 4, $branchType, $branchId)) {
+            return response()->json(['status' => false, 'message' => 'Selected account does not belong to this branch type.'], 422);
+        }
+
         $parseDate = fn ($date) => empty($date) ? null : Carbon::createFromFormat('d-m-Y', $date)->format('Y-m-d');
 
         $proofPath = $request->hasFile('paymentProof')
@@ -229,6 +240,10 @@ class PaymentController extends Controller
             'createdType' => 'Sales Executive',
             'verifyStatus' => 'Pending',
         ];
+
+        if ($branchType) {
+            $data['branchType'] = $branchType;
+        }
 
         if ($isCheque) {
             $data['chequeNo'] = $request->chequeNo;

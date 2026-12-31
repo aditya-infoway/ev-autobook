@@ -18,6 +18,7 @@ use App\Models\PurchaseDetail;
 use App\Models\Useraccount;
 use App\Models\UserCompany;
 use App\Models\Variant;
+use App\Traits\SalesExecutiveBranchType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
@@ -26,6 +27,7 @@ use Carbon\Carbon;
 
 class BookingController extends Controller
 {
+    use SalesExecutiveBranchType;
 
     public function index()
     {
@@ -95,7 +97,10 @@ class BookingController extends Controller
         $usercompany = UserCompany::where('companyId', $companyId)
             ->first();
 
-        return view('employee.salesexecutive.create_booking', compact('countries', 'usercompany', 'leadList','financeList', 'financeschemeList', 'brokerList'));
+        return view('employee.salesexecutive.create_booking', array_merge(
+            compact('countries', 'leadList', 'financeList', 'financeschemeList', 'brokerList'),
+            $this->branchViewData()
+        ));
     }
 
     public function getData(Request $request)
@@ -614,10 +619,11 @@ class BookingController extends Controller
         };
     
         $paymentType = $request->paymentType;
+        $isDelivery  = $request->input('source') === 'delivery';
     
         if ($paymentType == 'CASH') {
             $voucherType              = 'CASH RECEIPT';
-            $paymentCollectedByModules = 'BCR';
+            $paymentCollectedByModules = $isDelivery ? 'DCR' : 'BCR';
             $unicode                  = $this->generateCashReceiptCode($companyId);
             $mode                     = 'CASH';
             $date                     = $parseDate($request->cashDate);
@@ -626,7 +632,7 @@ class BookingController extends Controller
             $narration                = $request->cashNarration;
         } elseif ($paymentType == 'BANK') {
             $voucherType              = 'BANK RECEIPT';
-            $paymentCollectedByModules = 'BBR';
+            $paymentCollectedByModules = $isDelivery ? 'DBR' : 'BBR';
             $unicode                  = $this->generateBankReceiptCode($companyId);
             $date                     = $parseDate($request->bankDate);
             $mode                     = $request->mode;
@@ -637,13 +643,24 @@ class BookingController extends Controller
             return response()->json(['error' => 'Invalid payment type'], 422);
         }
     
+        // Branch type (sirf jab branchId != 0)
+        [$branchType, $typeError] = $this->resolveBranchType($request, $paymentType === 'CASH' ? 'cashBranchType' : 'branchType');
+        if ($typeError) return response()->json(['error' => $typeError], 422);
+
+        if ((float) $amount <= 0) {
+            return response()->json(['error' => 'Please enter valid paid amount.'], 422);
+        }
+        if ($branchType && !$this->isValidAccount($accountId, $paymentType === 'CASH' ? 4 : 1, $branchType, $branchId)) {
+            return response()->json(['error' => 'Invalid account for selected branch type.'], 422);
+        }
+
         // Payment proof upload (image OR pdf — works as-is)
         $proofPath = null;
         if ($request->hasFile('paymentProof')) {
             $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
         }
     
-        Payment::create([
+        Payment::create(array_merge($branchType ? ['branchType' => $branchType] : [], [
             'companyId'                => $companyId,
             'companyyearId'            => $companyyearId,
             'branchId'                 => $branchId,
@@ -666,7 +683,7 @@ class BookingController extends Controller
             'createdBy'                => $employeeId,
             'createdType'              => 'Sales Executive',
             'verifyStatus'             => 'Pending',
-        ]);
+        ]));
     
         return response()->json([
             'success' => 'Payment saved successfully.',
@@ -707,6 +724,9 @@ class BookingController extends Controller
             ->where('companyId', $companyId)->where('delete', 0)->first();
         if (!$lead) return response()->json(['error' => 'Lead not found'], 404);
 
+        [$branchType, $typeError] = $this->resolveBranchType($request, 'branchType');
+        if ($typeError) return response()->json(['error' => $typeError], 422);
+
         // Finance ledger valid hai?
         $financeLedger = Useraccount::where('id', $request->financeLedgerId)
             ->where('companyId', $companyId)->where('delete', 0)
@@ -719,7 +739,7 @@ class BookingController extends Controller
         $bank = Useraccount::where('id', $request->financeAccountId)
             ->where('companyId', $companyId)->where('delete', 0)
             ->where('groupId', 1)->first();
-        if (!$bank) {
+        if (!$bank || ($branchType && !$this->isValidAccount($bank->id, 1, $branchType, $branchId))) {
             return response()->json(['error' => 'Invalid bank account.'], 422);
         }
 
@@ -728,7 +748,7 @@ class BookingController extends Controller
             return response()->json(['error' => 'Finance amount cannot be more than quotation amount.'], 422);
         }
 
-        return DB::transaction(function () use ($request, $companyId, $companyyearId, $lead, $amount, $financeLedger, $branchId, $employeeId) {
+        return DB::transaction(function () use ($request, $companyId, $companyyearId, $lead, $amount, $financeLedger, $branchId, $employeeId, $branchType) {
 
             // Duplicate check: finance ki entry sirf ek baar
             $exists = Payment::where('companyId', $companyId)
@@ -757,7 +777,7 @@ class BookingController extends Controller
                 $proofPath = ImageUploader::store($request->file('paymentProof'), 'upload/payments', 'proof');
             }
 
-            Payment::create([
+            Payment::create(array_merge($branchType ? ['branchType' => $branchType] : [], [
                 'companyId'                 => $companyId,
                 'companyyearId'             => $companyyearId,
                 'branchId'                  => $branchId,
@@ -780,7 +800,7 @@ class BookingController extends Controller
                 'createdBy'                 => $employeeId,
                 'createdType'               => 'Sales Executive',
                 'verifyStatus'              => 'Pending',
-            ]);
+            ]));
 
             return response()->json(['success' => 'Finance entry saved successfully.', 'unicode' => $unicode]);
         });
@@ -923,6 +943,8 @@ class BookingController extends Controller
             'leadId'          => $p->leadId,
             'verifyStatus'    => $p->verifyStatus,
             'voucherType'     => $p->voucherType,
+            'branchType'      => $p->branchType,
+            'branchId'        => $p->branchId,
             'isFin'           => $p->paymentCollectedByModules === 'FIN',
             'unicode'         => $p->unicode,
             'partyName'       => $p->partyName,
@@ -991,11 +1013,8 @@ class BookingController extends Controller
             $isFin  = $payment->paymentCollectedByModules === 'FIN';
 
             // Account valid hai? (Bank = group 1, Cash = group 4)
-            $accOk = Useraccount::where('id', $request->accountId)
-                ->where('companyId', $companyId)
-                ->where('groupId', $isBank ? 1 : 4)
-                ->where('delete', 0)
-                ->exists();
+            // branchType wali entry me account usi type ka hona chahiye
+            $accOk = $this->isValidAccount($request->accountId, $isBank ? 1 : 4, $payment->branchType ?: null, $payment->branchId);
             if (!$accOk) {
                 return response()->json(['message' => 'Invalid ' . ($isBank ? 'bank' : 'cash') . ' account.'], 422);
             }
@@ -1165,7 +1184,10 @@ class BookingController extends Controller
             ->orderBy('brokerName')
             ->get();
 
-        return view('employee.salesexecutive.edit_booking', compact('leadData', 'booking', 'financeList', 'financeschemeList', 'brokerList'));
+        return view('employee.salesexecutive.edit_booking', array_merge(
+            compact('leadData', 'booking', 'financeList', 'financeschemeList', 'brokerList'),
+            $this->branchViewData()
+        ));
     }
 
     public function update(Request $request)
@@ -1706,7 +1728,10 @@ class BookingController extends Controller
             ->orderBy('brokerName')
             ->get();
 
-        return view('employee.salesexecutive.add_chassis_allocation', compact('bookingList','financeList','brokerList'));
+        return view('employee.salesexecutive.add_chassis_allocation', array_merge(
+            compact('bookingList', 'financeList', 'brokerList'),
+            $this->branchViewData()
+        ));
     }
 
     public function vehicleDeliveryView($encryptedId)

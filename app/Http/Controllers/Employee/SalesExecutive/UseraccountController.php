@@ -540,4 +540,35 @@ class UseraccountController extends Controller
         return response()->json($rows);
     }
 
+    public function getBankAccountList(Request $request, $type)
+    {
+        return $this->branchTypeAccounts($request, $type, 1);
+    }
+
+    public function getCashAccountList(Request $request, $type)
+    {
+        return $this->branchTypeAccounts($request, $type, 4);
+    }
+
+    private function branchTypeAccounts(Request $request, $type, int $groupId)
+    {
+        $companyId = Session::get('company_id');
+        // branchId query sirf payment edit ke liye (entry ki branch ke account)
+        $branchId = (int) ($request->query('branchId') ?: Session::get('branchId'));
+
+        $query = DB::table('useraccount')
+            ->select('id', 'accountName', 'currentBalance', 'currentDrOrCr')
+            ->where('companyId', $companyId)
+            ->where('groupId', $groupId)
+            ->where('status', 1)
+            ->where('delete', false);
+
+        if ($type === 'Branch') {
+            $query->where('createdType', 'Branch')->where('createdBy', $branchId);
+        } else {
+            $query->where('createdType', 'Super Admin');
+        }
+
+        return response()->json($query->get());
+    }
 }

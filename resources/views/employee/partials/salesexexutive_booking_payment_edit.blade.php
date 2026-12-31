@@ -24,6 +24,11 @@
                             <input type="text" class="form-control" id="peParty" readonly>
                         </div>
 
+                        <div class="col-md-4 mb-3 d-none" id="peBranchTypeWrap">
+                            <label class="form-label">Account Of</label>
+                            <input type="text" class="form-control" id="peBranchTypeView" readonly>
+                        </div>
+
                         <div class="col-md-4 mb-3">
                             <label class="form-label fw-bold">Date</label>
                             <div class="input-group">
@@ -103,6 +108,8 @@
     const UPDATE_URL = "{{ route('employee.salesexecutive.booking.payment.update') }}";
     const DELETE_URL = "{{ route('employee.salesexecutive.booking.payment.delete') }}";
     const ACCOUNTS   = "{{ url('employee/create-account/group-account-list') }}/";
+    const CASH_LIST  = "{{ url('employee/sales-executive/create-account/cash-account-list') }}/";
+    const BANK_LIST  = "{{ url('employee/sales-executive/create-account/bank-account-list') }}/";
     const ASSET      = "{{ rtrim(asset(''), '/') }}/";
     const csrf       = () => $('meta[name="csrf-token"]').attr('content');
 
@@ -125,8 +132,13 @@
     }
     $(document).on('change', 'input[name="peMode"]', toggleCheque);
 
-    function loadAccounts(groupId, selected) {
-        return $.getJSON(ACCOUNTS + groupId).done(function (list) {
+    // branchType khali (branchId = 0 wali entry) -> purana group list
+    function loadAccounts(isBank, branchType, branchId, selected) {
+        const url = branchType
+            ? (isBank ? BANK_LIST : CASH_LIST) + encodeURIComponent(branchType) + '?branchId=' + (branchId || 0)
+            : ACCOUNTS + (isBank ? 1 : 4);
+        $('#peAccount').html('<option value="">Select Account</option>');
+        return $.getJSON(url).done(function (list) {
             let html = '<option value="">Select Account</option>';
             (list || []).forEach(c => html += `<option value="${c.id}">${c.accountName}</option>`);
             $('#peAccount').html(html).val(String(selected || ''));
@@ -143,6 +155,8 @@
             const isBank = r.voucherType === 'BANK RECEIPT';
 
             $('#payEditId').val(r.encrypted_id);
+            $('#peBranchTypeWrap').toggleClass('d-none', !r.branchType);
+            $('#peBranchTypeView').val(r.branchType || '');
             $('#peVoucher').val(r.voucherType + (r.isFin ? ' (FIN)' : ''));
             $('#peUnicode').val(r.unicode || '');
             $('#peParty').val(r.partyName || '');
@@ -164,7 +178,7 @@
             $('#peProofCurrent').toggleClass('d-none', !r.paymentProof)
                 .html(r.paymentProof ? `<a href="${ASSET + String(r.paymentProof).replace(/^\/+/, '')}" target="_blank" rel="noopener">View current proof</a> <small class="text-muted">(nayi file select karoge to replace hogi)</small>` : '');
 
-            loadAccounts(isBank ? 1 : 4, r.accountId);
+            loadAccounts(isBank, r.branchType, r.branchId, r.accountId);
             $('#payEditModal').modal('show');
         }).fail(xhr => toastr.error(errMsg(xhr, 'Failed to load payment details.')));
     });
