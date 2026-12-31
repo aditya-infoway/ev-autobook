@@ -116,6 +116,7 @@ use App\Http\Controllers\Employee\Hr\LeaveTypeController;
 use App\Http\Controllers\Employee\Hr\PayrollController;
 use App\Http\Controllers\Employee\Hr\AttendanceSettingController;
 use App\Http\Controllers\Employee\Hr\AnnouncementController;
+use App\Http\Controllers\Employee\Hr\OvertimePenaltyReportController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSchemeController;
 use App\Http\Controllers\JobCardController;
@@ -1315,6 +1316,8 @@ Route::middleware([
                 // Payroll
                 Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
                 Route::get('/payroll/export', [PayrollController::class, 'exportExcel'])->name('payroll.export');
+
+                Route::get('overtime-penalty-report', [OvertimePenaltyReportController::class, 'index'])->name('overtime.penalty.index');
 
                 // Attendance Setting
                 Route::controller(AttendanceSettingController::class)

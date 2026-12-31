@@ -185,6 +185,8 @@
                                 href="{{ route('employee.hr.monthly-overview.index') }}">Employee Overview</a></li>
                         <li><span class="submenu-line"></span><a
                                 href="{{ route('employee.hr.payroll.index') }}">Monthly Payroll</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.hr.overtime.penalty.index') }}">Overtime & Penalties Report</a></li>
                     </ul>
                 </li>
                 <li class="submenu">
