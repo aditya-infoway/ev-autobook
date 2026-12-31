@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Useraccount;
 use App\Models\Country;
 use App\Models\Company;
+use App\Models\UserCompany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Crypt;
@@ -15,24 +16,51 @@ use Carbon\Carbon;
 
 class ProfileController extends Controller
 {
+    // public function index()
+    // {
+    //     // Get session data
+    //     $companyId = Session::get('companyId');
+
+    //     // Fetch company using companyId from usercompany table
+    //     $company = Company::where('id', $companyId)->first();
+
+    //     // If company not found
+    //     if (! $company) {
+    //         return redirect()->route('select-company')->withErrors(['Company not found.']);
+    //     }
+
+    //     // Load countries list
+    //     $countries = Country::all();
+
+    //     // Return edit view
+    //     return view('pages.profile', compact('company', 'countries'));
+    // }
     public function index()
     {
         // Get session data
         $companyId = Session::get('companyId');
 
-        // Fetch company using companyId from usercompany table
+        // Fetch Company record
         $company = Company::where('id', $companyId)->first();
 
-        // If company not found
-        if (! $company) {
-            return redirect()->route('select-company')->withErrors(['Company not found.']);
+        // Fetch UserCompany record
+        $usercompany = UserCompany::where('companyId', $companyId)->first();
+
+        // Check records
+        if (! $company || ! $usercompany) {
+            return redirect()->route('select-company')
+                ->withErrors(['Company details not found.']);
         }
 
         // Load countries list
         $countries = Country::all();
 
-        // Return edit view
-        return view('pages.profile', compact('company', 'countries'));
+        // Return merged view
+        return view('pages.merged_profile', compact(
+            'company',
+            'usercompany',
+            'countries'
+        ));
     }
 
     public function update(Request $request)

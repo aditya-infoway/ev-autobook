@@ -296,8 +296,8 @@
                     </div>
                     <a class="dropdown-item" href="{{ route('profile.index') }}"><i
                             class="ti ti-user-circle me-2"></i>My Profile</a>
-                    <a class="dropdown-item" href="{{ route('edit-company') }}"><i
-                            class="ti ti-file-text me-2"></i>Edit Company</a>
+                    {{-- <a class="dropdown-item" href="{{ route('edit-company') }}"><i
+                            class="ti ti-file-text me-2"></i>Edit Company</a> --}}
                     <a class="dropdown-item" href="sales-report.html"><i
                             class="ti ti-file-text me-2"></i>Reports</a>
                     <a class="dropdown-item" href="{{ route('settings.index') }}"><i
@@ -324,8 +324,8 @@
 
                 <a class="dropdown-item" href="{{ route('profile.index') }}"><i
                         class="ti ti-user-circle me-2"></i>My Profile</a>
-                <a class="dropdown-item" href="{{ route('edit-company') }}"><i
-                        class="ti ti-file-text me-2"></i>Edit Company</a>
+                {{-- <a class="dropdown-item" href="{{ route('edit-company') }}"><i
+                        class="ti ti-file-text me-2"></i>Edit Company</a> --}}
                 <a class="dropdown-item" href="sales-report.html"><i
                         class="ti ti-file-text me-2"></i>Reports</a>
                 <a class="dropdown-item" href="{{ route('settings.index') }}"><i

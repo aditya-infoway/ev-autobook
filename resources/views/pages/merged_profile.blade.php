@@ -36,6 +36,12 @@
 
             <div class="settings-layout">
                 <aside class="settings-sidebar">
+                    <div class="settings-sidebar-logo">
+                        <img
+                            src="{{ $usercompany->logoImages ? asset('company_logo/' . $usercompany->logoImages) : asset('company_logo/default.jpg') }}"
+                            alt="Company Logo"
+                            onerror="this.src='{{ asset('company_logo/default.jpg') }}'">
+                    </div>
                     <div class="settings-sidebar-heading">SETTINGS MENU</div>
                     <a href="#branch-information" class="settings-nav-link active"><span class="settings-nav-icon"><i
                                 class="ti ti-building"></i></span><span>Branch Information</span><i
@@ -50,7 +56,7 @@
                                 class="ti ti-license"></i></span><span>Licensing Details</span><i
                             class="ti ti-chevron-right ms-auto"></i></a>
                     <a href="#banking-details" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-building-bank"></i></span><span>Banking Details</span><i
+                                class="ti ti-building-bank"></i></span><span>Payment Details</span><i
                             class="ti ti-chevron-right ms-auto"></i></a>
                     <a href="#company-messages" class="settings-nav-link"><span class="settings-nav-icon"><i
                                 class="ti ti-message-2"></i></span><span>Company Messages</span><i
@@ -1286,6 +1292,132 @@
         @media (min-width: 992px) {
             .settings-sidebar {
                 margin-top: -13px !important;
+            }
+        }
+
+        /* Company Logo in Settings Sidebar */
+        .settings-sidebar-logo {
+            width: 76px;
+            height: 76px;
+            margin: 5px auto 14px;
+            padding: 5px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #dce7ff;
+            box-shadow: 0 3px 12px rgba(0, 51, 153, 0.10);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .settings-sidebar-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
+        /* Mobile Responsive Fix */
+        @media (max-width: 767px) {
+
+            .company-settings-page {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                min-height: 100vh !important;
+                overflow-x: hidden !important;
+                overflow-y: visible !important;
+            }
+
+            .company-settings-page > .content {
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 12px !important;
+                height: auto !important;
+                overflow: visible !important;
+                box-sizing: border-box !important;
+            }
+
+            .company-settings-hero {
+                width: 100% !important;
+                padding: 18px 15px !important;
+                margin-bottom: 12px !important;
+                box-sizing: border-box !important;
+            }
+
+            .company-settings-hero h2 {
+                font-size: 19px !important;
+            }
+
+            .settings-layout {
+                display: flex !important;
+                flex-direction: column !important;
+                width: 100% !important;
+                gap: 12px !important;
+                min-width: 0 !important;
+            }
+
+            .settings-sidebar {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                display: flex !important;
+                flex-direction: row !important;
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                white-space: nowrap !important;
+                padding: 10px !important;
+                box-sizing: border-box !important;
+            }
+
+            .settings-sidebar-logo,
+            .settings-sidebar-heading,
+            .settings-sidebar-note {
+                display: none !important;
+            }
+
+            .settings-nav-link {
+                flex: 0 0 auto !important;
+                width: auto !important;
+                min-width: max-content !important;
+                margin: 0 4px !important;
+                padding: 9px 12px !important;
+                font-size: 12px !important;
+            }
+
+            .settings-nav-link > i {
+                display: none !important;
+            }
+
+            .settings-main {
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                min-width: 0 !important;
+            }
+
+            .settings-section {
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 15px !important;
+                box-sizing: border-box !important;
+            }
+
+            .settings-section .row {
+                --bs-gutter-x: 12px;
+            }
+
+            .company-brand-panel {
+                flex-wrap: wrap !important;
+                min-width: 0 !important;
+            }
+
+            .company-type-fields {
+                width: 100% !important;
+                min-width: 0 !important;
             }
         }
     </style>
