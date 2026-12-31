@@ -141,9 +141,17 @@ class AttendanceController extends Controller
             $photo = $person?->getAttribute($isEmployee ? self::EMPLOYEE_PHOTO : self::CANDIDATE_PHOTO);
             $running = $r->checkIn && !$r->checkOut && $r->date === today()->toDateString();
 
+            // No duration for auto check-out. Earlier time = next day.
             $duration = '-';
-            if ($r->checkIn && $r->checkOut) {
-                $duration = Carbon::parse($r->checkIn)->diff(Carbon::parse($r->checkOut))->format('%H:%I:%S');
+            if ($r->checkIn && $r->checkOut && $r->checkOut !== '23:59:59') {
+                $in = Carbon::parse($r->checkIn);
+                $out = Carbon::parse($r->checkOut);
+
+                if ($out->lt($in)) {
+                    $out->addDay();
+                }
+
+                $duration = $in->diff($out)->format('%H:%I:%S');
             }
 
             return [
@@ -217,103 +225,110 @@ class AttendanceController extends Controller
         return $this->punch($request, (int) $request->employeeId, $request->employeeSource);
     }
 
-    // Employees who can be checked in / out today
+    // Employees who can be checked in / out on a date
     public function bulkList(Request $request)
-{
-    $input = $request->validate([
-        'type' => 'required|in:checkIn,checkOut',
-        'date' => 'required|date_format:Y-m-d|before_or_equal:today',
-    ]);
+    {
+        $input = $request->validate([
+            'type' => 'required|in:checkIn,checkOut',
+            'date' => 'required|date_format:Y-m-d|before_or_equal:today',
+        ]);
 
-    return response()->json($this->eligible($input['type'], $input['date'])->values());
-}
-
-public function bulkSave(Request $request)
-{
-    $input = $request->validate([
-        'type'        => 'required|in:checkIn,checkOut',
-        'date'        => 'required|date_format:Y-m-d|before_or_equal:today',
-        'time'        => 'required|date_format:H:i',
-        'employees'   => 'required|array|min:1',
-        'employees.*' => 'string',
-        'lat'         => 'nullable|numeric|between:-90,90',
-        'lng'         => 'nullable|numeric|between:-180,180',
-        'location'    => 'nullable|string|max:500',
-    ]);
-    $type = $input['type'];
-    $date = $input['date'];
-
-    if (Carbon::parse("{$date} {$input['time']}")->isFuture()) {
-        throw ValidationException::withMessages(['time' => 'Time cannot be in the future.']);
+        return response()->json($this->eligible($input['type'], $input['date'])->values());
     }
 
-    $selected = $this->eligible($type, $date)->whereIn('key', $input['employees']);
-    if ($selected->isEmpty()) {
-        throw ValidationException::withMessages(['employees' => 'No eligible employee selected.']);
-    }
+    public function bulkSave(Request $request)
+    {
+        $input = $request->validate([
+            'type'        => 'required|in:checkIn,checkOut',
+            'date'        => 'required|date_format:Y-m-d|before_or_equal:today',
+            'time'        => 'required|date_format:H:i',
+            'employees'   => 'required|array|min:1',
+            'employees.*' => 'string',
+            'lat'         => 'nullable|numeric|between:-90,90',
+            'lng'         => 'nullable|numeric|between:-180,180',
+            'location'    => 'nullable|string|max:500',
+        ]);
+        $type = $input['type'];
+        $date = $input['date'];
 
-    DB::transaction(function () use ($selected, $type, $date, $input) {
-        foreach ($selected as $p) {
-            $keys = [
-                'companyId' => Session::get('company_id'), 'employeeId' => $p['id'],
-                'employeeSource' => $p['source'], 'date' => $date,
-            ];
-            $a = Attendance::where($keys)->lockForUpdate()->first() ?? new Attendance($keys);
-
-            if ($type === 'checkIn') {
-                $a->forceFill([
-                    'branchId' => Session::get('branch_id', 0),
-                    'createdBy' => Session::get('employeeId', 0),
-                    'createdType' => 'HR', 'delete' => 0,
-                    'checkInPhoto' => null,
-                    'checkOut' => null, 'checkOutPhoto' => null, 'checkOutLocation' => null,
-                    'checkOutLat' => null, 'checkOutLng' => null,
-                ]);
-            } elseif (substr($a->checkIn, 0, 5) > $input['time']) {
-                throw ValidationException::withMessages([
-                    'time' => "Check-out is before check-in for {$p['name']}.",
-                ]);
-            }
-
-            $a->forceFill([
-                $type => $input['time'] . ':00',
-                "{$type}Lat" => $input['lat'] ?? null,
-                "{$type}Lng" => $input['lng'] ?? null,
-                "{$type}Location" => $input['location'] ?? null,
-                'status' => $type === 'checkIn' ? 'Checked In' : 'Checked Out',
-            ])->save();
+        // HR can set Check-Out at any time.
+        if ($type === 'checkIn' && Carbon::parse("{$date} {$input['time']}")->isFuture()) {
+            throw ValidationException::withMessages([
+                'time' => 'Check-in time cannot be in the future.',
+            ]);
         }
-    });
 
-    return response()->json(['success' => 'Attendance saved.']);
-}
+        $selected = $this->eligible($type, $date)->whereIn('key', $input['employees']);
+        if ($selected->isEmpty()) {
+            throw ValidationException::withMessages(['employees' => 'No eligible employee selected.']);
+        }
 
-private function eligible(string $type, string $date)
-{
-    $companyId = Session::get('company_id');
-    abort_unless($companyId, 401);
+        DB::transaction(function () use ($selected, $type, $date, $input) {
+            foreach ($selected as $p) {
+                $keys = [
+                    'companyId' => Session::get('company_id'),
+                    'employeeId' => $p['id'],
+                    'employeeSource' => $p['source'],
+                    'date' => $date,
+                ];
+                $a = Attendance::where($keys)->lockForUpdate()->first() ?? new Attendance($keys);
 
-    [$employees, $interviewees] = $this->people($companyId);
-    $records = Attendance::where('companyId', $companyId)->where('delete', 0)
-        ->where('date', $date)->get()
-        ->keyBy(fn ($a) => $a->employeeSource . '_' . $a->employeeId);
+                if ($type === 'checkIn') {
+                    $a->forceFill([
+                        'branchId' => Session::get('branch_id', 0),
+                        'createdBy' => Session::get('employeeId', 0),
+                        'createdType' => 'HR',
+                        'delete' => 0,
+                        'checkInPhoto' => null,
+                        'checkOut' => null,
+                        'checkOutPhoto' => null,
+                        'checkOutLocation' => null,
+                        'checkOutLat' => null,
+                        'checkOutLng' => null,
+                    ]);
+                }
 
-    $map = fn ($list, $source) => $list->toBase()->map(fn ($p) => [
-        'key' => "{$source}_{$p->id}", 'id' => $p->id, 'source' => $source,
-        'name' => trim($p->name . ' - ' . $p->mobileNo, ' -'),
-    ]);
+                // Editing a check-out keeps the old location if none is sent
+                $keep = $type === 'checkOut';
 
-    return $map($employees, 'employee')->concat($map($interviewees, 'interview'))
-        ->filter(function ($p) use ($records, $type, $date) {
-            $a = $records->get($p['key']);
-            if ($type === 'checkIn') return !$a?->checkIn;
-
-            // On past days, an auto check-out can be corrected
-            $auto = $date < today()->toDateString() && $a?->checkOut === '23:59:59';
-
-            return $a?->checkIn && (!$a->checkOut || $auto);
+                $a->forceFill([
+                    $type => $input['time'] . ':00',
+                    "{$type}Lat" => $input['lat'] ?? ($keep ? $a->{"{$type}Lat"} : null),
+                    "{$type}Lng" => $input['lng'] ?? ($keep ? $a->{"{$type}Lng"} : null),
+                    "{$type}Location" => $input['location'] ?? ($keep ? $a->{"{$type}Location"} : null),
+                    'status' => $type === 'checkIn' ? 'Checked In' : 'Checked Out',
+                ])->save();
+            }
         });
-}
+
+        return response()->json(['success' => 'Attendance saved.']);
+    }
+
+    private function eligible(string $type, string $date)
+    {
+        $companyId = Session::get('company_id');
+        abort_unless($companyId, 401);
+
+        [$employees, $interviewees] = $this->people($companyId);
+        $records = Attendance::where('companyId', $companyId)->where('delete', 0)
+            ->where('date', $date)->get()
+            ->keyBy(fn($a) => $a->employeeSource . '_' . $a->employeeId);
+
+        $map = fn($list, $source) => $list->toBase()->map(fn($p) => [
+            'key' => "{$source}_{$p->id}",
+            'id' => $p->id,
+            'source' => $source,
+            'name' => trim($p->name . ' - ' . $p->mobileNo, ' -'),
+        ]);
+
+        return $map($employees, 'employee')->concat($map($interviewees, 'interview'))
+            ->filter(function ($p) use ($records, $type) {
+                $a = $records->get($p['key']);
+
+                // Check-out: anyone who checked in, so HR can also correct it
+                return $type === 'checkIn' ? !$a?->checkIn : (bool) $a?->checkIn;
+            });
+    }
 
     private function people($companyId)
     {
