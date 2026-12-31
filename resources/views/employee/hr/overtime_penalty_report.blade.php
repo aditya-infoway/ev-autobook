@@ -22,13 +22,49 @@
         .op-link:hover { color: #0d6efd; }
         .op-sub { font-size: 12px; color: #6c757d; }
 
-        .op-canvas { width: 720px !important; max-width: 100%; }
-        .op-detail { width: 100%; border: 1px solid #dee2e6; border-collapse: collapse; }
+        /* Same fixed width for both panels, whatever the data is */
+        #otCanvas.offcanvas,
+        #penCanvas.offcanvas {
+            width: 720px !important;
+            min-width: 720px !important;
+            max-width: 720px !important;
+        }
+
+        @media (max-width: 767px) {
+            #otCanvas.offcanvas,
+            #penCanvas.offcanvas {
+                width: 100vw !important;
+                min-width: 100vw !important;
+                max-width: 100vw !important;
+            }
+        }
+
+        .op-detail { width: 100%; table-layout: fixed; word-wrap: break-word; border: 1px solid #dee2e6; border-collapse: collapse; }
         .op-detail th, .op-detail td { padding: 12px 14px; border-bottom: 1px solid #dee2e6; }
         .op-detail th { font-weight: 500; }
         .op-detail.is-ot th { background: #d6e6ff; }
         .op-detail.is-pen th { background: #ffecef; }
-        .op-sort { background: none; border: 0; padding: 0; font-weight: 500; }
+        .op-detail.is-pen { min-width: 600px; }
+        .op-detail th,
+        .op-detail th .op-sort { color: #212b36 !important; }
+        .op-detail th .op-sort,
+        .op-detail th .op-sort:hover,
+        .op-detail th .op-sort:focus {
+            background: transparent !important;
+            border: 0;
+            box-shadow: none;
+            padding: 0;
+            font-weight: 500;
+        }
+
+                /* Header par black border */
+        #opTable {
+            border-collapse: collapse !important;
+        }
+
+        #opTable thead th {
+            border: 1px solid #000 !important;
+        }
     </style>
 
     <div class="page-wrapper bg-light-blue">
@@ -156,6 +192,12 @@
             <h6 class="fw-semibold mb-3">Penalties</h6>
             <div class="table-responsive">
                 <table class="op-detail is-pen">
+                    <colgroup>
+                        <col style="width: 21%">
+                        <col style="width: 27%">
+                        <col style="width: 18%">
+                        <col style="width: 34%">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th><button type="button" class="op-sort" data-field="sort">Date ↕</button></th>
