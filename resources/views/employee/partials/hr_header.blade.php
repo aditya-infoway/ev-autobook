@@ -187,8 +187,11 @@
                     <ul>
                         <li><span class="submenu-line"></span><a
                                 href="{{ route('employee.hr.attendance.day.index') }}">Attendance Day</a></li>
-                        <li><span class="submenu-line"></span><a
-                                href="{{ route('employee.hr.attendance.register.index') }}">Attendance Register</a>
+                        <li>
+                            <span class="submenu-line"></span>
+                            <a href="{{ route('employee.announcement-comming-soon') }}">
+                                Attendance Register
+                            </a>
                         </li>
                     </ul>
                 </li>
@@ -223,14 +226,14 @@
                     <ul>
                         <li>
                             <span class="submenu-line"></span>
-                            <a href="{{ route('employee.hr.announcements.category') }}">
+                            <a href="{{ route('employee.announcement-comming-soon') }}">
                                 Create Category
                             </a>
                         </li>
 
                         <li>
                             <span class="submenu-line"></span>
-                            <a href="{{ route('employee.hr.announcements.index') }}">
+                            <a href="{{ route('employee.announcement-comming-soon') }}">
                                 Create Announcements
                             </a>
                         </li>

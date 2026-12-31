@@ -20,6 +20,9 @@ class EmployeeSalaryRecord extends Model
         'actualWorkingMinutes',
         'payableMinutes',
         'overtimeMinutes',
+        'overtimePay',
+        'lateMark',
+        'latePenalty',
         'payableDays',
         'earnedSalary',
         'attendanceStatus',
@@ -37,6 +40,9 @@ class EmployeeSalaryRecord extends Model
         'actualWorkingMinutes' => 'integer',
         'payableMinutes' => 'integer',
         'overtimeMinutes' => 'integer',
+        'overtimePay' => 'decimal:2',
+        'lateMark' => 'boolean',
+        'latePenalty' => 'decimal:2',
         'delete' => 'boolean',
     ];
 

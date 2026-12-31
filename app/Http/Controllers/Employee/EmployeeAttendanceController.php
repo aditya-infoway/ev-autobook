@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Employee;
 use Carbon\Carbon;
 use App\Models\Employee;
 use App\Models\Attendance;
+use App\Models\EmployeeSalaryRecord;
+use App\Services\SalaryCalculationService;
 use App\Models\Festival;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -139,6 +141,30 @@ class EmployeeAttendanceController extends Controller
             ->get()
             ->groupBy(function ($row) {
                 return Carbon::parse($row->date)->toDateString();
+            });
+
+        // Calculate and save daily salary records
+        $salaryService = app(SalaryCalculationService::class);
+
+        $salaryService->calculateAndSaveEmployeeMonth(
+            $companyId,
+            $employeeId,
+            $month,
+            'employee'
+        );
+
+        // Get saved overtime and late penalty calculations
+        $salaryRecords = EmployeeSalaryRecord::where('companyId', $companyId)
+            ->where('employeeId', $employeeId)
+            ->where('employeeSource', 'employee')
+            ->where('delete', 0)
+            ->whereBetween('date', [
+                $startDate->toDateString(),
+                $endDate->toDateString(),
+            ])
+            ->get()
+            ->keyBy(function ($record) {
+                return Carbon::parse($record->date)->toDateString();
             });
 
         // Map approved leaves date-wise
@@ -343,6 +369,9 @@ class EmployeeAttendanceController extends Controller
                     'checkOutLat' => $record->checkOutLat,
                     'checkOutLng' => $record->checkOutLng,
                     'lateMark' => $lateMark,
+                    'overtimeMinutes' => (int) ($salaryRecords->get($dateRaw)->overtimeMinutes ?? 0),
+                    'overtimePay' => (float) ($salaryRecords->get($dateRaw)->overtimePay ?? 0),
+                    'latePenalty' => (float) ($salaryRecords->get($dateRaw)->latePenalty ?? 0),
                     'early' => $early,
                     'halfDay' => $halfDay,
                     'leavePaidDays' => $leavePaidDays,

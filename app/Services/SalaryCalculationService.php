@@ -83,6 +83,34 @@ class SalaryCalculationService
             ->where('status', 1)
             ->first();
 
+        // Company Attendance Settings
+        $attendanceSetting = DB::table('attendancesetting')
+            ->where('companyId', $companyId)
+            ->where('delete', 0)
+            ->orderByDesc('id')
+            ->first();
+
+        // Overtime settings
+        $overtimeBuffer = max(
+            0,
+            (int) ($attendanceSetting->overtimeBufferPeriod ?? 0)
+        );
+
+        $overtimePeriod = max(
+            1,
+            (int) ($attendanceSetting->overtimePeriod ?? 60)
+        );
+
+        // Late penalty settings
+        $latePenaltyEnabled = (bool) (
+            $attendanceSetting->lateComingPenalty ?? false
+        );
+
+        $allowedLateDays = max(
+            0,
+            (int) ($attendanceSetting->lateComingAllowedDays ?? 0)
+        );
+
         // Attendance records
         $attendanceRecords = DB::table('attendance')
             ->where('companyId', $companyId)
@@ -97,6 +125,42 @@ class SalaryCalculationService
             ->get()
             ->unique('date')
             ->keyBy('date');
+
+        // Calculate all monthly late marks and penalty-eligible late marks
+        $lateMarks = [];
+        $penaltyLateMarks = [];
+        $lateCount = 0;
+
+        if ($shift && $shift->shiftStartTime) {
+            foreach ($attendanceRecords->sortBy('date') as $record) {
+                if (!$record->checkIn) {
+                    continue;
+                }
+
+                $dateRaw = Carbon::parse($record->date)->toDateString();
+
+                $shiftStart = Carbon::parse(
+                    $dateRaw . ' ' . $shift->shiftStartTime
+                );
+
+                $lateLimit = $shiftStart->copy()->addMinutes(
+                    (int) ($shift->graceTime ?? 0)
+                );
+
+                $checkIn = Carbon::parse(
+                    $dateRaw . ' ' . $record->checkIn
+                );
+
+                if ($checkIn->gt($lateLimit)) {
+                    $lateCount++;
+                    $lateMarks[$dateRaw] = true;
+
+                    if ($latePenaltyEnabled && $lateCount > $allowedLateDays) {
+                        $penaltyLateMarks[$dateRaw] = true;
+                    }
+                }
+            }
+        }
 
         // Festivals
         $festivalMap = Festival::dateMap(
@@ -207,15 +271,51 @@ class SalaryCalculationService
                 }
             }
 
-            $overtimeMinutes = max(
-                0,
-                $actualMinutes - self::DAILY_WORKING_MINUTES
+            // Overtime calculation based on assigned shift
+            $shiftWorkingMinutes = (int) round(
+                ((float) ($shift->totalWorkingHours ?? 8)) * 60
             );
+
+            if ($shiftWorkingMinutes <= 0) {
+                $shiftWorkingMinutes = self::DAILY_WORKING_MINUTES;
+            }
+
+            $eligibleOvertimeMinutes = max(
+                0,
+                $actualMinutes - $shiftWorkingMinutes - $overtimeBuffer
+            );
+
+            $overtimeMinutes = $eligibleOvertimeMinutes > 0
+                ? (int) (ceil($eligibleOvertimeMinutes / $overtimePeriod) * $overtimePeriod)
+                : 0;
+
+            $overtimeRate = (float) ($attendanceSetting->overtimePayPerHour ?? 0);
+
+            if (stripos((string) ($attendanceSetting->overtimeType ?? ''), 'Percentage') !== false) {
+                $overtimeRate = $perHourSalary * $overtimeRate / 100;
+            }
+
+            $overtimePay = round(($overtimeMinutes / 60) * $overtimeRate, 2);
 
             $workingPayableMinutes = min(
                 $actualMinutes,
                 self::DAILY_WORKING_MINUTES
             );
+
+            // Late penalty calculation
+            $latePenalty = 0;
+
+            if (isset($penaltyLateMarks[$dateRaw])) {
+                $lateRate = (float) ($attendanceSetting->latePerDayPenalty ?? 0);
+
+                if (stripos((string) ($attendanceSetting->latePenaltyPeriod ?? ''), 'Percentage') !== false) {
+                    $latePenalty = $perDaySalary * $lateRate / 100;
+                } else {
+                    $latePenalty = $lateRate;
+                }
+
+                $latePenalty = round($latePenalty, 2);
+            }
 
             // Approved leave for this date
             $leave = $leaves->first(function ($item) use ($dateRaw) {
@@ -343,6 +443,9 @@ class SalaryCalculationService
                 'actualWorkingMinutes' => $actualMinutes,
                 'payableMinutes' => $payableMinutes,
                 'overtimeMinutes' => $overtimeMinutes,
+                'overtimePay' => $overtimePay,
+                'lateMark' => isset($lateMarks[$dateRaw]) ? 1 : 0,
+                'latePenalty' => $latePenalty,
 
                 'payableDays' => $payableDays,
                 'earnedSalary' => $earnedSalary,

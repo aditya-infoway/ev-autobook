@@ -102,6 +102,29 @@ Route::middleware([
     \App\Http\Middleware\EnsureUserLoggedIn::class
 ])->group(function () {
 
+    // Temporary Merged Profile Preview
+    Route::get('/merged-profile-preview', function () {
+
+        $companyId = \Illuminate\Support\Facades\Session::get('companyId');
+
+        $company = \App\Models\Company::where('id', $companyId)->first();
+
+        $usercompany = \App\Models\UserCompany::where('companyId', $companyId)->first();
+
+        if (!$company || !$usercompany) {
+            return redirect()->route('select-company')
+                ->withErrors(['Company details not found.']);
+        }
+
+        $countries = \App\Models\Country::all();
+
+        return view('pages.merged_profile', compact(
+            'company',
+            'usercompany',
+            'countries'
+        ));
+    })->name('profile.preview');
+
     // select company
     Route::get('/select-company', [UsercompanyController::class, 'selectCompany'])->name('select-company');
     Route::post('/select-year', [UsercompanyController::class, 'selectYear'])->name('select-year');
@@ -120,7 +143,7 @@ Route::middleware([
         Route::post('/set-role', [UsercompanyController::class, 'setRole'])->name('set.role');
 
         Route::middleware(['role.selected'])->group(function () {
-        
+
             // Category
             Route::get('/category', [CategoryController::class, 'index'])->name('category.index');
             Route::get('/category/data', [CategoryController::class, 'getData'])->name('category.data');
@@ -285,7 +308,7 @@ Route::middleware([
             Route::get('/create-branch/data/{id}', [BranchController::class, 'getBranchData'])->name('create-branch-data');
             Route::get('/create-branch/get-department-list/{departmentType}', [BranchController::class, 'getDepartmentList'])->name('create-branch.get-department-list');
             Route::get('/create-branch/chcckState/{id}', [BranchController::class, 'chcckState'])->name('create-branch.chcckState');
-            
+
             // employee
             Route::get('/create-employee', [EmployeeController::class, 'index'])->name('create-employee.index');
             Route::get('/create-employee/data', [EmployeeController::class, 'getData'])->name('create-employee.data');
@@ -451,7 +474,7 @@ Route::middleware([
                 Route::get('/scheme-type/edit/{id}', [SchemetypeController::class, 'edit'])->name('scheme-type.edit');
                 Route::post('/scheme-type/update/{id}', [SchemetypeController::class, 'update'])->name('scheme-type.update');
                 Route::delete('/scheme-type/delete/{id}', [SchemetypeController::class, 'destroy'])->name('scheme-type.delete');
-                
+
                 // scheme
                 Route::get('/scheme', [SchemeController::class, 'index'])->name('scheme.index');
                 Route::get('/scheme/data', [SchemeController::class, 'getData'])->name('scheme.data');
@@ -472,7 +495,7 @@ Route::middleware([
                 Route::delete('/finance-scheme/delete/{id}', [FinanceSchemeController::class, 'destroy'])->name('finance-scheme.delete');
                 Route::get('/get-finance-scheme/{id}', [FinanceSchemeController::class, 'getFinanceSchemeData'])->name('get-finance-scheme');
                 Route::get('/finance-scheme/list', [FinanceSchemeController::class, 'financeSchemeList'])->name('finance-scheme.list');
-                
+
                 // exchange-bonus
                 Route::get('/exchange-bonus', [ExchangebonusController::class, 'index'])->name('exchange-bonus.index');
                 Route::get('/exchange-bonus/data', [ExchangebonusController::class, 'getData'])->name('exchange-bonus.data');
@@ -515,7 +538,7 @@ Route::middleware([
                 Route::get('/complaint/edit/{id}', [ComplaintController::class, 'edit'])->name('complaint.edit');
                 Route::post('/complaint/update/{id}', [ComplaintController::class, 'update'])->name('complaint.update');
                 Route::delete('/complaint/delete/{id}', [ComplaintController::class, 'destroy'])->name('complaint.delete');
-                
+
                 // solution
                 Route::get('/solution', [SolutionController::class, 'index'])->name('solution.index');
                 Route::get('/solution/data', [SolutionController::class, 'getData'])->name('solution.data');
@@ -593,16 +616,16 @@ Route::middleware([
                 Route::get('/accessories-allot', [AccessoriespurchaseController::class, 'accessoriesAllot'])->name('accessories-allot');
                 Route::get('/accessories-allot/data', [AccessoriespurchaseController::class, 'accessoriesAllotData'])->name('accessories-allot.data');
                 Route::get('/accessories-allot-details/{id}', [AccessoriespurchaseController::class, 'accessoriesAllotDetails'])->name('accessories-allot-details');
-                Route::post('/accessories-allot/confirm',[AccessoriespurchaseController::class, 'confirmAccessoriesAllot'])->name('accessories.allot.confirm');
-                Route::post('/accessories-allot/status',[AccessoriespurchaseController::class, 'accessoriesAllotStatusChange'])->name('accessories.allot.status');
+                Route::post('/accessories-allot/confirm', [AccessoriespurchaseController::class, 'confirmAccessoriesAllot'])->name('accessories.allot.confirm');
+                Route::post('/accessories-allot/status', [AccessoriespurchaseController::class, 'accessoriesAllotStatusChange'])->name('accessories.allot.status');
                 Route::get('/accessories-stock-report', [AccessoriespurchaseController::class, 'accessoriesStockReport'])->name('accessories-stock-report');
                 Route::get('/accessories-stock-report/data', [AccessoriespurchaseController::class, 'accessoriesStockReportData'])->name('accessories-stock-report.data');
                 Route::get('/accessories-stock-report-details/data', [AccessoriespurchaseController::class, 'accessoriesStockReportDetailsData'])->name('accessories-stock-report-details.data');
                 Route::get('/accessories-stock-report-details/{id}', [AccessoriespurchaseController::class, 'accessoriesStockReportDetails'])->name('accessories-stock-report-details');
-                Route::get('/accessories-stock-details/modal',[AccessoriespurchaseController::class, 'accessoriesStockModalData'])->name('accessories-stock-details.modal');
-                Route::get('/accessories-register',[AccessoriespurchaseController::class, 'accessoriesRegister'])->name('accessories-register');
-                Route::get('/accessories-register/data',[AccessoriespurchaseController::class, 'accessoriesRegisterData'])->name('accessories-register.date');
-                Route::post('/accessories-allot-view',[AccessoriespurchaseController::class, 'accessoriesAllotView'])->name('accessories-allot.view');
+                Route::get('/accessories-stock-details/modal', [AccessoriespurchaseController::class, 'accessoriesStockModalData'])->name('accessories-stock-details.modal');
+                Route::get('/accessories-register', [AccessoriespurchaseController::class, 'accessoriesRegister'])->name('accessories-register');
+                Route::get('/accessories-register/data', [AccessoriespurchaseController::class, 'accessoriesRegisterData'])->name('accessories-register.date');
+                Route::post('/accessories-allot-view', [AccessoriespurchaseController::class, 'accessoriesAllotView'])->name('accessories-allot.view');
 
                 // vehicle purchase order
                 Route::get('/vehicle-purchase-order', [VehiclePurchaseOrderController::class, 'index'])->name('vehicle-purchase-order');
@@ -624,7 +647,7 @@ Route::middleware([
 
                 Route::get('/purchase-register', [PurchaseRegisterController::class, 'index'])->name('purchase-register');
                 Route::get('/purchase-register-data', [PurchaseRegisterController::class, 'getData'])->name('purchase-register.data');
-                
+
                 // stock
                 Route::get('/vehicle-stock-register', [StockController::class, 'index'])->name('vehicle-stock-register');
                 Route::get('/vehicle-stock-register/data', [StockController::class, 'getData'])->name('vehicle-stock-register.data');
@@ -653,7 +676,7 @@ Route::middleware([
                 Route::get('/vehicle-stock-transfer/items/{id}', [VehicleStockTransferController::class, 'getItems'])->name('vehicle-stock-transfer.items');
                 Route::get('/vehicle-stock-transfer/view/{id}', [VehicleStockTransferController::class, 'show'])->name('vehicle-stock-transfer.show');
                 Route::post('/vehicle-stock-transfer/verify-item/{encId}', [VehicleStockTransferController::class, 'verifyItem'])->name('vehicle-stock-transfer.verify-item');
-                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}',[VehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
+                Route::get('vehicle-stock-transfer/sub-dealer-variant-data/{purchasedetailsId}', [VehicleStockTransferController::class, 'getSubDealerVariantData'])->name('vehicle-stock-transfer.sub_dealer_variant_data');
                 Route::get('/vehicle-stock-transfer/sub-dealer-price-dates/{purchasedetailsId}', [VehicleStockTransferController::class, 'getSubDealerPriceDates'])->name('vehicle-stock-transfer.sub-dealer-price-dates');
                 Route::get('/vehicle-stock-transfer/edit/{id}', [VehicleStockTransferController::class, 'edit'])->name('vehicle-stock-transfer.edit');
                 Route::post('/vehicle-stock-transfer/update/{id}', [VehicleStockTransferController::class, 'update'])->name('vehicle-stock-transfer.update');
@@ -686,7 +709,7 @@ Route::middleware([
                 Route::get('/get-lead-data/{id}', [LeadController::class, 'getLeadData'])->name('get-lead-data');
                 Route::get('/get-quotation-data/{id}', [LeadController::class, 'getQuotationData'])->name('get-quotation-data');
                 Route::get('/send-brochure/{encId}', [LeadController::class, 'sendBrochure'])->name('send.brochure');
-                
+
                 Route::get('/quotation', [LeadController::class, 'quotation'])->name('quotation');
                 Route::get('/create-quotation', [LeadController::class, 'addQuotation'])->name('create-quotation');
                 Route::get('/quotation/data', [LeadController::class, 'quotationData'])->name('quotation.data');
@@ -762,8 +785,8 @@ Route::middleware([
                 Route::get('/vehicle-stock-transfer/print/{id}', [PrintController::class, 'stockTransferPrint'])->name('vehicle-stock-transfer.print');
                 Route::get('/gate-pass-print/{id}', [PrintController::class, 'gatePassPrint'])->name('gate-pass.print');
 
-                Route::get('/sales-register', [SalesRegisterController ::class, 'index'])->name('sales-register');
-                Route::get('/sales-register-data', [SalesRegisterController ::class, 'getData'])->name('sales-register.data');
+                Route::get('/sales-register', [SalesRegisterController::class, 'index'])->name('sales-register');
+                Route::get('/sales-register-data', [SalesRegisterController::class, 'getData'])->name('sales-register.data');
 
                 // Sales
                 Route::get('/sales-invoice', [SalesController::class, 'index'])->name('sales-invoice');
@@ -823,7 +846,7 @@ Route::middleware([
 
                 Route::get('/gate-pass-approval',               [GatepassController::class, 'approvalIndex'])->name('gate-pass-approval');
                 Route::get('/gate-pass-approval/data',          [GatepassController::class, 'approvalData'])->name('gate-pass-approval.data');
-                Route::post('/gate-pass-approval/update-status',[GatepassController::class, 'updateApprovalStatus'])->name('gate-pass-approval.update-status');
+                Route::post('/gate-pass-approval/update-status', [GatepassController::class, 'updateApprovalStatus'])->name('gate-pass-approval.update-status');
 
                 // gate pass Out
                 Route::get('/gate-pass-out', [GatepassController::class, 'gatePassOut'])->name('gate-pass-out');
@@ -973,7 +996,7 @@ Route::middleware([
                 Route::get('/source-wise-lead-details/{encSource}/{encColour}', [SourceWiseLeadController::class, 'details'])->name('source-wise-lead-details');
                 Route::get('/source-wise-lead-details-data', [SourceWiseLeadController::class, 'detailsData'])->name('source-wise-lead-details.data');
 
-                 // event
+                // event
                 Route::get('/event', [EventController::class, 'index'])->name('event.index');
                 Route::get('/event/data', [EventController::class, 'getData'])->name('event.data');
                 Route::post('/event/store', [EventController::class, 'store'])->name('event.store');
@@ -1023,10 +1046,8 @@ Route::middleware([
                     Route::delete('/templates/{id}',            [MarketingController::class, 'destroy'])->name('templates.destroy');
                     Route::post('/templates/{id}/download',     [MarketingController::class, 'incrementDownload'])->name('templates.download');
                 });
-
             });
         });
-
     });
 });
 Route::get('/login-art/{slot}/{hash}', [\App\LoginPage::class, 'image'])

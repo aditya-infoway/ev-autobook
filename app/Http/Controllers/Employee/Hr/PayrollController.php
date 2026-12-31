@@ -19,9 +19,9 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 class PayrollController extends Controller
 {
     // Money rules. 0 = no money added or deducted.
-    private const LATE_MARK_DEDUCTION = 0;   // per late mark
-    private const OT_DAY_AMOUNT = 0;         // per OT day
-    private const OT_MIN_MINUTES = 60;       // extra minutes before a day is shown as OT
+    // private const LATE_MARK_DEDUCTION = 0;   // per late mark
+    // private const OT_DAY_AMOUNT = 0;         // per OT day
+    // private const OT_MIN_MINUTES = 60;       // extra minutes before a day is shown as OT
 
     // Payroll page: shows the same table as the Excel file
     public function index(Request $request)
@@ -147,8 +147,10 @@ class PayrollController extends Controller
             'Per Day' => [2, 1],
             'Present' => [3, 2],
             'Half Day' => [5, 2],
-            'Late Mark' => [7, 2],
-            'OT' => [9, 2],
+            'Late Mark' => [7, 1],
+            'Late Penalty' => [8, 1],
+            'Overtime Minutes' => [9, 1],
+            'Overtime Pay' => [10, 1],
             'Net Salary' => [11, 1],
             'Advance' => [12, 1],
             'Incentive' => [13, 1],
@@ -200,8 +202,8 @@ class PayrollController extends Controller
             $result = $response->getData(true);
             $dailyData = collect($result['data'] ?? [])->keyBy('dateRaw');
 
-            // Overtime minutes saved by the salary service
-            $overtime = EmployeeSalaryRecord::where('companyId', $companyId)
+            // Saved daily salary calculations
+            $salaryRecords = EmployeeSalaryRecord::where('companyId', $companyId)
                 ->where('employeeId', $employee->id)
                 ->where('employeeSource', $employee->employeeSource)
                 ->where('delete', 0)
@@ -210,9 +212,7 @@ class PayrollController extends Controller
                     end($dates)->toDateString(),
                 ])
                 ->get()
-                ->mapWithKeys(fn($r) => [
-                    Carbon::parse($r->date)->toDateString() => (int) $r->overtimeMinutes,
-                ]);
+                ->keyBy(fn($r) => Carbon::parse($r->date)->toDateString());
 
             $basicSalary = (float) ($profile->basicSalary ?? 0);
             $weeklyOff = $profile->weeklyOff ?: 'Sunday';
@@ -224,8 +224,11 @@ class PayrollController extends Controller
 
             $perDay = $workingDays > 0 ? round($basicSalary / $workingDays, 2) : 0;
 
-            $present = $half = $late = $otDays = 0;
+            $present = $half = $late = 0;
             $halfAmount = 0;
+            $lateAmount = 0;
+            $otMinutes = 0;
+            $otAmount = 0;
 
             $sheet->setCellValueExplicit(
                 "A{$row}",
@@ -251,8 +254,17 @@ class PayrollController extends Controller
                 if (!empty($day['id'])) {
 
                     $isHalf = !empty($day['halfDay']);
-                    $isLate = !empty($day['lateMark']);
-                    $isOt = ($overtime[$dateRaw] ?? 0) >= self::OT_MIN_MINUTES;
+                    $salaryRecord = $salaryRecords->get($dateRaw);
+
+                    $isLate = $salaryRecord
+                        ? (bool) $salaryRecord->lateMark
+                        : !empty($day['lateMark']);
+
+                    $isOt = $salaryRecord && (int) $salaryRecord->overtimeMinutes > 0;
+
+                    $lateAmount += (float) ($salaryRecord->latePenalty ?? 0);
+                    $otMinutes += (int) ($salaryRecord->overtimeMinutes ?? 0);
+                    $otAmount += (float) ($salaryRecord->overtimePay ?? 0);
 
                     if ($isHalf) {
                         $half++;
@@ -262,7 +274,7 @@ class PayrollController extends Controller
                     }
 
                     $late += $isLate ? 1 : 0;
-                    $otDays += $isOt ? 1 : 0;
+                    // $otDays += $isOt ? 1 : 0;
 
                     $lines = [];
 
@@ -319,10 +331,15 @@ class PayrollController extends Controller
                 }
             }
 
-            $earned = (float) ($result['netAmount'] ?? 0);
-            $lateAmount = $late * self::LATE_MARK_DEDUCTION;
-            $otAmount = $otDays * self::OT_DAY_AMOUNT;
-            $salary = max(0, round($earned - $lateAmount + $otAmount, 2));
+            $earned = round(
+                collect($result['data'] ?? [])->sum('dailySalary'),
+                2
+            );
+
+            $salary = max(0, round(
+                $earned - $lateAmount + $otAmount,
+                2
+            ));
             $advance = 0;   // not stored in the system yet
             $incentive = 0; // not stored in the system yet
 
@@ -336,7 +353,7 @@ class PayrollController extends Controller
                 round($halfAmount, 2),
                 $late,
                 $lateAmount,
-                $otDays,
+                $otMinutes,
                 $otAmount,
                 $salary,
                 $advance,
@@ -356,7 +373,7 @@ class PayrollController extends Controller
 
         $totalRow = $row;
 
-        foreach ([1, 4, 6, 8, 10, 11, 12, 13, 14] as $i) {
+        foreach ([1, 4, 6, 8, 9, 10, 11, 12, 13, 14] as $i) {
             $sheet->setCellValue($col($first + $i) . $totalRow, $totals[$i]);
         }
 
@@ -403,11 +420,16 @@ class PayrollController extends Controller
             }
         }
 
-        foreach ([1, 2, 4, 6, 11, 14] as $i) {
+        foreach ([1, 2, 4, 6, 8, 10, 11, 14] as $i) {
             $c = $col($first + $i);
             $sheet->getStyle("{$c}3:{$c}{$totalRow}")
                 ->getNumberFormat()->setFormatCode('0.00');
         }
+        $otMinutesColumn = $col($first + 9);
+
+        $sheet->getStyle("{$otMinutesColumn}3:{$otMinutesColumn}{$totalRow}")
+            ->getNumberFormat()
+            ->setFormatCode('0');
 
         $sheet->getColumnDimension('A')->setWidth(12);
         $sheet->getColumnDimension('B')->setWidth(28);

@@ -162,6 +162,9 @@ Route::middleware([
 
         Route::view('/employee-comming-soon', 'pages.employee_comming_soon')->name('employee.comming-soon');
 
+        //Employee Coming Soon
+        Route::view('/employee-announcement-comming-soon', 'employee.comming_soon')->name('employee.announcement-comming-soon');
+
         Route::get('/api/employee/group', [AjaxLocationController::class, 'group'])->name('api.employee.group');
 
         Route::get('/employee/model/list', [ModelController::class, 'employeeModelsList'])->name('employee.model.list');
@@ -1301,13 +1304,14 @@ Route::middleware([
                         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
                     });
 
+                // Announcements
                 Route::controller(AnnouncementController::class)
                     ->prefix('announcements')
                     ->name('announcements.')
                     ->group(function () {
                         Route::get('/category', 'category')->name('category');
                         Route::get('/', 'announcements')->name('index');
-                    });    
+                    });
 
                 Route::controller(LeaveApprovalController::class)->prefix('leave')->name('leave.')->group(function () {
                     Route::get('/', 'index')->name('index');

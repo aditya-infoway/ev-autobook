@@ -1094,3 +1094,13 @@ login_page_setting table create
 attendancesetting table create
 
 =======================================================================================================================================================
+
+
+=======================================================================================================================================================
+31/12/2026
+
+ALTER TABLE employeesalaryrecords
+ADD COLUMN overtimePay DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER overtimeMinutes,
+ADD COLUMN lateMark TINYINT(1) NOT NULL DEFAULT 0 AFTER overtimePay,
+ADD COLUMN latePenalty DECIMAL(12,2) NOT NULL DEFAULT 0.00 AFTER lateMark;
+=======================================================================================================================================================

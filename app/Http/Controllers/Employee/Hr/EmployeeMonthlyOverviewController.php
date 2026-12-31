@@ -446,6 +446,15 @@ class EmployeeMonthlyOverviewController extends Controller
                     'dailySalary' => (float) (
                         $salaryRecords->get($dateRaw)?->earnedSalary ?? 0
                     ),
+                    'overtimeMinutes' => (int) (
+                        $salaryRecords->get($dateRaw)?->overtimeMinutes ?? 0
+                    ),
+                    'overtimePay' => (float) (
+                        $salaryRecords->get($dateRaw)?->overtimePay ?? 0
+                    ),
+                    'latePenalty' => (float) (
+                        $salaryRecords->get($dateRaw)?->latePenalty ?? 0
+                    ),
                     'leaveApproved' => isset($approvedLeaveDates[$dateRaw]),
                 ];
 
@@ -509,15 +518,32 @@ class EmployeeMonthlyOverviewController extends Controller
 
                 'status' => $status,
                 'dailySalary' => (float) ($salaryRecords->get($dateRaw)?->earnedSalary ?? 0),
+                'overtimeMinutes' => (int) (
+                    $salaryRecords->get($dateRaw)?->overtimeMinutes ?? 0
+                ),
+                'overtimePay' => (float) (
+                    $salaryRecords->get($dateRaw)?->overtimePay ?? 0
+                ),
+                'latePenalty' => (float) (
+                    $salaryRecords->get($dateRaw)?->latePenalty ?? 0
+                ),
                 'leaveApproved' => isset($approvedLeaveDates[$dateRaw]),
             ];
         }
 
         // Total Net Amount from daily salaries displayed in calendar
         $netAmount = round(
-            collect($data)->sum('dailySalary'),
+            collect($data)->sum(function ($item) {
+                return (float) ($item['dailySalary'] ?? 0)
+                    + (float) ($item['overtimePay'] ?? 0)
+                    - (float) ($item['latePenalty'] ?? 0);
+            }),
             2
         );
+
+        $totalOvertimeMinutes = collect($data)->sum('overtimeMinutes');
+        $totalOvertimePay = round(collect($data)->sum('overtimePay'), 2);
+        $totalLatePenalty = round(collect($data)->sum('latePenalty'), 2);
 
         return response()->json([
             'employee' => [
@@ -526,6 +552,9 @@ class EmployeeMonthlyOverviewController extends Controller
             ],
             'month' => $month,
             'basicSalary' => $basicSalary,
+            'totalOvertimeMinutes' => $totalOvertimeMinutes,
+            'totalOvertimePay' => $totalOvertimePay,
+            'totalLatePenalty' => $totalLatePenalty,
             'netAmount' => $netAmount,
             'data' => $data,
         ]);
