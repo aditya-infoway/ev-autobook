@@ -73,7 +73,7 @@
                                     Select Ticket Type <span class="text-danger">*</span>
                                 </label>
 
-                                <select name="ticketTypeId" id="ticketTypeId" class="form-select" required>
+                                <select name="ticketTypeId" id="ticketTypeId" class="form-select select2">
                                     <option value="">Select Ticket Type</option>
                                 </select>
                             </div>
@@ -84,7 +84,7 @@
                                     Priority <span class="text-danger">*</span>
                                 </label>
 
-                                <select name="priority" id="priority" class="form-select" required>
+                                <select name="priority" id="priority" class="form-select select2">
                                     <option value="">Select Priority</option>
                                     <option value="Low">Low</option>
                                     <option value="Medium">Medium</option>
@@ -100,7 +100,7 @@
                                 </label>
 
                                 <textarea name="description" id="description" class="form-control" rows="4" maxlength="2000"
-                                    placeholder="Describe your issue..." required></textarea>
+                                    placeholder="Describe your issue..."></textarea>
                             </div>
 
                         </div>

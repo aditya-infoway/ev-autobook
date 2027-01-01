@@ -36,39 +36,85 @@
 
             <div class="settings-layout">
                 <aside class="settings-sidebar">
+
+                    {{-- Company Logo --}}
                     <div class="settings-sidebar-logo">
-                        <img
-                            src="{{ $usercompany->logoImages ? asset('company_logo/' . $usercompany->logoImages) : asset('company_logo/default.jpg') }}"
-                            alt="Company Logo"
-                            onerror="this.src='{{ asset('company_logo/default.jpg') }}'">
+                        <img src="{{ $usercompany->logoImages ? asset('company_logo/' . $usercompany->logoImages) : asset('company_logo/default.jpg') }}"
+                            alt="Company Logo" onerror="this.src='{{ asset('company_logo/default.jpg') }}'">
                     </div>
+
                     <div class="settings-sidebar-heading">SETTINGS MENU</div>
-                    <a href="#branch-information" class="settings-nav-link active"><span class="settings-nav-icon"><i
-                                class="ti ti-building"></i></span><span>Branch Information</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <a href="#company-information" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-building-community"></i></span><span>Company Information</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <a href="#registration-details" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-certificate"></i></span><span>Registration Details</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <a href="#licensing-details" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-license"></i></span><span>Licensing Details</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <a href="#banking-details" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-building-bank"></i></span><span>Payment Details</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <a href="#company-messages" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-message-2"></i></span><span>Company Messages</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <a href="#document-prefixes" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-hash"></i></span><span>Prefixes</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <a href="#security-settings" class="settings-nav-link"><span class="settings-nav-icon"><i
-                                class="ti ti-shield-lock"></i></span><span>Security Settings</span><i
-                            class="ti ti-chevron-right ms-auto"></i></a>
-                    <div class="settings-sidebar-note"><i class="ti ti-info-circle"></i><span>Your information is saved to
-                            its existing company records.</span></div>
+
+                    {{-- Mobile Navigation --}}
+                    <div class="settings-nav-mobile">
+
+                        <button type="button" class="settings-nav-arrow settings-nav-prev" aria-label="Previous settings">
+                            <i class="ti ti-chevron-left"></i>
+                        </button>
+
+                        <div class="settings-nav-scroll">
+
+                            <a href="#branch-information" class="settings-nav-link active">
+                                <span class="settings-nav-icon"><i class="ti ti-building"></i></span>
+                                <span>Branch Information</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                            <a href="#company-information" class="settings-nav-link">
+                                <span class="settings-nav-icon"><i class="ti ti-building-community"></i></span>
+                                <span>Company Information</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                            <a href="#registration-details" class="settings-nav-link">
+                                <span class="settings-nav-icon"><i class="ti ti-certificate"></i></span>
+                                <span>Registration Details</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                            <a href="#licensing-details" class="settings-nav-link">
+                                <span class="settings-nav-icon"><i class="ti ti-license"></i></span>
+                                <span>Licensing Details</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                            <a href="#banking-details" class="settings-nav-link">
+                                <span class="settings-nav-icon"><i class="ti ti-building-bank"></i></span>
+                                <span>Payment Details</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                            <a href="#company-messages" class="settings-nav-link">
+                                <span class="settings-nav-icon"><i class="ti ti-message-2"></i></span>
+                                <span>Company Messages</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                            <a href="#document-prefixes" class="settings-nav-link">
+                                <span class="settings-nav-icon"><i class="ti ti-hash"></i></span>
+                                <span>Prefixes</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                            <a href="#security-settings" class="settings-nav-link">
+                                <span class="settings-nav-icon"><i class="ti ti-shield-lock"></i></span>
+                                <span>Security Settings</span>
+                                <i class="ti ti-chevron-right ms-auto"></i>
+                            </a>
+
+                        </div>
+
+                        <button type="button" class="settings-nav-arrow settings-nav-next" aria-label="Next settings">
+                            <i class="ti ti-chevron-right"></i>
+                        </button>
+
+                    </div>
+
+                    <div class="settings-sidebar-note">
+                        <i class="ti ti-info-circle"></i>
+                        <span>Your information is saved to its existing company records.</span>
+                    </div>
+
                 </aside>
 
                 <main class="settings-main">
@@ -105,8 +151,8 @@
                                     </select>
                                     <div id="profileStateIdError"></div>
                                 </div>
-                                <div class="col-md-6"><label class="form-label">District</label><select class="form-select"
-                                        id="profileCityId" name="cityId">
+                                <div class="col-md-6"><label class="form-label">District</label><select
+                                        class="form-select" id="profileCityId" name="cityId">
                                         <option value="">Select District</option>
                                     </select>
                                     <div id="profileCityIdError"></div>
@@ -154,8 +200,8 @@
                                                 class="ti ti-refresh me-1"></i>Preview Default</button></div>
                                 </div>
                                 <div class="company-type-fields">
-                                    <div><label class="form-label">Nature of Business</label><select class="form-select select2"
-                                            name="natureOfBusiness">
+                                    <div><label class="form-label">Nature of Business</label><select
+                                            class="form-select select2" name="natureOfBusiness">
                                             <option value="">Choose your Business</option>
                                             <option value="Automobile"
                                                 {{ $usercompany->natureOfBusiness == 'Automobile' ? 'selected' : '' }}>
@@ -1007,7 +1053,7 @@
             overflow: hidden;
         }
 
-        .company-settings-page > .content {
+        .company-settings-page>.content {
             height: 100%;
             min-height: 0;
             display: flex;
@@ -1119,7 +1165,7 @@
             min-height: 96px;
         }
 
-        .settings-form-footer > span {
+        .settings-form-footer>span {
             font-size: 12px;
         }
 
@@ -1163,7 +1209,7 @@
                 overflow: visible;
             }
 
-            .company-settings-page > .content {
+            .company-settings-page>.content {
                 height: auto;
                 overflow: visible;
             }
@@ -1330,7 +1376,7 @@
                 overflow-y: visible !important;
             }
 
-            .company-settings-page > .content {
+            .company-settings-page>.content {
                 width: 100% !important;
                 max-width: 100% !important;
                 padding: 12px !important;
@@ -1386,7 +1432,7 @@
                 font-size: 12px !important;
             }
 
-            .settings-nav-link > i {
+            .settings-nav-link>i {
                 display: none !important;
             }
 
@@ -1420,11 +1466,145 @@
                 min-width: 0 !important;
             }
         }
+
+        /* Mobile Settings Navigation */
+        .settings-nav-mobile {
+            display: contents;
+        }
+
+        .settings-nav-scroll {
+            display: contents;
+        }
+
+        .settings-nav-arrow {
+            display: none;
+        }
+
+        @media (max-width: 767px) {
+            .settings-sidebar {
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                gap: 5px !important;
+                padding: 8px !important;
+            }
+
+            .settings-nav-mobile {
+                display: flex !important;
+                align-items: center;
+                width: 100%;
+                min-width: 0;
+                gap: 5px;
+            }
+
+            .settings-nav-scroll {
+                display: flex !important;
+                flex: 1;
+                min-width: 0;
+                gap: 5px;
+                overflow-x: auto;
+                overflow-y: hidden;
+                scroll-behavior: smooth;
+                scrollbar-width: thin;
+                scrollbar-color: #003399 #edf1f7;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .settings-nav-scroll::-webkit-scrollbar {
+                height: 3px;
+            }
+
+            .settings-nav-scroll::-webkit-scrollbar-thumb {
+                background: #003399;
+                border-radius: 10px;
+            }
+
+            .settings-nav-link {
+                flex: 0 0 auto !important;
+                min-width: max-content !important;
+                margin: 0 !important;
+                white-space: nowrap !important;
+            }
+
+            .settings-nav-arrow {
+                display: flex !important;
+                flex: 0 0 30px;
+                width: 30px;
+                height: 36px;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid #dce5f2;
+                border-radius: 8px;
+                background: #fff;
+                color: #003399;
+                font-size: 18px;
+            }
+        }
+
+        /* Final Mobile Settings Navigation Fix */
+        @media (max-width: 767px) {
+
+            .settings-layout>.settings-sidebar {
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 54px !important;
+                padding: 8px !important;
+                margin: 0 !important;
+                background: #fff !important;
+                overflow: hidden !important;
+                visibility: visible !important;
+            }
+
+            .settings-sidebar .settings-nav-mobile {
+                display: flex !important;
+                align-items: center !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                gap: 6px !important;
+                visibility: visible !important;
+            }
+
+            .settings-sidebar .settings-nav-scroll {
+                display: flex !important;
+                flex: 1 1 auto !important;
+                width: 0 !important;
+                min-width: 0 !important;
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                gap: 6px !important;
+                scrollbar-width: thin !important;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .settings-sidebar .settings-nav-link {
+                display: flex !important;
+                flex: 0 0 auto !important;
+                align-items: center !important;
+                width: auto !important;
+                min-width: max-content !important;
+                margin: 0 !important;
+                padding: 8px 10px !important;
+                white-space: nowrap !important;
+            }
+
+            .settings-sidebar .settings-nav-arrow {
+                display: flex !important;
+                flex: 0 0 30px !important;
+                width: 30px !important;
+                height: 36px !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }
+        }
     </style>
     <script>
         $(function() {
             // Show one settings section at a time; navigation does not scroll the page.
             const settingsSections = $('.settings-main .settings-section');
+
             function activateSettingsSection(target) {
                 const section = $(target);
                 if (!section.length) return;
@@ -1432,12 +1612,46 @@
                 section.addClass('active').show();
                 $('.settings-nav-link').removeClass('active');
                 $('.settings-nav-link[href="' + target + '"]').addClass('active');
+                if (window.innerWidth <= 767) {
+                    setTimeout(keepActiveTabVisible, 50);
+                }
                 $('.settings-main').scrollTop(0);
             }
             $('.settings-nav-link').on('click', function(event) {
                 event.preventDefault();
                 activateSettingsSection($(this).attr('href'));
             });
+
+            // Mobile settings navigation arrows
+            $('.settings-nav-next').on('click', function() {
+                $('.settings-nav-scroll').animate({
+                    scrollLeft: '+=180'
+                }, 250);
+            });
+
+            $('.settings-nav-prev').on('click', function() {
+                $('.settings-nav-scroll').animate({
+                    scrollLeft: '-=180'
+                }, 250);
+            });
+
+            // Keep the active tab visible
+            function keepActiveTabVisible() {
+                const activeTab = document.querySelector('.settings-nav-link.active');
+                const navScroll = document.querySelector('.settings-nav-scroll');
+
+                if (!activeTab || !navScroll) return;
+
+                const targetLeft =
+                    activeTab.offsetLeft -
+                    (navScroll.clientWidth - activeTab.offsetWidth) / 2;
+
+                navScroll.scrollTo({
+                    left: targetLeft,
+                    behavior: 'smooth'
+                });
+            }
+
             activateSettingsSection('#branch-information');
             const branchCompany = @json($company);
             const registeredCompany = @json($usercompany);

@@ -36,7 +36,7 @@ class HelpDeskController extends Controller
             ->leftJoin('helpdesktype as ht', 'ht.id', '=', 't.ticketTypeId')
             ->where('t.companyId', $companyId)
             ->where('t.delete', 0)
-            ->when($status, fn ($q) => $q->where('t.status', $status))
+            ->when($status, fn($q) => $q->where('t.status', $status))
             ->orderByDesc('t.id')
             ->select(
                 't.*',
@@ -46,7 +46,7 @@ class HelpDeskController extends Controller
             )
             ->get();
 
-        $data = $rows->map(fn ($r) => [
+        $data = $rows->map(fn($r) => [
             'id'           => $r->id,
             'employeeId'   => $r->employeeId,
             'employeeName' => $r->employeeName,
@@ -108,32 +108,49 @@ class HelpDeskController extends Controller
     }
 
     // Add + Update Ticket Type
+
     public function storeType(Request $request)
     {
         $companyId = $this->companyId();
-        $id = $request->input('id');
+
+        $request->merge([
+            'ticketType' => trim((string) $request->input('ticketType')),
+        ]);
 
         $data = $request->validate([
+            'id' => 'nullable|integer',
             'ticketType' => [
+                'bail',
                 'required',
                 'string',
                 'max:100',
+                'not_regex:/^\s*$/',
                 Rule::unique('helpdesktype', 'ticketType')
                     ->where('companyId', $companyId)
                     ->where('delete', 0)
-                    ->ignore($id),
+                    ->ignore($request->input('id')),
             ],
             'status' => 'required|boolean',
+        ], [
+            'ticketType.required' => 'Please enter ticket type.',
+            'ticketType.not_regex' => 'Ticket type cannot contain only spaces.',
+            'ticketType.unique' => 'This ticket type already exists.',
+            'ticketType.max' => 'Ticket type cannot exceed 100 characters.',
         ]);
 
-        if ($id) {
+        if (!empty($data['id'])) {
             HelpDeskType::where('companyId', $companyId)
                 ->where('delete', 0)
-                ->findOrFail($id)
-                ->update($data);
+                ->findOrFail($data['id'])
+                ->update([
+                    'ticketType' => $data['ticketType'],
+                    'status' => $data['status'],
+                ]);
         } else {
-            HelpDeskType::create($data + [
+            HelpDeskType::create([
                 'companyId' => $companyId,
+                'ticketType' => $data['ticketType'],
+                'status' => $data['status'],
             ]);
         }
 
@@ -142,18 +159,35 @@ class HelpDeskController extends Controller
         ]);
     }
 
+
     // Soft Delete Ticket Type
+
     public function destroyType($id)
     {
-        HelpDeskType::where('companyId', $this->companyId())
+        $companyId = $this->companyId();
+
+        $type = HelpDeskType::where('companyId', $companyId)
             ->where('delete', 0)
-            ->findOrFail($id)
-            ->update(['delete' => 1]);
+            ->findOrFail($id);
+
+        $isUsed = HelpDeskTicket::where('companyId', $companyId)
+            ->where('ticketTypeId', $type->id)
+            ->where('delete', 0)
+            ->exists();
+
+        if ($isUsed) {
+            return response()->json([
+                'message' => 'This ticket type is already used in employee tickets. Please deactivate it instead.',
+            ], 422);
+        }
+
+        $type->update(['delete' => 1]);
 
         return response()->json([
             'success' => 'Ticket type deleted successfully.',
         ]);
     }
+
 
     private function companyId()
     {

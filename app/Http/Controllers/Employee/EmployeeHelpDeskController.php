@@ -83,8 +83,20 @@ class EmployeeHelpDeskController extends Controller
 
         $input = $request->validate([
             'ticketTypeId' => 'required|integer',
-            'priority'     => 'required|in:Low,Medium,High,Urgent',
-            'description'  => 'required|string|max:2000',
+            'priority' => 'required|in:Low,Medium,High,Urgent',
+            'description' => [
+                'bail',
+                'required',
+                'string',
+                'max:2000',
+                'not_regex:/^\s*$/',
+            ],
+        ], [
+            'ticketTypeId.required' => 'Please select a ticket type.',
+            'priority.required' => 'Please select priority.',
+            'description.required' => 'Please enter description.',
+            'description.not_regex' => 'Description cannot contain only spaces.',
+            'description.max' => 'Description cannot exceed 2000 characters.',
         ]);
 
         $type = HelpDeskType::where('id', $input['ticketTypeId'])
