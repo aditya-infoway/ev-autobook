@@ -49,8 +49,17 @@ class LeaveBalanceReportController extends Controller
         $types = empty($filters['type']) ? $allTypes : $allTypes->where('id', $filters['type']);
         $staff = DB::table('employee as e')
             ->leftJoin('role as r', 'r.id', '=', 'e.roleId')
-            ->leftJoin('branch as b', fn ($join) => $join->on('b.id', '=', 'e.branchId')->where('b.companyId', $company))
-            ->where('e.companyId', $company)->where('e.delete', 0);
+            ->leftJoin('branch as b', fn($join) => $join->on('b.id', '=', 'e.branchId')->where('b.companyId', $company))
+            ->where('e.companyId', $company)
+            ->where('e.delete', 0)
+            ->whereExists(function ($query) use ($company) {
+                $query->select(DB::raw(1))
+                    ->from('employeeregister as er')
+                    ->whereColumn('er.employeeId', 'e.id')
+                    ->where('er.companyId', $company)
+                    ->where('er.employeeSource', 'employee')
+                    ->where('er.delete', 0);
+            });
         $roles = (clone $staff)->whereNotNull('r.id')->distinct()->orderBy('r.roleName')->pluck('r.roleName', 'r.id');
         $branches = (clone $staff)->distinct()->orderBy('b.branchName')->pluck('b.branchName', 'b.id');
         if (isset($filters['branch'])) {
@@ -66,8 +75,9 @@ class LeaveBalanceReportController extends Controller
             $staff->whereIn('e.id', $matching, 'and', $activity === 'None');
         }
         $employees = $staff
-            ->when($filters['role'] ?? null, fn ($query, $role) => $query->where('e.roleId', $role))
-            ->when($search !== '', fn ($query) => $query->where(fn ($where) =>
+            ->when($filters['role'] ?? null, fn($query, $role) => $query->where('e.roleId', $role))
+            ->when($search !== '', fn($query) => $query->where(
+                fn($where) =>
                 $where->where('e.name', 'like', "%{$search}%")->orWhere('r.roleName', 'like', "%{$search}%")
             ))
             ->orderBy('e.name')->orderBy('e.id')
@@ -90,7 +100,7 @@ class LeaveBalanceReportController extends Controller
                 SUM(CASE WHEN status = 'Approved' THEN totalDays ELSE 0 END) AS usedDays,
                 SUM(CASE WHEN status = 'Pending' THEN totalDays ELSE 0 END) AS heldDays")
             ->groupBy('employeeId', 'leaveTypeId')->get()
-            ->keyBy(fn ($row) => $row->employeeId.':'.$row->leaveTypeId);
+            ->keyBy(fn($row) => $row->employeeId . ':' . $row->leaveTypeId);
 
         // Keep the annual balance intact when filtering approved usage.
         $period = [];
@@ -105,13 +115,19 @@ class LeaveBalanceReportController extends Controller
                 if (!$type) {
                     continue;
                 }
-                $key = $row->employeeId.':'.$type->id;
+                $key = $row->employeeId . ':' . $type->id;
                 $days = (float) $row->totalDays;
                 if ($row->fromDate < $from || $row->toDate > $to) {
                     $holidays ??= Festival::dateMap($company, $min, $max);
                     $days = min($days, $leave->daysInPeriod(
-                        $profiles->get($row->employeeId), $type, Carbon::parse($row->fromDate),
-                        Carbon::parse($row->toDate), $row->dayType, $holidays, $from, $to
+                        $profiles->get($row->employeeId),
+                        $type,
+                        Carbon::parse($row->fromDate),
+                        Carbon::parse($row->toDate),
+                        $row->dayType,
+                        $holidays,
+                        $from,
+                        $to
                     ));
                 }
                 $period[$key] = ($period[$key] ?? 0) + $days;
@@ -122,12 +138,12 @@ class LeaveBalanceReportController extends Controller
             $profile = $profiles->get($employee->id);
             $employee->balances = [];
             foreach ($types as $type) {
-                $days = $usage->get($employee->id.':'.$type->id);
+                $days = $usage->get($employee->id . ':' . $type->id);
                 $eligible = $leave->eligible($type, $profile);
                 $limit = $eligible ? $leave->entitlement($type, $profile, $year) : null;
                 $employee->balances[$type->id] = [
                     'eligible' => $eligible,
-                    'used' => $filtered ? ($period[$employee->id.':'.$type->id] ?? 0) : (float) ($days->usedDays ?? 0),
+                    'used' => $filtered ? ($period[$employee->id . ':' . $type->id] ?? 0) : (float) ($days->usedDays ?? 0),
                 ]
                     + $leave->summarize($limit, $days->usedDays ?? 0, $days->heldDays ?? 0);
             }

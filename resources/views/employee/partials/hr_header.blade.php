@@ -86,6 +86,9 @@
                     @include('employee.partials.policy_link')
                     <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                             class="ti ti-calendar-check me-2"></i>Attendance</a>
+                    <a class="dropdown-item" href="{{ route('employee.helpdesk.index') }}">
+                        <i class="ti ti-headset me-2"></i>Help Desk
+                    </a>
                     <hr class="my-2">
                     <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                             class="ti ti-logout me-2"></i>Logout</a>
@@ -107,6 +110,9 @@
                 @include('employee.partials.policy_link')
                 <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
                         class="ti ti-calendar-check me-2"></i>Attendance</a>
+                <a class="dropdown-item" href="{{ route('employee.helpdesk.index') }}">
+                    <i class="ti ti-headset me-2"></i>Help Desk
+                </a>
                 <hr class="my-2">
                 <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                         class="ti ti-logout me-2"></i>Logout</a>
@@ -163,7 +169,8 @@
                     </ul>
                 </li>
                 <li>
-                    <a href="{{ route('employee.hr.leave-balance.index') }}" class="{{ request()->routeIs('employee.hr.leave-balance.index') ? 'active' : '' }}">
+                    <a href="{{ route('employee.hr.leave-balance.index') }}"
+                        class="{{ request()->routeIs('employee.hr.leave-balance.index') ? 'active' : '' }}">
                         <i class="ti ti-report-analytics fs-16 me-2"></i>
                         <span>Leave Balance Report</span>
                     </a>
@@ -186,7 +193,8 @@
                         <li><span class="submenu-line"></span><a
                                 href="{{ route('employee.hr.payroll.index') }}">Monthly Payroll</a></li>
                         <li><span class="submenu-line"></span><a
-                                href="{{ route('employee.hr.overtime.penalty.index') }}">Overtime & Penalties Report</a></li>
+                                href="{{ route('employee.hr.overtime.penalty.index') }}">Overtime & Penalties
+                                Report</a></li>
                     </ul>
                 </li>
                 <li class="submenu">
@@ -219,6 +227,34 @@
                     </ul>
                 </li>
 
+                {{-- Help Desk --}}
+                <li class="submenu">
+                    <a href="javascript:void(0);"
+                        class="{{ request()->routeIs('employee.hr.helpdesk.*') ? 'subdrop active' : '' }}">
+                        <i class="ti ti-headset fs-16 me-2"></i>
+                        <span>Help Desk</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+
+                    <ul>
+                        <li>
+                            <span class="submenu-line"></span>
+                            <a href="{{ route('employee.hr.helpdesk.index') }}"
+                                class="{{ request()->routeIs('employee.hr.helpdesk.index') ? 'active' : '' }}">
+                                Employee Tickets
+                            </a>
+                        </li>
+
+                        <li>
+                            <span class="submenu-line"></span>
+                            <a href="{{ route('employee.hr.helpdesk.type.index') }}"
+                                class="{{ request()->routeIs('employee.hr.helpdesk.type.index') ? 'active' : '' }}">
+                                Ticket Type Master
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
                 <li>
                     <a href="{{ route('employee.hr.attendance-setting.index') }}">
                         <i class="ti ti-settings fs-16 me-2"></i>
@@ -227,16 +263,19 @@
                 </li>
 
                 <li class="submenu">
-                    <a href="javascript:void(0);" class="{{ request()->routeIs('employee.hr.policy.*') ? 'subdrop active' : '' }}">
+                    <a href="javascript:void(0);"
+                        class="{{ request()->routeIs('employee.hr.policy.*') ? 'subdrop active' : '' }}">
                         <i class="ti ti-files fs-16 me-2"></i>
                         <span>Policy Document</span>
                         <span class="menu-arrow"></span>
                     </a>
                     <ul>
-                        <li><span class="submenu-line"></span><a class="{{ request()->routeIs('employee.hr.policy.categories') ? 'active' : '' }}"
-                            href="{{ route('employee.hr.policy.categories') }}">Policy Category</a></li>
-                        <li><span class="submenu-line"></span><a class="{{ request()->routeIs('employee.hr.policy.create') ? 'active' : '' }}"
-                            href="{{ route('employee.hr.policy.create') }}">Create Policy</a></li>
+                        <li><span class="submenu-line"></span><a
+                                class="{{ request()->routeIs('employee.hr.policy.categories') ? 'active' : '' }}"
+                                href="{{ route('employee.hr.policy.categories') }}">Policy Category</a></li>
+                        <li><span class="submenu-line"></span><a
+                                class="{{ request()->routeIs('employee.hr.policy.create') ? 'active' : '' }}"
+                                href="{{ route('employee.hr.policy.create') }}">Create Policy</a></li>
                     </ul>
                 </li>
 

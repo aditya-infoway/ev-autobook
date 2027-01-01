@@ -1,6 +1,13 @@
 @extends('employee.layouts.app')
 @section('title', 'Policy Category')
 @section('content')
+@push('styles')
+    <style>
+        #categoryModal .modal-footer {
+            gap: 10px;
+        }
+    </style>
+@endpush
 <div class="page-wrapper bg-light-blue">
     <div class="content">
         <div class="page-header flex-wrap gap-2">
@@ -55,6 +62,19 @@
     </div>
 </div>
 @endsection
+
 @push('scripts')
+    <script>
+        $.extend(true, $.fn.dataTable.defaults, {
+            pagingType: 'simple_numbers',
+            language: {
+                paginate: {
+                    previous: '<i class="ti ti-chevron-left"></i>',
+                    next: '<i class="ti ti-chevron-right"></i>'
+                }
+            }
+        });
+    </script>
+
     <script src="{{ asset('assets/js/hr-policy.js') }}?v={{ filemtime(public_path('assets/js/hr-policy.js')) }}"></script>
 @endpush

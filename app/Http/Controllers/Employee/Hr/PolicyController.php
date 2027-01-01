@@ -23,9 +23,21 @@ class PolicyController extends Controller
         return DB::table('hr_policy_categories')->where('company_id', $this->company());
     }
 
+    // public function categoryIndex()
+    // {
+    //     return view('employee.hr.policy_categories');
+    // }
     public function categoryIndex()
     {
-        return view('employee.hr.policy_categories');
+        $categories = $this->categories()
+            ->latest('id')
+            ->get(['id', 'name', 'status', 'created_at']);
+
+        $employees = $this->employees()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('employee.hr.policy_categories', compact('categories', 'employees'));
     }
 
     public function categoryData()
@@ -42,8 +54,12 @@ class PolicyController extends Controller
             $this->categories()->where('id', $id)->firstOrFail();
         }
         $values = $request->validate([
-            'name' => ['required', 'string', 'max:100',
-                Rule::unique('hr_policy_categories', 'name')->where('company_id', $company)->ignore($id)],
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('hr_policy_categories', 'name')->where('company_id', $company)->ignore($id)
+            ],
             'status' => 'required|boolean',
         ]);
         $values['updated_at'] = now();
@@ -96,8 +112,12 @@ class PolicyController extends Controller
             'employees.required' => 'Select at least one employee.',
         ]);
         $file = $request->file('document');
-        $imageTypes = ['jpg' => IMAGETYPE_JPEG, 'jpeg' => IMAGETYPE_JPEG,
-            'png' => IMAGETYPE_PNG, 'webp' => IMAGETYPE_WEBP];
+        $imageTypes = [
+            'jpg' => IMAGETYPE_JPEG,
+            'jpeg' => IMAGETYPE_JPEG,
+            'png' => IMAGETYPE_PNG,
+            'webp' => IMAGETYPE_WEBP
+        ];
         $extension = strtolower($file->getClientOriginalExtension());
         if (isset($imageTypes[$extension])) {
             $image = @getimagesize($file->getRealPath());
@@ -116,13 +136,17 @@ class PolicyController extends Controller
         try {
             DB::transaction(function () use ($company, $values, $path, $ids) {
                 $policy = DB::table('hr_policies')->insertGetId([
-                    'company_id' => $company, 'category_id' => $values['category_id'],
-                    'title' => $values['title'], 'path' => $path, 'created_by' => session('employeeId'),
-                    'created_at' => now(), 'updated_at' => now(),
+                    'company_id' => $company,
+                    'category_id' => $values['category_id'],
+                    'title' => $values['title'],
+                    'path' => $path,
+                    'created_by' => session('employeeId'),
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
                 foreach (array_chunk($ids, 500) as $chunk) {
-                    DB::table('hr_policy_employees')->insert(array_map(fn ($id) =>
-                        ['policy_id' => $policy, 'employee_id' => $id], $chunk));
+                    DB::table('hr_policy_employees')->insert(array_map(fn($id) =>
+                    ['policy_id' => $policy, 'employee_id' => $id], $chunk));
                 }
             });
         } catch (\Throwable $e) {
@@ -146,7 +170,7 @@ class PolicyController extends Controller
         $policy = DB::table('hr_policies')->where('company_id', $this->company())->where('id', $id)->firstOrFail();
         $disk = Storage::disk('local');
         abort_unless($disk->exists($policy->path), 404);
-        $name = Str::slug($policy->title) ?: 'policy-'.$id;
-        return $disk->download($policy->path, $name.'.'.pathinfo($policy->path, PATHINFO_EXTENSION));
+        $name = Str::slug($policy->title) ?: 'policy-' . $id;
+        return $disk->download($policy->path, $name . '.' . pathinfo($policy->path, PATHINFO_EXTENSION));
     }
 }

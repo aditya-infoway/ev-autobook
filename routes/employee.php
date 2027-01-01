@@ -10,6 +10,7 @@ use App\Http\Controllers\Employee\LoginController;
 use App\Http\Controllers\Employee\PrintController;
 use App\Http\Controllers\Employee\UsercompanyController;
 use App\Http\Controllers\Employee\EmployeeLeaveController;
+use App\Http\Controllers\Employee\EmployeeHelpDeskController;
 
 use App\Http\Controllers\Employee\SalesManager\DashboardController as SalesManagerDashboard;
 use App\Http\Controllers\Employee\SalesManager\UseraccountController as SalesManagerUseraccountController;
@@ -110,6 +111,7 @@ use App\Http\Controllers\Employee\Hr\EmployeeRegisterController;
 use App\Http\Controllers\Employee\Hr\EmployeeInterviewController;
 use App\Http\Controllers\Employee\Hr\DashboardController as HrDashboard;
 use App\Http\Controllers\Employee\Hr\LeaveApprovalController;
+use App\Http\Controllers\Employee\Hr\HelpDeskController;
 use App\Http\Controllers\Employee\Hr\PolicyController;
 use App\Http\Controllers\Employee\Hr\LeaveBalanceReportController;
 use App\Http\Controllers\Employee\Hr\LeaveTypeController;
@@ -233,6 +235,20 @@ Route::middleware([
             Route::post('{id}/cancel', 'cancel')->whereNumber('id')->name('cancel');
             Route::get('{id}/attachment', 'attachment')->whereNumber('id')->name('attachment');
         });
+
+        Route::controller(EmployeeHelpDeskController::class)
+            ->prefix('employee/help-desk')
+            ->name('employee.helpdesk.')
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('data', 'data')->name('data');
+
+                // Generate next ticket number
+                Route::get('next-ticket-no', 'nextTicketNo')->name('next-ticket-no');
+
+                Route::post('/', 'store')->name('store');
+                Route::get('pending-count', 'pendingCount')->name('pending-count');
+            });
 
         Route::middleware('employee.role:sales_manager')
             ->prefix('employee/sales-manager')
@@ -1353,6 +1369,22 @@ Route::middleware([
                     Route::post('defaults', 'defaults')->name('defaults');
                     Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy');
                 });
+
+                // Help Desk
+                Route::controller(HelpDeskController::class)
+                    ->prefix('help-desk')
+                    ->name('helpdesk.')
+                    ->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::get('type-master', 'typeIndex')->name('type.index');
+                        Route::get('data', 'data')->name('data');
+                        Route::post('{id}/action', 'action')->whereNumber('id')->name('action');
+
+                        // Ticket Type Management
+                        Route::get('types', 'types')->name('types');
+                        Route::post('types', 'storeType')->name('types.store');
+                        Route::delete('types/{id}', 'destroyType')->whereNumber('id')->name('types.destroy');
+                    });
             });
     });
 });
