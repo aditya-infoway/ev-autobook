@@ -1,0 +1,11 @@
+{
+  "appId": "com.evautobook.app",
+  "appName": "EV AutoBook",
+  "webDir": "mobile/www",
+  "appendUserAgent": " EVAutoBookAndroid/1.1",
+  "server": {
+    "url": "http://192.168.1.6:8001",
+    "appStartPath": "/signin",
+    "cleartext": true
+  }
+}

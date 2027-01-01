@@ -1,0 +1,1 @@
+@extends('employee.partials.announcement_page', ['mode'=>'inbox', 'heading'=>'Announcements'])

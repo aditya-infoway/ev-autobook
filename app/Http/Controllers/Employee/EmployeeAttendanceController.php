@@ -548,7 +548,7 @@ class EmployeeAttendanceController extends Controller
             throw $e;
         }
 
-        return response()->json(['success' => 'Attendance saved successfully!']);
+        return response()->noContent();
     }
 
     // public function address(Request $request)

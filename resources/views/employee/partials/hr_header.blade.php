@@ -281,7 +281,7 @@
 
                 {{-- ANNOUNCEMENTS --}}
                 <li class="submenu">
-                    <a href="javascript:void(0);">
+                    <a href="javascript:void(0);" class="{{ request()->routeIs('employee.hr.announcements.*') ? 'subdrop active' : '' }}">
                         <i class="ti ti-speakerphone fs-16 me-2"></i>
                         <span>Announcements</span>
                         <span class="menu-arrow"></span>
@@ -290,14 +290,14 @@
                     <ul>
                         <li>
                             <span class="submenu-line"></span>
-                            <a href="{{ route('employee.announcement-comming-soon') }}">
+                            <a class="{{ request()->routeIs('employee.hr.announcements.category') ? 'active' : '' }}" href="{{ route('employee.hr.announcements.category') }}">
                                 Create Category
                             </a>
                         </li>
 
                         <li>
                             <span class="submenu-line"></span>
-                            <a href="{{ route('employee.announcement-comming-soon') }}">
+                            <a class="{{ request()->routeIs('employee.hr.announcements.index') ? 'active' : '' }}" href="{{ route('employee.hr.announcements.index') }}">
                                 Create Announcements
                             </a>
                         </li>

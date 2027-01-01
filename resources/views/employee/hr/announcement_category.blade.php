@@ -1,1 +1,1 @@
-@include('pages.comming_soon')
+@extends('employee.partials.announcement_page', ['mode'=>'category', 'heading'=>'Create Category'])

@@ -167,6 +167,24 @@ Route::middleware([
 
         Route::view('/employee-comming-soon', 'pages.employee_comming_soon')->name('employee.comming-soon');
 
+        Route::prefix('employee/mobile-tracking')->middleware('throttle:60,1')
+            ->controller(\App\Http\Controllers\Employee\MobileTrackingController::class)->group(function () {
+                Route::get('status', 'status');
+                Route::post('record', 'record');
+                Route::post('reminders', 'pendingReminder');
+                Route::middleware('employee.role:hr')->group(function () {
+                    Route::get('employees', 'employees');
+                    Route::post('remind/{id}', 'remind')->whereNumber('id');
+                    Route::get('history/{id}', 'history')->whereNumber('id');
+                });
+            });
+
+        Route::prefix('employee/announcements')->name('employee.announcements.')->group(function () {
+            Route::view('/', 'employee.announcements')->name('index');
+            Route::get('/data', [AnnouncementController::class, 'data'])->name('data');
+            Route::get('/media/{id}', [AnnouncementController::class, 'media'])->whereNumber('id')->name('media');
+        });
+
         Route::prefix('employee/policies')->name('employee.policies.')
             ->controller(\App\Http\Controllers\Employee\EmployeePolicyController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -1353,6 +1371,13 @@ Route::middleware([
                     ->group(function () {
                         Route::get('/category', 'category')->name('category');
                         Route::get('/', 'announcements')->name('index');
+                        Route::get('/category/data', 'categoryData')->name('category.data');
+                        Route::post('/category/{id?}', 'saveCategory')->whereNumber('id')->name('category.save');
+                        Route::delete('/category/{id}', 'deleteCategory')->whereNumber('id')->name('category.delete');
+                        Route::get('/data', 'data')->name('data');
+                        Route::get('/media/{id}', 'media')->whereNumber('id')->name('media');
+                        Route::post('/{id?}', 'save')->whereNumber('id')->name('save');
+                        Route::delete('/{id}', 'delete')->whereNumber('id')->name('delete');
                     });
 
                 Route::controller(LeaveApprovalController::class)->prefix('leave')->name('leave.')->group(function () {

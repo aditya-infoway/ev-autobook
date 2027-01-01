@@ -1773,13 +1773,12 @@
                 $('.in-panel, .out-panel').show();
 
                 // Clear previous content
+                // Preserve the live file input and its change handler across modal openings.
+                $('#selfCaptureBox').appendTo('#selfAttModal .modal-body').hide();
                 $('#selfCaptureStageIn').empty();
                 $('#selfCaptureStageOut').empty();
 
-                // Keep camera available for future capture
-                $('#selfCaptureBox')
-                    .appendTo('#selfAttModal .modal-body')
-                    .hide();
+
 
                 // Hide capture controls
                 $('#selfCapture, #selfRetake, #selfSave').hide();
@@ -1956,6 +1955,8 @@
                 `);
 
                 // Reset both stages
+                // Preserve the live file input and its change handler across modal openings.
+                $('#selfCaptureBox').appendTo('#selfAttModal .modal-body').hide();
                 $('#selfCaptureStageIn').empty();
                 $('#selfCaptureStageOut').empty();
 
@@ -2042,7 +2043,7 @@
 
                 if (isMobile) {
                     $('#selfRetake').text('Take Photo').show();
-                    $('#selfPhoto').val('')[0].click();
+                    if (!navigator.userAgent.includes('EVAutoBookAndroid')) $('#selfPhoto').val('')[0].click();
                 } else {
                     startCamera();
                 }
@@ -2107,7 +2108,8 @@
 
             function locate(current) {
                 $('#captureGeo').text('Getting location...');
-                if (!navigator.geolocation) return modalError('Location is not supported on this device.');
+                const useNative = navigator.userAgent.includes('EVAutoBookAndroid/1.1') && window.Capacitor?.nativePromise;
+                if (!useNative && !navigator.geolocation) return modalError('Location is not supported on this device.');
                 let best = null,
                     done = false,
                     watch, timer;
@@ -2116,7 +2118,7 @@
                     if (done) return;
                     done = true;
                     clearTimeout(timer);
-                    navigator.geolocation.clearWatch(watch);
+                    if (watch != null) navigator.geolocation.clearWatch(watch);
                     if (current !== shot) return;
                     if (failMsg || !best) {
                         $('#captureGeo').text('');
@@ -2144,6 +2146,13 @@
                         .catch(() => show('Address not available'));
                 };
 
+                if (useNative) {
+                    window.Capacitor.nativePromise('AttendanceLocation', 'locate', {}).then(coords => {
+                        best = coords;
+                        finish();
+                    }, err => finish(err.message || 'Location unavailable. Please retry.'));
+                    return;
+                }
                 watch = navigator.geolocation.watchPosition(pos => {
                     if (!best || pos.coords.accuracy < best.accuracy) best = pos.coords;
                     if (best.accuracy <= 30) finish();
@@ -2155,7 +2164,7 @@
                 timer = setTimeout(() => finish(), 15000);
             }
 
-            $('#selfSave').on('click', function() {
+            $('#selfSave').on('click', async function() {
                 if (!shot || !geo) return modalError('Photo and location are required.');
                 modalError('');
 
@@ -2168,24 +2177,55 @@
                 fd.append(type + 'Location', geo.address);
 
                 const $btn = $(this).prop('disabled', true).text('Saving...');
-                $.ajax({
-                        url: storeUrl,
+                const action = type;
+                const photo = shot;
+                let response;
+                try {
+                    response = await fetch(storeUrl, {
                         method: 'POST',
-                        data: fd,
-                        processData: false,
-                        contentType: false
-                    })
-                    .done(res => {
-                        window.toastr?.success(res.success || 'Saved');
-                        $('#selfAttModal').modal('hide');
-                        loadAttendance();
-                    })
-                    .fail(xhr => {
-                        $btn.prop('disabled', false).text('Confirm & Save');
-                        modalError(errorText(xhr));
-                        if (xhr.status === 422)
-                            loadAttendance(); // e.g. already captured: refresh button states
+                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd
                     });
+                } catch {
+                    // An interrupted response can still follow a successful commit.
+                }
+
+                let saved = response?.status === 204 && !response.redirected;
+                let message;
+                if (response?.redirected || [401, 419].includes(response?.status)) {
+                    message = 'Session expired. Please sign in again.';
+                } else if (response?.status === 413) {
+                    message = 'Photo is too large. Retake the photo.';
+                } else if (!saved) {
+                    if (response?.status === 422 || response?.status === 403) {
+                        const data = await response.json().catch(() => null);
+                        message = data?.errors && Object.values(data.errors)[0]?.[0] || data?.message;
+                    }
+                    // Verify the signed-in employee's attendance before offering a retry.
+                    if (!message || response?.status === 422) {
+                        const today = "{{ today()->toDateString() }}";
+                        try {
+                            const url = new URL(dataUrl, location.href);
+                            url.searchParams.set('month', today.slice(0, 7));
+                            const check = await fetch(url, {cache: 'no-store', headers: {Accept: 'application/json'}});
+                            if (check.ok && !check.redirected) {
+                                const row = (await check.json()).data.find(r => r.dateRaw === today);
+                                saved = !!row?.[action] && row[action] !== '-';
+                                if (!saved && !message) message = 'Attendance not recorded. Please try again.';
+                            }
+                        } catch {
+                            // No confirmation available. Never automatically repeat the POST.
+                        }
+                    }
+                }
+                if (saved) {
+                    if (photo === shot) $('#selfAttModal').modal('hide');
+                    loadAttendance();
+                    window.toastr?.success(action === 'checkIn' ? 'Check In recorded.' : 'Check Out recorded.');
+                } else if (photo === shot) {
+                    $btn.prop('disabled', false).text('Confirm & Save');
+                    modalError(message || 'Could not verify attendance. Check your connection and attendance list before retrying.');
+                }
             });
 
             $('#selfAttModal').on('hidden.bs.modal', () => {

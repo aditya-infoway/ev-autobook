@@ -613,13 +613,14 @@
 
                 // Location only for today's entries
                 if (data.date !== new Date().toLocaleDateString('en-CA')) return send();
-                const denied = () => {
+                const denied = (message) => {
                     reset();
-                    showError('Location unavailable. Allow location and try again.');
+                    showError(typeof message === 'string' ? message : 'Location unavailable. Allow location and try again.');
                 };
-                if (!navigator.geolocation) return denied();
+                const useNative = navigator.userAgent.includes('EVAutoBookAndroid/1.1') && window.Capacitor?.nativePromise;
+                if (!useNative && !navigator.geolocation) return denied();
 
-                navigator.geolocation.getCurrentPosition(async pos => {
+                const located = async pos => {
                     data.lat = pos.coords.latitude.toFixed(6);
                     data.lng = pos.coords.longitude.toFixed(6);
                     try {
@@ -629,7 +630,12 @@
                         data.location = ((await res.json()).display_name || '').slice(0, 500);
                     } catch (e) {}
                     send();
-                }, denied, {
+                };
+                if (useNative) {
+                    window.Capacitor.nativePromise('AttendanceLocation', 'locate', {}).then(coords => located({coords}), err => denied(err.message));
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(located, denied, {
                     enableHighAccuracy: true,
                     timeout: 15000,
                     maximumAge: 0

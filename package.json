@@ -4,7 +4,9 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "android:prepare": "node mobile/prepare.cjs",
+        "apk": "npm run android:prepare && cd android && gradlew.bat assembleDebug"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
@@ -15,6 +17,10 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
+        "@capacitor/android": "8.7.2",
+        "@capacitor/cli": "8.7.2",
+        "@capacitor/core": "8.7.2",
+        "leaflet": "1.9.4",
         "word-extractor": "1.0.4"
     }
 }

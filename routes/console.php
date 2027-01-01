@@ -11,3 +11,6 @@ Artisan::command('inspire', function () {
 Schedule::command('send:service-reminders')
     ->dailyAt('09:00')
     ->timezone('Asia/Kolkata');
+
+Schedule::call(fn () => \Illuminate\Support\Facades\DB::table('employee_locations')
+    ->where('captured_at', '<', now()->subDays(30))->delete())->daily();

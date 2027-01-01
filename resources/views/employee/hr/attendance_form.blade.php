@@ -333,21 +333,22 @@
                 $('#locationInfo').show();
                 $('#capturedAddress').text('Getting accurate location...');
                 $('#btnConfirmCapture').prop('disabled', true);
-                if (!navigator.geolocation) return $('#capturedAddress').text('Geolocation not supported');
+                const useNative = navigator.userAgent.includes('EVAutoBookAndroid/1.1') && window.Capacitor?.nativePromise;
+                if (!useNative && !navigator.geolocation) return $('#capturedAddress').text('Geolocation not supported');
 
                 const photo = capturedBlob;
                 let best = null,
                     done = false,
                     timer, watch;
 
-                const finish = () => {
+                const finish = (error) => {
                     if (done) return;
                     done = true;
                     clearTimeout(timer);
-                    navigator.geolocation.clearWatch(watch);
+                    if (watch != null) navigator.geolocation.clearWatch(watch);
                     if (photo !== capturedBlob) return; // retaken or closed
                     if (!best) return $('#cameraError').show().text(
-                        'Location not found. Turn on GPS and Retake.');
+                        error || 'Location not found. Turn on GPS and Retake.');
 
                     const lat = best.latitude.toFixed(6),
                         lng = best.longitude.toFixed(6);
@@ -370,6 +371,13 @@
                         .catch(() => show('Address lookup failed'));
                 };
 
+                if (useNative) {
+                    window.Capacitor.nativePromise('AttendanceLocation', 'locate', {}).then(coords => {
+                        best = coords;
+                        finish();
+                    }, err => finish(err.message || 'Location unavailable. Please retry.'));
+                    return;
+                }
                 watch = navigator.geolocation.watchPosition(pos => {
                     if (!best || pos.coords.accuracy < best.accuracy) best = pos.coords;
                     if (best.accuracy <= 30) finish();
