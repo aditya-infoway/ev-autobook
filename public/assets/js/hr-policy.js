@@ -95,7 +95,7 @@ $(function () {
             table.column(2).search(this.value ? '^' + this.value + '$' : '', true, false).draw();
         });
         function openCategory(row) {
-            $('#categoryHeading').text(row ? 'Edit Policy Category' : 'Add Policy Category');
+            $('#categoryHeading').text((row ? 'Edit ' : 'Add ') + categoryForm.dataset.label);
             categoryForm.elements.namedItem('id').value = row?.id ?? '';
             $('#categoryName').val(row?.name ?? '');
             $('#categoryStatus').val(String(row?.status ?? 1)).trigger('change');

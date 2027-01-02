@@ -181,6 +181,12 @@
                         <span>Leave Balance Report</span>
                     </a>
                 </li>
+                <li>
+                    <a href="{{ route('employee.hr.day-wise') }}" class="{{ request()->routeIs('employee.hr.day-wise') ? 'active' : '' }}">
+                        <i class="ti ti-calendar-stats fs-16 me-2"></i>
+                        <span>Employee Day Wise Master</span>
+                    </a>
+                </li>
 
 
                 <li class="submenu">
@@ -283,6 +289,26 @@
                                 class="{{ request()->routeIs('employee.hr.policy.create') ? 'active' : '' }}"
                                 href="{{ route('employee.hr.policy.create') }}">Create Policy</a></li>
                     </ul>
+                </li>
+
+                <li class="submenu">
+                    <a href="#" class="{{ request()->routeIs('employee.hr.documents.index*', 'employee.hr.documents.categories') ? 'subdrop active' : '' }}">
+                        <i class="ti ti-folder-open fs-16 me-2"></i><span>Document Center</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+                    <ul>
+                        @foreach(['categories' => 'Document Category', 'index' => 'Create Document'] as $page => $label)
+                            <li><span class="submenu-line"></span>
+                                <a class="{{ request()->routeIs('employee.hr.documents.'.$page.'*') ? 'active' : '' }}"
+                                   href="{{ route('employee.hr.documents.'.$page) }}">{{ $label }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </li>
+                <li>
+                    <a href="{{ route('employee.hr.documents.salary') }}" class="{{ request()->routeIs('employee.hr.documents.salary*') ? 'active' : '' }}">
+                        <i class="ti ti-file-invoice fs-16 me-2"></i><span>Salary Slip Maker</span>
+                    </a>
                 </li>
 
                 {{-- ANNOUNCEMENTS --}}

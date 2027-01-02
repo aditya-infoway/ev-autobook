@@ -1311,6 +1311,7 @@ Route::middleware([
 
                 // DASHBOARD
                 Route::get('/dashboard', [HrDashboard::class, 'index'])->name('dashboard');
+                Route::get('/employee-day-wise-master', \App\Http\Controllers\Employee\Hr\DayWiseController::class)->name('day-wise');
                 Route::get('/leave-balance-report', LeaveBalanceReportController::class)->name('leave-balance.index');
 
                 Route::prefix('policy-document')->name('policy.')->controller(PolicyController::class)->group(function () {
@@ -1377,6 +1378,24 @@ Route::middleware([
                         Route::get('/data', 'data')->name('data');
                         Route::post('/store', 'store')->name('store');
                         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+                    });
+
+                Route::controller(\App\Http\Controllers\Employee\Hr\DocumentController::class)
+                    ->name('documents.')->group(function () {
+                        Route::prefix('document-center/categories')->name('categories')->group(function () {
+                            Route::view('/', 'employee.hr.category_manager', ['module' => 'documents', 'categoryLabel' => 'Document Category'])->name('');
+                            Route::get('data', [\App\Http\Controllers\Employee\Hr\DocumentCategoryController::class, 'listing'])->name('.data');
+                            Route::post('/', [\App\Http\Controllers\Employee\Hr\DocumentCategoryController::class, 'save'])->name('.save');
+                        });
+                        Route::get('document-center/create', 'editor')->name('index.create');
+                        Route::get('salary-slip-maker/create', 'editor')->name('salary.create');
+                        Route::get('document-center', 'index')->name('index');
+                        Route::get('salary-slip-maker', 'index')->name('salary');
+                        Route::get('document-center/data', 'listing')->name('data');
+                        Route::get('document-center/profile/{employee}', 'profile')->whereNumber('employee')->name('profile');
+                        Route::get('document-center/{id}', 'read')->whereNumber('id')->name('read');
+                        Route::post('document-center/{id?}', 'save')->whereNumber('id')->name('save');
+                        Route::delete('document-center/{id}', 'destroy')->whereNumber('id')->name('delete');
                     });
 
                 // Announcements
