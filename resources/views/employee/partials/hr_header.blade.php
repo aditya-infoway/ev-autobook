@@ -89,6 +89,9 @@
                     <a class="dropdown-item" href="{{ route('employee.helpdesk.index') }}">
                         <i class="ti ti-headset me-2"></i>Help Desk
                     </a>
+                    <a class="dropdown-item" href="{{ route('employee.expense.index') }}">
+                        <i class="ti ti-receipt me-2"></i>Expense
+                    </a>
                     <hr class="my-2">
                     <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                             class="ti ti-logout me-2"></i>Logout</a>
@@ -112,6 +115,9 @@
                         class="ti ti-calendar-check me-2"></i>Attendance</a>
                 <a class="dropdown-item" href="{{ route('employee.helpdesk.index') }}">
                     <i class="ti ti-headset me-2"></i>Help Desk
+                </a>
+                <a class="dropdown-item" href="{{ route('employee.expense.index') }}">
+                    <i class="ti ti-receipt me-2"></i>Expense
                 </a>
                 <hr class="my-2">
                 <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
@@ -281,7 +287,8 @@
 
                 {{-- ANNOUNCEMENTS --}}
                 <li class="submenu">
-                    <a href="javascript:void(0);" class="{{ request()->routeIs('employee.hr.announcements.*') ? 'subdrop active' : '' }}">
+                    <a href="javascript:void(0);"
+                        class="{{ request()->routeIs('employee.hr.announcements.*') ? 'subdrop active' : '' }}">
                         <i class="ti ti-speakerphone fs-16 me-2"></i>
                         <span>Announcements</span>
                         <span class="menu-arrow"></span>
@@ -290,15 +297,47 @@
                     <ul>
                         <li>
                             <span class="submenu-line"></span>
-                            <a class="{{ request()->routeIs('employee.hr.announcements.category') ? 'active' : '' }}" href="{{ route('employee.hr.announcements.category') }}">
+                            <a class="{{ request()->routeIs('employee.hr.announcements.category') ? 'active' : '' }}"
+                                href="{{ route('employee.hr.announcements.category') }}">
                                 Create Category
                             </a>
                         </li>
 
                         <li>
                             <span class="submenu-line"></span>
-                            <a class="{{ request()->routeIs('employee.hr.announcements.index') ? 'active' : '' }}" href="{{ route('employee.hr.announcements.index') }}">
+                            <a class="{{ request()->routeIs('employee.hr.announcements.index') ? 'active' : '' }}"
+                                href="{{ route('employee.hr.announcements.index') }}">
                                 Create Announcements
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+
+                {{-- EXPENSE --}}
+                <li class="submenu">
+                    <a href="javascript:void(0);"
+                        class="{{ request()->routeIs('employee.hr.expense.*') || request()->routeIs('employee.hr.expense-register.*') ? 'subdrop active' : '' }}">
+
+                        <i class="ti ti-receipt fs-16 me-2"></i>
+                        <span>Expense</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+
+                    <ul>
+                        <li>
+                            <span class="submenu-line"></span>
+                            <a class="{{ request()->routeIs('employee.hr.expense.index') ? 'active' : '' }}"
+                                href="{{ route('employee.hr.expense.index') }}">
+                                Expense Master
+                            </a>
+                        </li>
+
+                        <li>
+                            <span class="submenu-line"></span>
+                            <a class="{{ request()->routeIs('employee.hr.expense-register.*') ? 'active' : '' }}"
+                                href="{{ route('employee.hr.expense-register.index') }}">
+                                Expense Register
                             </a>
                         </li>
                     </ul>

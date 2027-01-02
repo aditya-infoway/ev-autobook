@@ -11,6 +11,9 @@ use App\Http\Controllers\Employee\PrintController;
 use App\Http\Controllers\Employee\UsercompanyController;
 use App\Http\Controllers\Employee\EmployeeLeaveController;
 use App\Http\Controllers\Employee\EmployeeHelpDeskController;
+use App\Http\Controllers\Employee\Hr\ExpenseCategoryController;
+use App\Http\Controllers\Employee\EmployeeExpenseController;
+use App\Http\Controllers\Employee\Hr\ExpenseRegisterController;
 
 use App\Http\Controllers\Employee\SalesManager\DashboardController as SalesManagerDashboard;
 use App\Http\Controllers\Employee\SalesManager\UseraccountController as SalesManagerUseraccountController;
@@ -266,6 +269,18 @@ Route::middleware([
 
                 Route::post('/', 'store')->name('store');
                 Route::get('pending-count', 'pendingCount')->name('pending-count');
+            });
+
+        // Employee Expense Claim
+        Route::controller(EmployeeExpenseController::class)
+            ->prefix('employee/expense')
+            ->name('employee.expense.')
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('data', 'data')->name('data');
+                Route::post('/', 'store')->name('store');
+
+                Route::get('{id}/proof', 'proof')->whereNumber('id')->name('proof');
             });
 
         Route::middleware('employee.role:sales_manager')
@@ -1409,6 +1424,32 @@ Route::middleware([
                         Route::get('types', 'types')->name('types');
                         Route::post('types', 'storeType')->name('types.store');
                         Route::delete('types/{id}', 'destroyType')->whereNumber('id')->name('types.destroy');
+                    });
+
+                // Expense Master
+                Route::controller(ExpenseCategoryController::class)
+                    ->prefix('expense-master')
+                    ->name('expense.')
+                    ->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::get('data', 'data')->name('data');
+                        Route::post('/', 'store')->name('store');
+                        Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy');
+                    });
+
+                // Expense Register
+                Route::controller(ExpenseRegisterController::class)
+                    ->prefix('expense-register')
+                    ->name('expense-register.')
+                    ->group(function () {
+                        Route::get('/', 'index')->name('index');
+                        Route::get('data', 'data')->name('data');
+                        Route::post('{id}/action', 'action')
+                            ->whereNumber('id')
+                            ->name('action');
+                        Route::get('{id}/proof', 'proof')
+                            ->whereNumber('id')
+                            ->name('proof');                         
                     });
             });
     });

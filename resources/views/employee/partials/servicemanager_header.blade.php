@@ -27,8 +27,7 @@
 
             <!-- Search -->
             <li class="nav-item dropdown has-arrow main-drop select-store-dropdown nav-searchinputs">
-                <a href="javascript:void(0);" class="dropdown-toggle nav-link select-store"
-                    data-bs-toggle="dropdown">
+                <a href="javascript:void(0);" class="dropdown-toggle nav-link select-store" data-bs-toggle="dropdown">
                     <span class="user-info">
                         <span class="user-letter">
                             <img src="{{ asset('assets/img/store/store-01.png') }}" alt="Store Logo" class="img-fluid">
@@ -40,20 +39,24 @@
                 </a>
                 <div class="dropdown-menu dropdown-menu-right">
                     <a href="javascript:void(0);" class="dropdown-item">
-                        <img src="{{ asset('assets/img/store/store-01.png') }}" alt="Store Logo" class="img-fluid">Branch 1
+                        <img src="{{ asset('assets/img/store/store-01.png') }}" alt="Store Logo"
+                            class="img-fluid">Branch 1
                     </a>
                     <a href="javascript:void(0);" class="dropdown-item">
-                        <img src="{{ asset('assets/img/store/store-02.png') }}" alt="Store Logo" class="img-fluid">Branch 2
+                        <img src="{{ asset('assets/img/store/store-02.png') }}" alt="Store Logo"
+                            class="img-fluid">Branch 2
                     </a>
                     <a href="javascript:void(0);" class="dropdown-item">
-                        <img src="{{ asset('assets/img/store/store-03.png') }}" alt="Store Logo" class="img-fluid">Branch 3
+                        <img src="{{ asset('assets/img/store/store-03.png') }}" alt="Store Logo"
+                            class="img-fluid">Branch 3
                     </a>
 
                 </div>
             </li>
 
             <li class="nav-item dropdown has-arrow main-drop select-store-dropdown nav-searchinputs d-flex">
-                <input type="text" class="form-control require-feild" placeholder="Party, Q.No, M.No" id="search" name="search">
+                <input type="text" class="form-control require-feild" placeholder="Party, Q.No, M.No" id="search"
+                    name="search">
                 <button class="btn btn-primary ms-2"><i class="fa-solid fa-magnifying-glass"></i></button>
             </li>
 
@@ -203,7 +206,8 @@
                                 <a href="activities.html">
                                     <div class="media d-flex">
                                         <span class="avatar flex-shrink-0">
-                                            <img alt="Img" src="{{ asset('assets/img/profiles/avatar-13.jpg') }}">
+                                            <img alt="Img"
+                                                src="{{ asset('assets/img/profiles/avatar-13.jpg') }}">
                                         </span>
                                         <div class="flex-grow-1">
                                             <p class="noti-details"><span class="noti-title">James Kirwin</span>
@@ -218,7 +222,8 @@
                                 <a href="activities.html">
                                     <div class="media d-flex">
                                         <span class="avatar flex-shrink-0">
-                                            <img alt="Img" src="{{ asset('assets/img/profiles/avatar-03.jpg') }}">
+                                            <img alt="Img"
+                                                src="{{ asset('assets/img/profiles/avatar-03.jpg') }}">
                                         </span>
                                         <div class="flex-grow-1">
                                             <p class="noti-details"><span class="noti-title">Leo Kelly</span>
@@ -232,7 +237,8 @@
                                 <a href="activities.html" class="recent-msg">
                                     <div class="media d-flex">
                                         <span class="avatar flex-shrink-0">
-                                            <img alt="Img" src="{{ asset('assets/img/profiles/avatar-17.jpg') }}">
+                                            <img alt="Img"
+                                                src="{{ asset('assets/img/profiles/avatar-17.jpg') }}">
                                         </span>
                                         <div class="flex-grow-1">
                                             <p class="noti-details">Payment of $50 received for Order #67890
@@ -246,7 +252,8 @@
                                 <a href="activities.html" class="recent-msg">
                                     <div class="media d-flex">
                                         <span class="avatar flex-shrink-0">
-                                            <img alt="Img" src="{{ asset('assets/img/profiles/avatar-02.jpg') }}">
+                                            <img alt="Img"
+                                                src="{{ asset('assets/img/profiles/avatar-02.jpg') }}">
                                         </span>
                                         <div class="flex-grow-1">
                                             <p class="noti-details"><span class="noti-title">Andrea</span>
@@ -274,7 +281,8 @@
                 <a href="javascript:void(0);" class="nav-link userset" data-bs-toggle="dropdown">
                     <span class="user-info p-0">
                         <span class="user-letter">
-                            <img src="{{ asset('assets/img/profiles/avator1.jpg') }}" alt="Img" class="img-fluid">
+                            <img src="{{ asset('assets/img/profiles/avator1.jpg') }}" alt="Img"
+                                class="img-fluid">
                         </span>
                     </span>
                 </a>
@@ -295,7 +303,13 @@
                             class="ti ti-calendar-user me-2"></i>Leave</a>
                     @include('employee.partials.policy_link')
                     <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
-                            class="ti ti-calendar-check me-2"></i>Attendance</a>
+                            class="ti ti-calendar-check me-2"></i>Attendance</a><a class="dropdown-item"
+                        href="{{ route('employee.helpdesk.index') }}">
+                        <i class="ti ti-headset me-2"></i>Help Desk
+                    </a>
+                    <a class="dropdown-item" href="{{ route('employee.expense.index') }}">
+                        <i class="ti ti-receipt me-2"></i>Expense
+                    </a>
                     <hr class="my-2">
                     <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                             class="ti ti-logout me-2"></i>Logout</a>
@@ -313,11 +327,17 @@
                         class="ti ti-user-circle me-2"></i>My Profile</a>
                 <hr class="my-2">
                 <a class="dropdown-item" href="{{ route('employee.leave.index') }}"><i
-                            class="ti ti-calendar-user me-2"></i>Leave</a>
-                    @include('employee.partials.policy_link')
-                    <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
-                            class="ti ti-calendar-check me-2"></i>Attendance</a>
-                    <hr class="my-2">
+                        class="ti ti-calendar-user me-2"></i>Leave</a>
+                @include('employee.partials.policy_link')
+                <a class="dropdown-item" href="{{ route('employee.attendance.index') }}"><i
+                        class="ti ti-calendar-check me-2"></i>Attendance</a>
+                <a class="dropdown-item" href="{{ route('employee.helpdesk.index') }}">
+                    <i class="ti ti-headset me-2"></i>Help Desk
+                </a>
+                <a class="dropdown-item" href="{{ route('employee.expense.index') }}">
+                    <i class="ti ti-receipt me-2"></i>Expense
+                </a>
+                <hr class="my-2">
                 <a class="dropdown-item logout pb-0" href="{{ route('employee.logout') }}"><i
                         class="ti ti-logout me-2"></i>Logout</a>
             </div>
@@ -348,14 +368,14 @@
     <div class="modern-profile p-3 pb-0">
         <div class="text-center rounded bg-light p-3 mb-4 user-profile">
             <div class="avatar avatar-lg online mb-3">
-                <img src="{{ asset('assets/img/customer/customer15.jpg') }}" alt="Img" class="img-fluid rounded-circle">
+                <img src="{{ asset('assets/img/customer/customer15.jpg') }}" alt="Img"
+                    class="img-fluid rounded-circle">
             </div>
             <h6 class="fs-14 fw-bold mb-1">Adrian Herman</h6>
             <p class="fs-12 mb-0">System Admin</p>
         </div>
         <div class="sidebar-nav mb-3">
-            <ul class="nav nav-tabs nav-tabs-solid nav-tabs-rounded nav-justified bg-transparent"
-                role="tablist">
+            <ul class="nav nav-tabs nav-tabs-solid nav-tabs-rounded nav-justified bg-transparent" role="tablist">
                 <li class="nav-item"><a class="nav-link active border-0" href="#">Menu</a></li>
                 <li class="nav-item"><a class="nav-link border-0" href="chat.html">Chats</a></li>
                 <li class="nav-item"><a class="nav-link border-0" href="email.html">Inbox</a></li>
@@ -365,7 +385,8 @@
     <div class="sidebar-header p-3 pb-0 pt-2">
         <div class="text-center rounded bg-light p-2 mb-4 sidebar-profile d-flex align-items-center">
             <div class="avatar avatar-md onlin">
-                <img src="{{ asset('assets/img/customer/customer15.jpg') }}" alt="Img" class="img-fluid rounded-circle">
+                <img src="{{ asset('assets/img/customer/customer15.jpg') }}" alt="Img"
+                    class="img-fluid rounded-circle">
             </div>
             <div class="text-start sidebar-profile-info ms-2">
                 <h6 class="fs-14 fw-bold mb-1">Adrian Herman</h6>
@@ -412,7 +433,8 @@
                         <span class="menu-arrow"></span>
                     </a>
                     <ul>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.servicemanager.dashboard') }}">Dashboard</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.servicemanager.dashboard') }}">Dashboard</a></li>
                     </ul>
                 </li>
 
@@ -423,7 +445,8 @@
                         <span class="menu-arrow"></span>
                     </a>
                     <ul>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.servicemanager.labour-code.index') }}">Labour Code</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.servicemanager.labour-code.index') }}">Labour Code</a></li>
                     </ul>
                 </li>
 
@@ -462,9 +485,12 @@
                         <span class="menu-arrow"></span>
                     </a>
                     <ul>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.servicemanager.gate-pass') }}">In</a></li>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.servicemanager.gate-pass-out') }}">Out</a></li>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.servicemanager.gate-pass-approval') }}">Approval</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.servicemanager.gate-pass') }}">In</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.servicemanager.gate-pass-out') }}">Out</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.servicemanager.gate-pass-approval') }}">Approval</a></li>
                     </ul>
                 </li>
 
@@ -489,8 +515,12 @@
                         <span class="menu-arrow"></span>
                     </a>
                     <ul>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.servicemanager.purchase-spare-part-register') }}">Spare Part Purchase Register</a></li>
-                        <li><span class="submenu-line"></span><a href="{{ route('employee.servicemanager.spare-part-stock-report') }}">Spare Part Stock Register</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.servicemanager.purchase-spare-part-register') }}">Spare Part
+                                Purchase Register</a></li>
+                        <li><span class="submenu-line"></span><a
+                                href="{{ route('employee.servicemanager.spare-part-stock-report') }}">Spare Part Stock
+                                Register</a></li>
                     </ul>
                 </li>
 
